@@ -1,0 +1,25 @@
+name: 代码仓 PR 同步
+
+on:
+  pull_request_target:
+    branches: [master]
+    types: [open, update, reopen]
+  pull_request_comment:
+    types: [created]
+    comments: ["^/sync$"]
+    branches: [master]
+
+permissions:
+  repository: read
+  pr: write
+  id-token: write
+
+jobs:
+  sync:
+    name: 同步结果
+    runs-on: [self-hosted, arch=x64, spec=small]
+    steps:
+      - name: 同步结果
+        uses: openlibing/pr-sync-action@v1.0.2
+        with:
+          label_enabled: "true"
