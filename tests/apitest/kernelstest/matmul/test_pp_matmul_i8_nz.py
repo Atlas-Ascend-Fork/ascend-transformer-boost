@@ -14,6 +14,7 @@ import torch
 import logging
 import op_test
 
+
 def ceil_div(dividend: int, divisor: int) -> int:
     if divisor == 0:
         return int("inf")
@@ -25,9 +26,11 @@ def round_up(val: int, align: int) -> int:
         return 0
     return -(val // -align) * align
 
+
 def process_deq_scale(deq_scale) -> np.ndarray:
     new_deq_scale = np.frombuffer(deq_scale.tobytes(), dtype=np.uint32)
     return new_deq_scale.astype(np.int64)
+
 
 def cvt_nd_to_nz(nd_mat: np.ndarray, block_size: tuple = (16, 32)) -> np.ndarray:
     r = round_up(nd_mat.shape[0], block_size[0])
@@ -41,9 +44,6 @@ def cvt_nd_to_nz(nd_mat: np.ndarray, block_size: tuple = (16, 32)) -> np.ndarray
     nz_mat = np.reshape(nz_mat, (nz_mat.shape[0], nz_mat.shape[1] * nz_mat.shape[2], nz_mat.shape[3]))
     return nz_mat
 
-def process_deq_scale(deq_scale) -> np.ndarray:
-    new_deq_scale = np.frombuffer(deq_scale.tobytes(), dtype=np.uint32)
-    return new_deq_scale.astype(np.int64)
 
 class TestPpMatmulI8(op_test.OpTest):
     def __gen_test_data(self, shpae: tuple) -> None:
@@ -100,25 +100,29 @@ class TestPpMatmulI8(op_test.OpTest):
             self.bias_flag = False
             self.NZ = True
             bsize, msize, ksize, nsize = 1, 128, 2560, 5120
-            self.set_param("MatMulOperation",
-                           {"transposeA": self.trans_A,
-                            "transposeB": self.trans_B,
-                            "withBias": self.bias_flag,
-                            "oriShape": [msize, ksize, nsize],
-                            "enDequant": True})
-            self.set_input_formats([self.format_nd,
-                                    self.format_nz,
-                                    self.format_nd,
-                                    self.format_nd,
-                                    self.format_nd])
+            self.set_param(
+                "MatMulOperation",
+                {
+                    "transposeA": self.trans_A,
+                    "transposeB": self.trans_B,
+                    "withBias": self.bias_flag,
+                    "oriShape": [msize, ksize, nsize],
+                    "enDequant": True,
+                },
+            )
+            self.set_input_formats([self.format_nd, self.format_nz, self.format_nd, self.format_nd, self.format_nd])
             self.set_output_formats([self.format_nd])
             self.__gen_test_data((bsize, msize, ksize, nsize))
-            self.execute([torch.tensor(self.bat_A, dtype=torch.int8),
-                          torch.tensor(self.bat_B, dtype=torch.int8),
-                          torch.tensor(self.bat_bias, dtype=torch.int32),
-                          torch.tensor(self.bat_scale, dtype=torch.int64),
-                          torch.tensor(self.bat_pertoken_descale, dtype=torch.float)],
-                         [torch.zeros(self.bat_C.shape, dtype=torch.float16)])
+            self.execute(
+                [
+                    torch.tensor(self.bat_A, dtype=torch.int8),
+                    torch.tensor(self.bat_B, dtype=torch.int8),
+                    torch.tensor(self.bat_bias, dtype=torch.int32),
+                    torch.tensor(self.bat_scale, dtype=torch.int64),
+                    torch.tensor(self.bat_pertoken_descale, dtype=torch.float),
+                ],
+                [torch.zeros(self.bat_C.shape, dtype=torch.float16)],
+            )
 
 
 if __name__ == '__main__':
