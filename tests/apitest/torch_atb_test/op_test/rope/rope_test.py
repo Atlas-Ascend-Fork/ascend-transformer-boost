@@ -8,14 +8,14 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 #
 
-import torch
-import torch.nn as nn
-import torch_atb
-import sys
-import os
-from torch_atb_test.utils import check_float, run_perf_test
-import unittest
 import logging
+import unittest
+
+import torch
+import torch_atb
+
+from torch_atb_test.utils import check_float, run_perf_test
+
 
 def run_test():
     print("----------- rope test begin ------------")
@@ -69,18 +69,20 @@ def run_test():
         return [q, k]
 
     cpu_goldens = golden()
-    logging.info("cpu_goldens: ", cpu_goldens)
+    logging.info("cpu_goldens: %s", cpu_goldens)
 
     npu_outputs = rope_run()
-    logging.info("npu_outputs: ", npu_outputs)
-    
+    logging.info("npu_outputs: %s", npu_outputs)
+
     assert check_float(npu_outputs, cpu_goldens), "Test failed"
     run_perf_test(rope, in_tensors_npu)
     print("----------- rope test success ------------")
 
+
 class TestRope(unittest.TestCase):
     def test(self):
         run_test()
+
 
 if __name__ == "__main__":
     unittest.main()
