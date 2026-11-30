@@ -8,14 +8,14 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 #
 
-import torch
-import torch.nn as nn
-import torch_atb
-import sys
-import os
-from torch_atb_test.utils import check_float, run_perf_test
-import unittest
 import logging
+import unittest
+
+import torch
+import torch_atb
+
+from torch_atb_test.utils import check_float, run_perf_test
+
 
 def run_test():
     print("----------- softmax test begin ------------")
@@ -26,14 +26,15 @@ def run_test():
     softmax_param.axes = axes
     softmax = torch_atb.Operation(softmax_param)
     logging.info(softmax_param)
+
     def softmax_run():
         softmax_outputs = softmax.forward([input_npu])
         return softmax_outputs
 
     def golden():
         in_tensor_dim_num = input_cpu.dim()
-        axes2 = [ i % in_tensor_dim_num for i in axes ]
-        target_shape = input_cpu.shape[axes2[0]:axes2[-1] + 1]
+        axes2 = [i % in_tensor_dim_num for i in axes]
+        target_shape = input_cpu.shape[axes2[0] : axes2[-1] + 1]
         in_tensor_flatten = input_cpu.flatten(start_dim=axes2[0], end_dim=axes2[-1])
         softmax0 = torch.nn.Softmax(dim=axes2[0])
         out_tensor = softmax0(in_tensor_flatten)
@@ -41,18 +42,20 @@ def run_test():
         return [out_tensor]
 
     cpu_goldens = golden()
-    logging.info("cpu_goldens: ", cpu_goldens)
+    logging.info("cpu_goldens: %s", cpu_goldens)
 
     npu_outputs = softmax_run()
-    logging.info("npu_outputs: ", npu_outputs)
-    
+    logging.info("npu_outputs: %s", npu_outputs)
+
     assert check_float(npu_outputs, cpu_goldens), "Test failed"
     run_perf_test(softmax, [input_npu])
     print("----------- softmax test success ------------")
 
+
 class TestSoftmax(unittest.TestCase):
     def test(self):
         run_test()
+
 
 if __name__ == "__main__":
     unittest.main()
