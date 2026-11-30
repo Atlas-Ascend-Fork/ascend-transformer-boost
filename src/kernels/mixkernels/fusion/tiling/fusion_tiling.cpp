@@ -41,10 +41,12 @@ Status FusionTiling(const LaunchParam &launchParam, KernelInfo &kernelInfo)
     *(void **)(&tilingFunc) = dlsym(handle, tilingFuncName.c_str());
     errorInfo = dlerror();
     if (errorInfo != nullptr || tilingFunc == nullptr) {
+        dlclose(handle);
         return Status::FailStatus(-1, "Get tilingFunc failed!");
     }
     KernelArgs *kernelArgs = new (std::nothrow) KernelArgs;
     if (kernelArgs == nullptr) {
+        dlclose(handle);
         return Status::FailStatus(-1, "Malloc for binary params failed!");
     }
     kernelArgs->tilingDevice = static_cast<void *>(tilingDataPtr);
@@ -57,12 +59,14 @@ Status FusionTiling(const LaunchParam &launchParam, KernelInfo &kernelInfo)
     errorInfo = dlerror();
     if (errorInfo != nullptr || inferworkspaceFunc == nullptr) {
         delete kernelArgs;
+        dlclose(handle);
         return Status::FailStatus(-1, "Get workspaceFunc failed!");
     }
     KernelArgsForInferShapeWorkspaceWithTiling *wsWithTiling =
         new (std::nothrow) KernelArgsForInferShapeWorkspaceWithTiling;
     if (wsWithTiling == nullptr) {
         delete kernelArgs;
+        dlclose(handle);
         return Status::FailStatus(-1, "Get workspace tiling space failed!");
     }
     wsWithTiling->tilingDevice = tilingDataPtr;
