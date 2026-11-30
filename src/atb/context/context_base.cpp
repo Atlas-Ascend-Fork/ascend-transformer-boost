@@ -63,11 +63,13 @@ Status ContextBase::Init(const std::function<void *(size_t)> &alloc, const std::
         return st;
     }
     if (alloc && dealloc) {
-        ATB_LOG(INFO) << "Using the Custom Allocate Function and Deallocate Funciton to allocate and deallocate device tiling buffer";
+        ATB_LOG(INFO) << "Using the Custom Allocate Function and Deallocate Funciton to allocate and deallocate device "
+                         "tiling buffer";
         allocateFunc_ = alloc;
         deallocateFunc_ = dealloc;
     } else if (!alloc && !dealloc) {
-        ATB_LOG(INFO) << "Using the Default Allocate Function and Default Deallocate Function to allocate and deallocate device tiling buffer";
+        ATB_LOG(INFO) << "Using the Default Allocate Function and Default Deallocate Function to allocate and "
+                         "deallocate device tiling buffer";
     } else {
         ATB_LOG(ERROR) << "Can not support to pass in only Allocate Function or Deallocate Function";
         return ERROR_INVALID_PARAM;
@@ -175,7 +177,7 @@ uint8_t *ContextBase::GetHostTilingBuffer()
     // 如果走图模式的话直接使用hostAllocator申请内存
     if (mode_ == GRAPH_LAUNCH_MODE) {
         ATB_LOG(INFO) << "At GRAPH_LAUNCH_MODE, contextBase start allocate host tiling buffer using Allocator";
-        return reinterpret_cast<uint8_t*>(hostAllocator_->Allocate(TILING_BUFFER_BLOCK_SIZE));
+        return reinterpret_cast<uint8_t *>(hostAllocator_->Allocate(TILING_BUFFER_BLOCK_SIZE));
     }
     return hostTilingBufferPool_ ? hostTilingBufferPool_->GetBuffer() : nullptr;
 }
@@ -185,7 +187,7 @@ uint8_t *ContextBase::GetDeviceTilingBuffer()
     // 如果走图模式的话直接使用deviceAllocator申请内存
     if (mode_ == GRAPH_LAUNCH_MODE) {
         ATB_LOG(INFO) << "At GRAPH_LAUNCH_MODE, contextBase start allocate device tiling buffer using Allocator";
-        return reinterpret_cast<uint8_t*>(deviceAllocator_->Allocate(TILING_BUFFER_BLOCK_SIZE));
+        return reinterpret_cast<uint8_t *>(deviceAllocator_->Allocate(TILING_BUFFER_BLOCK_SIZE));
     }
     return deviceTilingBufferPool_ ? deviceTilingBufferPool_->GetBuffer() : nullptr;
 }
@@ -212,6 +214,7 @@ Status ContextBase::CreateCopyStreamAndEvents()
         ret = aclrtCreateEvent(&asyncTilingCopyEvents_.at(i));
         if (ret != ACL_SUCCESS) {
             ATB_LOG(ERROR) << "ContextBase aclrtCreateEvent ret:" << ret;
+            (void)DestoryCopyStreamAndEvents();
             return ERROR_CANN_ERROR;
         }
         ATB_LOG(INFO) << "ContextBase aclrtCreateEvent create success";
@@ -228,6 +231,7 @@ Status ContextBase::DestoryCopyStreamAndEvents()
         ATB_LOG_IF(ret != ACL_SUCCESS, ERROR) << "aclrtSynchronizeStream fail, ret:" << ret;
         ret = aclrtDestroyStream(asyncTilingCopyStream_);
         ATB_LOG_IF(ret != ACL_SUCCESS, ERROR) << "aclrtDestroyStream fail, ret:" << ret;
+        asyncTilingCopyStream_ = nullptr;
     }
     for (size_t i = 0; i < asyncTilingCopyEvents_.size(); i++) {
         if (asyncTilingCopyEvents_.at(i)) {
