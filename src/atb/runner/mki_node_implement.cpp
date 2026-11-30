@@ -32,7 +32,10 @@ MkiNodeImplement::~MkiNodeImplement() {}
 
 std::string MkiNodeImplement::GetName() const
 {
-    return kernel_ == nullptr ? operation_->GetName() : kernel_->GetName();
+    if (kernel_ != nullptr) {
+        return kernel_->GetName();
+    }
+    return operation_ != nullptr ? operation_->GetName() : "";
 }
 
 void MkiNodeImplement::Reset()
@@ -178,7 +181,8 @@ Status MkiNodeImplement::InitKernelInfo(uint8_t *hostTilingBuffer, uint64_t tili
     Mki::Status status = kernel_->Init(launchParam_);
     if (!status.Ok()) {
         ATB_LOG(ERROR) << GetLogPrefix() << " InitRunInfo failed!";
-        return atb::ATB_MKI_ERROR_HASH.find(Mki::ErrorType(status.Code()))->second;
+        auto it = atb::ATB_MKI_ERROR_HASH.find(Mki::ErrorType(status.Code()));
+        return it != atb::ATB_MKI_ERROR_HASH.end() ? it->second : ERROR_INTERNAL_ERROR;
     }
     return NO_ERROR;
 }
@@ -195,6 +199,10 @@ void MkiNodeImplement::SetTilingDeviceAddr(uint8_t *deviceTilingBuffer)
 
 Status MkiNodeImplement::BuildArgs()
 {
+    if (kernel_ == nullptr) {
+        ATB_LOG(ERROR) << GetLogPrefix() << " kernel is null";
+        return ERROR_INVALID_PARAM;
+    }
     Mki::Status st = kernel_->BuildArgs(launchParam_, runInfo_, argsHostBuffer_);
     if (st.Ok()) {
         ATB_LOG(DEBUG) << GetLogPrefix() << " " << kernel_->GetName()
@@ -202,7 +210,8 @@ Status MkiNodeImplement::BuildArgs()
     } else {
         ATB_LOG(ERROR) << GetLogPrefix() << " " << kernel_->GetName()
                        << " BuildArgs fail, launchParam\n:" << launchParam_.ToString() << "\nst: " << st.ToString();
-        return atb::ATB_MKI_ERROR_HASH.find(Mki::ErrorType(st.Code()))->second;
+        auto it = atb::ATB_MKI_ERROR_HASH.find(Mki::ErrorType(st.Code()));
+        return it != atb::ATB_MKI_ERROR_HASH.end() ? it->second : ERROR_INTERNAL_ERROR;
     }
     return NO_ERROR;
 }
@@ -230,7 +239,8 @@ Status MkiNodeImplement::Run(aclrtStream stream)
     } else {
         ATB_LOG(ERROR) << GetLogPrefix() << " " << kernel_->GetName()
                        << " run fail, launchParam\n:" << launchParam_.ToString() << "\nst: " << st.ToString();
-        return atb::ATB_MKI_ERROR_HASH.find(Mki::ErrorType(st.Code()))->second;
+        auto it = atb::ATB_MKI_ERROR_HASH.find(Mki::ErrorType(st.Code()));
+        return it != atb::ATB_MKI_ERROR_HASH.end() ? it->second : ERROR_INTERNAL_ERROR;
     }
     return NO_ERROR;
 }
@@ -240,7 +250,7 @@ bool MkiNodeImplement::GetCachedTiling(KernelCache &kernelCache, size_t kernelIn
 {
     tilingBufferFilled_ = false;
     Mki::Timer kernelCacheGetTilingTimer;
-    const Mki::Kernel* kernelCached = nullptr;
+    const Mki::Kernel *kernelCached = nullptr;
     TilingBufferPtr cachedTilingBuffer = kernelCache.GetTiling(kernelIndex, launchParam_, kernelCached);
     if (kernelCached != nullptr) {
         // 由于当前的kernel在设计上是带状态的，必须保证kernel状态与当前所需相同才能使用cache中的kernel
@@ -254,7 +264,8 @@ bool MkiNodeImplement::GetCachedTiling(KernelCache &kernelCache, size_t kernelIn
         } else {
             Mki::Status st = kernel_->Copy(*kernelCached);
             if (!st.Ok()) {
-                ATB_LOG(ERROR) << GetLogPrefix() << " mki node copy kernelCached to kernel fail, error: " << st.Message();
+                ATB_LOG(ERROR) << GetLogPrefix()
+                               << " mki node copy kernelCached to kernel fail, error: " << st.Message();
                 return false;
             }
         }
