@@ -9,19 +9,18 @@
 #
 
 import logging
-import os
 import random
 from functools import reduce
-import torch
 import torch_npu
 import re
 import numpy as np
 
 
 def get_soc_version(only_910C=False):
-    device_name = torch.npu.get_device_name()
-    if (re.search("Ascend910B", device_name, re.I) and len(device_name) > 10) or re.search("Ascend910_93", device_name,
-                                                                                           re.I):
+    device_name = torch_npu.npu.get_device_name()
+    if (re.search("Ascend910B", device_name, re.I) and len(device_name) > 10) or re.search(
+        "Ascend910_93", device_name, re.I
+    ):
         if not only_910C:
             soc_version = "Ascend910B"
         else:
@@ -31,9 +30,13 @@ def get_soc_version(only_910C=False):
                 soc_version = "Ascend910C"
     elif re.search("Ascend310P", device_name, re.I):
         soc_version = "Ascend310P"
-    elif (re.search("Ascend910ProB", device_name, re.I) or re.search("Ascend910B", device_name, re.I) or
-          re.search("Ascend910PremiumA", device_name, re.I) or re.search("Ascend910ProA", device_name, re.I) or
-          re.search("Ascend910A", device_name, re.I)):
+    elif (
+        re.search("Ascend910ProB", device_name, re.I)
+        or re.search("Ascend910B", device_name, re.I)
+        or re.search("Ascend910PremiumA", device_name, re.I)
+        or re.search("Ascend910ProA", device_name, re.I)
+        or re.search("Ascend910A", device_name, re.I)
+    ):
         soc_version = "Ascend910A"
     else:
         logging.error("device_name {} is not supported".format(device_name))
@@ -90,15 +93,18 @@ class OperationValidation:
 
     @staticmethod
     def input_data_volumn_check(op_param, tensor_desc: TensorDesc):
-        MAX_SHAPE_DATA_VOLUMN = 2 ** 32 - 1
+        MAX_SHAPE_DATA_VOLUMN = 2**32 - 1
         input_data_volumn = 0
         for i in range(tensor_desc.nums):
-            input_data_volumn += reduce(lambda x, y: x * y,
-                                        tensor_desc.shapes[i]) * OperationValidation.__get_dtype_size(
-                tensor_desc.dtypes[i])
+            input_data_volumn += reduce(
+                lambda x, y: x * y, tensor_desc.shapes[i]
+            ) * OperationValidation.__get_dtype_size(tensor_desc.dtypes[i])
         if input_data_volumn > MAX_SHAPE_DATA_VOLUMN:
-            logging.debug("input_data_volumn {} is larger than max volumn {}, shapes: {}, dtypes {}".format(
-                input_data_volumn, MAX_SHAPE_DATA_VOLUMN, tensor_desc.shapes, tensor_desc.dtypes))
+            logging.debug(
+                "input_data_volumn {} is larger than max volumn {}, shapes: {}, dtypes {}".format(
+                    input_data_volumn, MAX_SHAPE_DATA_VOLUMN, tensor_desc.shapes, tensor_desc.dtypes
+                )
+            )
             return False
         return True
 
@@ -163,9 +169,9 @@ class FillOperation(OperationValidation):
         withMask, outDim = op_param['withMask'], op_param['outDim']
         if withMask and in_num != 2:
             return False
-        if withMask == False and in_num != 0:
+        if not withMask and in_num != 0:
             return False
-        if withMask == False and len(outDim) == 0:
+        if not withMask and len(outDim) == 0:
             return False
         return True
 
@@ -263,7 +269,7 @@ class RopeOperation(OperationValidation):
                 shapeCheck = False
         if len(tensor_desc.shapes[4]) != 1:
             shapeCheck = False
-        if shapeCheck == False:
+        if not shapeCheck:
             tensor_desc.shapes[0] = [4, 4096]
             tensor_desc.shapes[1] = [4, 4096]
             tensor_desc.shapes[2] = [4, 128]
@@ -289,7 +295,6 @@ class RopeOperation(OperationValidation):
 
 
 class RopeQConcatOperation(OperationValidation):
-
     @staticmethod
     def tensor_desc_check_modify(op_param, tensor_desc: TensorDesc):
         ntokens = random.randint(1, 128)
@@ -305,6 +310,7 @@ class RopeQConcatOperation(OperationValidation):
         tensor_desc.shapes[2] = tensor_desc.shapes[1]
         tensor_desc.shapes[3] = [ntokens, head_num, concat_size]
         return True
+
 
 class SliceOperation(OperationValidation):
     soc_version = get_soc_version()
@@ -347,8 +353,11 @@ class SliceOperation(OperationValidation):
 class OnehotOperation(OperationValidation):
     @staticmethod
     def tensor_desc_check_modify(op_param, tensor_desc: TensorDesc):
-        if tensor_desc.dtypes[0] != tensor_desc.dtypes[1] or tensor_desc.dtypes[0] != tensor_desc.dtypes[2] or \
-                tensor_desc.dtypes[1] != tensor_desc.dtypes[2]:
+        if (
+            tensor_desc.dtypes[0] != tensor_desc.dtypes[1]
+            or tensor_desc.dtypes[0] != tensor_desc.dtypes[2]
+            or tensor_desc.dtypes[1] != tensor_desc.dtypes[2]
+        ):
             tensor_desc.dtypes[0] = 'int64'
             tensor_desc.dtypes[1] = 'int64'
             tensor_desc.dtypes[2] = 'int64'
@@ -420,7 +429,7 @@ class IndexAddOperation(OperationValidation):
                 return False
             if tensor_desc.dtypes[1] != 'int32':
                 return False
-            tensor_desc.dtypes[0] = tensor_desc.dtypes[2] = random.choice(["float16","bf16"])
+            tensor_desc.dtypes[0] = tensor_desc.dtypes[2] = random.choice(["float16", "bf16"])
             if tensor_desc.dtypes[1] != tensor_desc.dtypes[3]:
                 return False
             tensor_desc.shapes[0][1] = tensor_desc.shapes[2][1]
@@ -468,7 +477,7 @@ class ReshapeAndCacheOperation(OperationValidation):
                 tensor_desc.shapes[2][3] = tensor_desc.shapes[3][3] = 16
             if tensor_desc.shapes[0][0] > (tensor_desc.shapes[2][0] * tensor_desc.shapes[2][2]):
                 return False
-            if (tensor_desc.shapes[2][2] % 16 !=0) or (tensor_desc.shapes[3][2] % 16 !=0):
+            if (tensor_desc.shapes[2][2] % 16 != 0) or (tensor_desc.shapes[3][2] % 16 != 0):
                 return False
         else:
             tensor_desc.formats = ["nd", "nd", "nd", "nd", "nd"]
@@ -503,7 +512,6 @@ class KvCacheOperation(OperationValidation):
             hidden_size = 1024
 
             seqlen = np.random.randint(1, max_seqlen // 2, size=batch, dtype=np.int32)
-            token_offset = seqlen
             ntokens = np.sum(seqlen)
 
             tensor_desc.shapes[0] = [ntokens, hidden_size]
@@ -526,7 +534,6 @@ class KvCacheOperation(OperationValidation):
             hidden_size = 1024
 
             seqlen = np.random.randint(1, max_seqlen // 2, size=batch, dtype=np.int32)
-            token_offset = seqlen
             ntokens = np.sum(seqlen)
 
             tensor_desc.shapes[0] = [ntokens, hidden_size]
@@ -641,7 +648,6 @@ class SetValueOperation(OperationValidation):
     def tensor_desc_check_modify(op_param, tensor_desc: TensorDesc):
         ends = op_param['ends']
         starts = op_param['starts']
-        strides = op_param['strides']
         tensor_desc.dtypes[1] = tensor_desc.dtypes[0]
         dstDimNum = len(tensor_desc.shapes[0])
         for i in range(dstDimNum):
@@ -707,7 +713,6 @@ class AllGatherOperation(OperationValidation):
 
 
 class AllReduceOperation(OperationValidation):
-
     @staticmethod
     def op_param_check_modify(op_param):
         soc_version = get_soc_version()
@@ -755,7 +760,6 @@ class ReduceScatterOperation(OperationValidation):
 
 
 class DynamicNTKOperation(OperationValidation):
-
     @staticmethod
     def op_param_check_modify(op_param):
         if get_soc_version() == "Ascend310P":
@@ -875,10 +879,8 @@ class ElewiseOperation(OperationValidation):
         elewiseType = op_param["elewiseType"]
         soc_version = get_soc_version()
         if elewiseType == 6:
-            if len(in_shape) != 2:
+            if soc_version == "Ascend310P" or len(in_shape) != 2:
                 return False
-        elif elewiseType == 6 and soc_version == "Ascend310P":
-            return False
         elif elewiseType == 17 or elewiseType == 18:
             if len(in_shape) == 2:
                 in_shape[1] = random.randint(1, 100) * 32
@@ -889,23 +891,23 @@ class ElewiseOperation(OperationValidation):
             if random.random() < 0.1:
                 in_shape.extend([random.randint(1, 4096)])
             elif random.random() < 0.1:
-                in_shape.extend([random.randint(1, 30),
-                                 random.randint(1, 4096)])
+                in_shape.extend([random.randint(1, 30), random.randint(1, 4096)])
             elif random.random() < 0.15:
-                in_shape.extend([random.randint(1, 30),
-                                 random.randint(1, 30),
-                                 random.randint(1, 4096)])
+                in_shape.extend([random.randint(1, 30), random.randint(1, 30), random.randint(1, 4096)])
             elif random.random() < 0.2:
-                in_shape.extend([random.randint(1, 30),
-                                 random.randint(1, 30),
-                                 random.randint(1, 30),
-                                 random.randint(1, 4096)])
+                in_shape.extend(
+                    [random.randint(1, 30), random.randint(1, 30), random.randint(1, 30), random.randint(1, 4096)]
+                )
             elif random.random() < 0.8:
-                in_shape.extend([random.randint(1, 30),
-                                 random.randint(1, 30),
-                                 random.randint(1, 30),
-                                 random.randint(1, 30),
-                                 random.randint(1, 4096)])
+                in_shape.extend(
+                    [
+                        random.randint(1, 30),
+                        random.randint(1, 30),
+                        random.randint(1, 30),
+                        random.randint(1, 30),
+                        random.randint(1, 4096),
+                    ]
+                )
 
             if soc_version == "Ascend310P":
                 in_shape[-1] = ((in_shape[-1] + 31) // 32) * 32
@@ -968,9 +970,6 @@ class ElewiseOperation(OperationValidation):
         return True
 
 
-import random
-
-
 class SelfAttentionOperation(OperationValidation):
     @staticmethod
     def op_param_check_modify(op_param):
@@ -1015,7 +1014,6 @@ class SelfAttentionOperation(OperationValidation):
         Returns:
             Bool: check result.
         """
-        soc_version = get_soc_version()
         if op_param["calcType"] == 3:
             return in_num == 4
         else:
@@ -1023,7 +1021,6 @@ class SelfAttentionOperation(OperationValidation):
         return True
 
     def tensor_desc_check_modify(op_param, tensor_desc: TensorDesc):
-        soc_version = get_soc_version()
         if op_param["calcType"] == 3:
             tensor_desc.nums = 4
             batch = random.choice([128, 64, 32])
@@ -1033,17 +1030,53 @@ class SelfAttentionOperation(OperationValidation):
             tensor_desc.nums = 9
             max_seq_len = random.choice([1024, 2048])
             layer = random.choice([8, 28, 80])
-            tensor_desc.dtypes = ["float16", "float16", "float16", "float16", "float16", "float16", "int32", "int32",
-                                  "int32"]
-            tensor_desc.shapes = [[4, 3, 32, 128], [4, 3, 32, 128], [4, 3, 32, 128], [layer, 3, max_seq_len, 4096],
-                                  [layer, 3, max_seq_len, 4096], [max_seq_len, max_seq_len], [3], [3], [1]]
+            tensor_desc.dtypes = [
+                "float16",
+                "float16",
+                "float16",
+                "float16",
+                "float16",
+                "float16",
+                "int32",
+                "int32",
+                "int32",
+            ]
+            tensor_desc.shapes = [
+                [4, 3, 32, 128],
+                [4, 3, 32, 128],
+                [4, 3, 32, 128],
+                [layer, 3, max_seq_len, 4096],
+                [layer, 3, max_seq_len, 4096],
+                [max_seq_len, max_seq_len],
+                [3],
+                [3],
+                [1],
+            ]
         else:
             max_seq_len = random.choice([1024, 2048])
             layer = random.choice([8, 28, 80])
-            tensor_desc.dtypes = ["float16", "float16", "float16", "float16", "float16", "float16", "int32", "int32",
-                                  "int32"]
-            tensor_desc.shapes = [[4, 3, 32, 128], [4, 3, 32, 128], [4, 3, 32, 128], [layer, 3, max_seq_len, 4096],
-                                  [layer, 3, max_seq_len, 4096], [max_seq_len, max_seq_len], [3], [3], [1]]
+            tensor_desc.dtypes = [
+                "float16",
+                "float16",
+                "float16",
+                "float16",
+                "float16",
+                "float16",
+                "int32",
+                "int32",
+                "int32",
+            ]
+            tensor_desc.shapes = [
+                [4, 3, 32, 128],
+                [4, 3, 32, 128],
+                [4, 3, 32, 128],
+                [layer, 3, max_seq_len, 4096],
+                [layer, 3, max_seq_len, 4096],
+                [max_seq_len, max_seq_len],
+                [3],
+                [3],
+                [1],
+            ]
 
         return True
 
@@ -1168,17 +1201,20 @@ class WhereOperation(OperationValidation):
         if WhereOperation.broadcast_dim(x_shape, y_shape) is None:
             return False
         times = 0
-        while WhereOperation.broadcast_dim(cond_shape, x_shape) != tuple(x_shape) or \
-                WhereOperation.broadcast_dim(cond_shape, y_shape) != tuple(y_shape):
+        while WhereOperation.broadcast_dim(cond_shape, x_shape) != tuple(x_shape) or WhereOperation.broadcast_dim(
+            cond_shape, y_shape
+        ) != tuple(y_shape):
             times += 1
-            cond_shape = [random.randint(1, 16) for _ in range(cond_shape_len)] if \
-                times < 10000 else [1 for _ in range(cond_shape_len)]
+            cond_shape = (
+                [random.randint(1, 16) for _ in range(cond_shape_len)]
+                if times < 10000
+                else [1 for _ in range(cond_shape_len)]
+            )
         tensor_desc.shapes[0] = cond_shape
         return True
 
 
 class TopkToppSamplingOperation(OperationValidation):
-
     @staticmethod
     def in_num_check_modify(op_param, in_num):
         logging.debug("op_param: {}, in_num: {}".format(op_param, in_num))
@@ -1386,7 +1422,10 @@ class MatmulCommon(OperationValidation):
 
     @staticmethod
     def __is_quant(linear_type: int):
-        return linear_type == MatmulCommon.LinearType.INT8INT8_INT32_FP16 or linear_type == MatmulCommon.LinearType.INT8INT8_INT32_BF16
+        return (
+            linear_type == MatmulCommon.LinearType.INT8INT8_INT32_FP16
+            or linear_type == MatmulCommon.LinearType.INT8INT8_INT32_BF16
+        )
 
     @staticmethod
     def __is_910b() -> bool:
@@ -1531,12 +1570,19 @@ class MatmulCommon(OperationValidation):
         if is_w_dim_num_4:
             align = 32 if MatmulCommon.__is_quant(param.linear_type) else 16
             if len(tensor_desc.shapes[1]) == 2:
-                tensor_desc.shapes[1] = [1, MatmulCommon.__align_up(tensor_desc.shapes[1][1], align) // align,
-                                         MatmulCommon.__align_up(tensor_desc.shapes[1][0], 16), align]
+                tensor_desc.shapes[1] = [
+                    1,
+                    MatmulCommon.__align_up(tensor_desc.shapes[1][1], align) // align,
+                    MatmulCommon.__align_up(tensor_desc.shapes[1][0], 16),
+                    align,
+                ]
             else:
-                tensor_desc.shapes[1] = [tensor_desc.shapes[1][0],
-                                         MatmulCommon.__align_up(tensor_desc.shapes[1][2], align) // align,
-                                         MatmulCommon.__align_up(tensor_desc.shapes[1][1], 16), align]
+                tensor_desc.shapes[1] = [
+                    tensor_desc.shapes[1][0],
+                    MatmulCommon.__align_up(tensor_desc.shapes[1][2], align) // align,
+                    MatmulCommon.__align_up(tensor_desc.shapes[1][1], 16),
+                    align,
+                ]
 
     @staticmethod
     def __tensor_desc_check_modify_data_gen_ranges(param: Param, tensor_desc: TensorDesc):
@@ -1625,6 +1671,7 @@ class LinearOperation(MatmulCommon):
         outDataType = op_param['outDataType']
         enAccum = op_param['enAccum']
         matmulType = op_param['matmulType']
+
         def transposeA_fun(l1):
             if len(l1) == 2:
                 return [l1[1], l1[0]]
@@ -1658,12 +1705,24 @@ class LinearOperation(MatmulCommon):
         shape_comb4 = [[m, k], random.choice([[k, n], [1, int(n / 16), k, 16]]), random.choice([[1, n], [n]])]
         shape_comb5 = [[batch, m, k], random.choice([[k, n], [1, int(n / 16), k, 16]]), random.choice([[1, n], [n]])]
         shape_comb6 = [[batch, m, k], random.choice([[batch, k, n], [batch, int(n / 16), k, 16]]), [batch, n]]
-        shape_comb7 = [[m, k], random.choice([[k, n], [1, int(n / 32), k, 32]]), random.choice([[1, n], [n]]),
-                       random.choice([[1, n], [n]])]
-        shape_comb8 = [[batch, m, k], random.choice([[k, n], [1, int(n / 32), k, 32]]), random.choice([[1, n], [n]]),
-                       random.choice([[1, n], [n]])]
-        shape_comb9 = [[batch, m, k], random.choice([[batch, k, n], [batch, int(n / 32), k, 32]]), [batch, n],
-                       [batch, n]]
+        shape_comb7 = [
+            [m, k],
+            random.choice([[k, n], [1, int(n / 32), k, 32]]),
+            random.choice([[1, n], [n]]),
+            random.choice([[1, n], [n]]),
+        ]
+        shape_comb8 = [
+            [batch, m, k],
+            random.choice([[k, n], [1, int(n / 32), k, 32]]),
+            random.choice([[1, n], [n]]),
+            random.choice([[1, n], [n]]),
+        ]
+        shape_comb9 = [
+            [batch, m, k],
+            random.choice([[batch, k, n], [batch, int(n / 32), k, 32]]),
+            [batch, n],
+            [batch, n],
+        ]
         shape_comb13 = [[m, k], [k, n], random.choice([[1, n], [n]]), random.choice([[1, n], [n]])]
         shape_comb14 = [[batch, m, k], [k, n], random.choice([[1, n], [n]]), random.choice([[1, n], [n]])]
         shape_comb15 = [[batch, m, k], [batch, k, n], [batch, n], [batch, n], [batch, n]]
@@ -1763,7 +1822,7 @@ class LinearOperation(MatmulCommon):
             tensor_desc.dtypes = ["float16", "float16"]
             tensor_desc.formats = ["nd", "nd"]
             if transposeB is True:
-                tensor_desc.shapes[1] = [batch,n, k]
+                tensor_desc.shapes[1] = [batch, n, k]
         return True
 
 
@@ -1964,7 +2023,6 @@ class RmsNormOperation(OperationValidation):
     @staticmethod
     def in_shape_check_modify(op_param, in_shape):
         logging.debug("op_param: {}, in_num: {}".format(op_param, in_shape))
-        layerType = op_param['layerType']
         if (in_shape[-1] % 32 != 0) or (in_shape[-1] > 8192):
             return False
         return True
@@ -1974,8 +2032,8 @@ class RmsNormOperation(OperationValidation):
         layer_type = op_param['layerType']
         expect_last_dim_pivot = tensor_desc.shapes[0][-1]
 
-        def set_dtype_from_list(l):
-            for index in l:
+        def set_dtype_from_list(indices):
+            for index in indices:
                 tensor_desc.dtypes[index] = tensor_desc.dtypes[0]
 
         if layer_type == 1:
@@ -2140,7 +2198,7 @@ class LayerNormOperation(OperationValidation):
         layer_type = op_param['layerType']
         if layer_type == 1 and op_param["normParam"]["beginNormAxis"] >= len(in_shape):
             return False
-        if (in_shape[-1] % 32 != 0):
+        if in_shape[-1] % 32 != 0:
             return False
         return True
 
@@ -2159,12 +2217,12 @@ class LayerNormOperation(OperationValidation):
         layer_type = op_param['layerType']
         expect_last_dim_pivot = tensor_desc.shapes[0][-1]
 
-        def set_dtype_from_list(l):
-            for index in l:
+        def set_dtype_from_list(indices):
+            for index in indices:
                 tensor_desc.dtypes[index] = tensor_desc.dtypes[0]
 
-        def set_ranges_from_list(l):
-            for index in l:
+        def set_ranges_from_list(indices):
+            for index in indices:
                 tensor_desc.data_gen_ranges[index] = "-1e-5,5e-5"
 
         if layer_type == 1:
@@ -2249,11 +2307,13 @@ class StridedBatchMatmulOperation(OperationValidation):
     @staticmethod
     def tensor_desc_check_modify(op_param, tensor_desc: TensorDesc):
         tensor_desc.shapes[0][0] = sum(op_param['k']) if op_param["transA"] else sum(op_param['m'])
-        tensor_desc.shapes[0][1] = sum(op_param['m']) * op_param["headNum"] if op_param["transA"] else sum(
-            op_param['k']) * op_param["headNum"]
+        tensor_desc.shapes[0][1] = (
+            sum(op_param['m']) * op_param["headNum"] if op_param["transA"] else sum(op_param['k']) * op_param["headNum"]
+        )
         tensor_desc.shapes[1][0] = sum(op_param['n']) if op_param["transB"] else sum(op_param['k'])
-        tensor_desc.shapes[1][1] = sum(op_param['k']) * op_param["headNum"] if op_param["transB"] else sum(
-            op_param['n']) * op_param["headNum"]
+        tensor_desc.shapes[1][1] = (
+            sum(op_param['k']) * op_param["headNum"] if op_param["transB"] else sum(op_param['n']) * op_param["headNum"]
+        )
         return True
 
 
@@ -2291,11 +2351,8 @@ class RopeGradOperation(OperationValidation):
     def tensor_desc_check_modify(op_param, tensor_desc: TensorDesc):
         seq_len_list = op_param['qSeqLen']
         logging.debug(
-            "tensor_desc_check_modify op_param: {}, tensor_desc.shapes: {}".format(op_param, tensor_desc.shapes))
-        q_shape = tensor_desc.shapes[0]
-        k_shape = tensor_desc.shapes[1]
-        cos_shape = tensor_desc.shapes[2]
-        sin_shape = tensor_desc.shapes[3]
+            "tensor_desc_check_modify op_param: {}, tensor_desc.shapes: {}".format(op_param, tensor_desc.shapes)
+        )
         sumSeqLen = sum(seq_len_list)
         maxseqlen = max(seq_len_list)
         tensor_desc.shapes[0][0] = sumSeqLen
@@ -2321,7 +2378,7 @@ class SortOperation(OperationValidation):
         return True
 
     def in_dtype_check_modify(op_param, in_dtype, soc_version=soc_version):
-        if soc_version == 'Ascend310P' and in_dtype in ['bf16','float']:
+        if soc_version == 'Ascend310P' and in_dtype in ['bf16', 'float']:
             return False
         return True
 
@@ -2391,7 +2448,7 @@ class FastSoftMaxOperation(OperationValidation):
     @staticmethod
     def tensor_desc_check_modify(op_param, tensor_desc: TensorDesc):
         seq_len_list, head_num_imm = op_param['qSeqLen'], op_param['headNum']
-        tensor_desc.shapes[0][0] = sum(x ** 2 for x in seq_len_list) * head_num_imm
+        tensor_desc.shapes[0][0] = sum(x**2 for x in seq_len_list) * head_num_imm
         return True
 
 
@@ -2409,8 +2466,8 @@ class FastSoftMaxGradOperation(OperationValidation):
     @staticmethod
     def tensor_desc_check_modify(op_param, tensor_desc: TensorDesc):
         seq_len_list, head_num_imm = op_param['qSeqLen'], op_param['headNum']
-        tensor_desc.shapes[0][0] = sum(x ** 2 for x in seq_len_list) * head_num_imm
-        tensor_desc.shapes[1][0] = sum(x ** 2 for x in seq_len_list) * head_num_imm
+        tensor_desc.shapes[0][0] = sum(x**2 for x in seq_len_list) * head_num_imm
+        tensor_desc.shapes[1][0] = sum(x**2 for x in seq_len_list) * head_num_imm
         return True
 
 
@@ -2443,8 +2500,7 @@ class GroupedMatmulWithRoutingOperation(OperationValidation):
 
     @staticmethod
     def tensor_desc_check_modify(op_param, tensor_desc: TensorDesc):
-        groupedMatmulType, topK, outDataType, transposeB = op_param['groupedMatmulType'], op_param['topK'], op_param[
-            'outDataType'], op_param['transposeB']
+        groupedMatmulType, topK, transposeB = op_param['groupedMatmulType'], op_param['topK'], op_param['transposeB']
         num_tokens = random.randint(128, 512)
         num_experts = random.randint(128, 256)
         hiddenSizeIn_Down = hiddenSizeOut_Up = random.randint(1, 8) * 32
@@ -2501,7 +2557,7 @@ class GroupTopkOperation(OperationValidation):
     @staticmethod
     def op_param_check_modify(op_param):
         groupNum, k = op_param['groupNum'], op_param['k']
-        groupMultiFlag, n = op_param['groupMultiFlag'], op_param['n']
+        groupMultiFlag = op_param['groupMultiFlag']
         if groupMultiFlag == 1 and groupNum > 128:
             return False
         if get_soc_version() == 'Ascend310P':
@@ -2604,10 +2660,9 @@ class BlockCopyOperation(OperationValidation):
 
 
 class GroupedMatmulInplaceAddOperation(OperationValidation):
-
     @staticmethod
     def tensor_desc_check_modify(op_param, tensor_desc: TensorDesc):
-        transposeA, transposeB = op_param['transposeA'], op_param['transposeB']
+        transposeA = op_param['transposeA']
         tensor_desc.dtypes[0] = tensor_desc.dtypes[1]
         tensor_desc.dtypes[2] = 'int64'
         tensor_desc.dtypes[3] = 'float'
@@ -2620,12 +2675,12 @@ class GroupedMatmulInplaceAddOperation(OperationValidation):
         tensor_desc.data_gen_ranges = ["-5,5", "-5,5", "0,5", "-5,5"]
         if tensor_desc.dtypes[0] == 'int64' or tensor_desc.dtypes[1] == 'float':
             return False
-        if transposeA == False:
+        if not transposeA:
             tensor_desc.shapes[0] = [m, k]
             tensor_desc.shapes[1] = [k, n]
             tensor_desc.shapes[2] = [numGroup]
             tensor_desc.shapes[3] = [m, numGroup * n]
-        if transposeA == True:
+        if transposeA:
             tensor_desc.shapes[0] = [k, m]
             tensor_desc.shapes[1] = [k, n]
             tensor_desc.shapes[2] = [numGroup]
@@ -2638,7 +2693,11 @@ class AllToAllOperation(OperationValidation):
     def op_param_check_modify(op_param):
         if op_param["backend"] != "lccl" and op_param["transpose"] is True:
             return False
-        if get_soc_version(only_910C=True) != "Ascend910C" and op_param["backend"] != "hccl" and op_param["transpose"] is False:
+        if (
+            get_soc_version(only_910C=True) != "Ascend910C"
+            and op_param["backend"] != "hccl"
+            and op_param["transpose"] is False
+        ):
             return False
         return True
 
@@ -2653,8 +2712,10 @@ class AllToAllOperation(OperationValidation):
         ranksize = op_param['rankSize']
         from functools import reduce
         import operator
+
         def multiply_elements(lst):
             return reduce(operator.mul, lst, 1)
+
         if multiply_elements(tensor_desc.shapes[0]) % int(ranksize) != 0:
             return False
         if multiply_elements(tensor_desc.shapes[0]) > 39845888:
@@ -2670,12 +2731,10 @@ class AllToAllOperation(OperationValidation):
 
 
 class CohereLayerNormOperation(OperationValidation):
-
     @staticmethod
     def op_param_check_modify(op_param):
         op_param["epsilon"] = float(op_param["epsilon"])
         return True
-
 
     @staticmethod
     def tensor_desc_check_modify(op_param, tensor_desc: TensorDesc):
@@ -2691,7 +2750,6 @@ class CohereLayerNormOperation(OperationValidation):
 
 
 class SwigluQuantOperation(OperationValidation):
-
     @staticmethod
     def op_param_check_modify(op_param):
         return True
@@ -2704,10 +2762,9 @@ class SwigluQuantOperation(OperationValidation):
 
 
 class FaUpdateOperation(OperationValidation):
-
     @staticmethod
     def tensor_desc_check_modify(op_param, tensor_desc: TensorDesc):
-        faUpdateType, sp = op_param['faUpdateType'], op_param['sp']
+        sp = op_param['sp']
         tensor_desc.shapes[0][0] = tensor_desc.shapes[1][0] = sp
         tensor_desc.shapes[0][1] = tensor_desc.shapes[1][1]
         if len(tensor_desc.shapes[0]) != 2 or len(tensor_desc.shapes[1]) != 3:
@@ -2716,48 +2773,48 @@ class FaUpdateOperation(OperationValidation):
             return False
         return True
 
+
 class ScatterElementsV2Operation(OperationValidation):
     @staticmethod
     def tensor_desc_check_modify(op_param, tensor_desc: TensorDesc):
         if tensor_desc.dtypes[1] != 'int32' and tensor_desc.dtypes[1] != 'int64':
             tensor_desc.dtypes[1] = 'int32'
- 
+
         # 1：indice_tensor dim需要和input_tensor保持一致。
         if len(tensor_desc.shapes[1]) != len(tensor_desc.shapes[0]):
             return False
- 
+
         # 2：indice_tensor非尾轴和非0轴的shape需要和input_tensor完全相同。
         for i in range(1, len(tensor_desc.shapes[0]) - 1):
             tensor_desc.shapes[1][i] = tensor_desc.shapes[0][i]
- 
- 
+
         # 8：indice_tensor 首维和尾维需要小于 input_tensor
         if tensor_desc.shapes[1][0] > tensor_desc.shapes[0][0]:
             tensor_desc.shapes[1][0] = tensor_desc.shapes[0][0]
- 
+
         # 8：indice_tensor 首维和尾维需要小于 input_tensor
         input_tensor_last_dim = len(tensor_desc.shapes[1]) - 1
         if tensor_desc.shapes[1][input_tensor_last_dim] > tensor_desc.shapes[0][input_tensor_last_dim]:
             tensor_desc.shapes[1][input_tensor_last_dim] = tensor_desc.shapes[0][input_tensor_last_dim]
- 
+
         # 4：update_tensor dim和shape需要和indice_tensor完全一致
         if len(tensor_desc.shapes[1]) != len(tensor_desc.shapes[2]):
             tensor_desc.shapes[2] = tensor_desc.shapes[1]
- 
+
         # 4：update_tensor dim和shape需要和indice_tensor完全一致
         for i in range(0, len(tensor_desc.shapes[1])):
             tensor_desc.shapes[2][i] = tensor_desc.shapes[1][i]
- 
+
         # 5:update_tensor 的dtype需要和input_tensor保持一致
         if tensor_desc.dtypes[2] != tensor_desc.dtypes[0]:
             tensor_desc.dtypes[2] = tensor_desc.dtypes[0]
- 
+
         tensor_desc.data_gen_ranges[1] = f"1,{tensor_desc.shapes[0][-1] - 1}"
- 
+
         axis, reduction = op_param['axis'], op_param['reduction']
         if axis != -1:
             op_param['axis'] = -1
- 
+
         if reduction != 0 and reduction != 1:
             return False
         return True
