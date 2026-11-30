@@ -87,7 +87,7 @@ class TestFlashAttentionPrefixEncoder(operation_test.OperationTest):
         embeddim=128,
         embeddimv=0,
         max_seq=2048,
-        kv_seqLen=[],
+        kv_seqLen=None,
         is_clamp=0,
         clamp_min=0,
         clamp_max=0,
@@ -121,7 +121,7 @@ class TestFlashAttentionPrefixEncoder(operation_test.OperationTest):
         self.embeddim = embeddim
         self.embeddimv = embeddimv
         self.max_seq = max_seq
-        self.kv_seqLen = kv_seqLen
+        self.kv_seqLen = [] if kv_seqLen is None else kv_seqLen
         self.dynamic_batch = dynamic_batch
         self.is_clamp = is_clamp
         self.clamp_min = clamp_min
