@@ -42,7 +42,7 @@ template <> Status CreateOperation(const infer::AllToAllParam &opParam, Operatio
     const char *socName = aclrtGetSocName();
     if (!socName) {
         ATB_LOG(ERROR) << "aclrtGetSocName failed!";
-        return false;
+        return ERROR_CANN_ERROR;
     }
     if (opParam.backend == "lccl" && !opParam.transpose &&
         std::string(socName).find("Ascend910_93") == std::string::npos) {
@@ -63,7 +63,7 @@ template <> Status CreateOperation(const infer::AllToAllParam &opParam, Operatio
         ATB_LOG(ERROR) << "AllToAllOperation DistributedInitCheck failed";
         return ERROR_INVALID_PARAM;
     }
-        if (opParam.backend == "lccl" && opParam.rankSize % 2 != 0) { // 2 : Even ranksize
+    if (opParam.backend == "lccl" && opParam.rankSize % 2 != 0) { // 2 : Even ranksize
         ATB_LOG(ERROR) << "AllToAll lccl only supports even ranksize";
         return ERROR_INVALID_PARAM;
     }
@@ -108,14 +108,19 @@ Status AllToAllOperation::InferShapeCheckImpl(const SVector<TensorDesc> &inTenso
         return ERROR_INVALID_TENSOR_DIM_NUM;
     }
     if (inTensorDescs.at(0).shape.dims[1] % param_.rankSize != 0) {
-        ATB_LOG(ERROR) << "intensors[0].dims[0] must be an integer multiple of ranksize but got dims[0]: "
+        ATB_LOG(ERROR) << "intensors[0].dims[1] must be an integer multiple of ranksize but got dims[1]: "
                        << inTensorDescs.at(0).shape.dims[1] << ", rankSize: " << param_.rankSize;
         return ERROR_INVALID_TENSOR_DIM;
     }
-    int64_t wSize = inTensorDescs.at(0).shape.dims[TRANSPOSE_IN_TENSOR_DIM_NUM - 1] *
-                    static_cast<int64_t>(sizeof(inTensorDescs.at(0).dtype));
+    size_t dtypeSize = aclDataTypeSize(inTensorDescs.at(0).dtype);
+    if (dtypeSize == 0) {
+        ATB_LOG(ERROR) << "inTensor[0] dtype size is 0, unsupported dtype: " << inTensorDescs.at(0).dtype;
+        return ERROR_INVALID_PARAM;
+    }
+    int64_t wSize = inTensorDescs.at(0).shape.dims[TRANSPOSE_IN_TENSOR_DIM_NUM - 1] * static_cast<int64_t>(dtypeSize);
     if (wSize / param_.rankSize >= MAX_W_SIZE) {
-        ATB_LOG(ERROR) << "intensors[0].dims[1] / rankSize must be no greater than 90K, but got bytes: " << wSize;
+        ATB_LOG(ERROR) << "intensors[0].dims[1] / rankSize must be no greater than 90K, but got bytes: "
+                       << (wSize / param_.rankSize);
         return ERROR_INVALID_TENSOR_DIM;
     }
     uint64_t tensorSize = Utils::GetTensorSize(inTensorDescs.at(0));
