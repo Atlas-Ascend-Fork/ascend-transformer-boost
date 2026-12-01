@@ -8,19 +8,20 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 #
 
-import torch
-import torch.nn as nn
-import torch_atb
-import sys
-import os
-import re
-from torch_atb_test.utils import check_float, run_perf_test
-import unittest
 import logging
+import re
+import unittest
+
+import torch
+import torch_atb
+
+from torch_atb_test.utils import check_float, run_perf_test
+
 
 def is910B():
     device_name = torch.npu.get_device_name()
-    return (re.search("Ascend910B", device_name, re.I) and len(device_name) > 10)
+    return re.search("Ascend910B", device_name, re.IGNORECASE) and len(device_name) > 10
+
 
 def run_test():
     if not is910B():
@@ -46,19 +47,21 @@ def run_test():
         return [outtensor.bfloat16()]
 
     cpu_goldens = golden()
-    logging.info("cpu_goldens: ", cpu_goldens)
+    logging.info("cpu_goldens: %s", cpu_goldens)
 
     npu_outputs = activation_run()
-    logging.info("npu_outputs: ", npu_outputs)
-    
+    logging.info("npu_outputs: %s", npu_outputs)
+
     assert check_float(npu_outputs, cpu_goldens), "Test failed"
 
     run_perf_test(activation, [intensor_npu])
     print("----------- activation test success ------------")
 
+
 class TestActivation(unittest.TestCase):
     def test(self):
         run_test()
+
 
 if __name__ == "__main__":
     unittest.main()
