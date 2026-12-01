@@ -8,14 +8,14 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 #
 
-import torch
-import torch.nn as nn
-import torch_atb
-import sys
-import os
-from torch_atb_test.utils import check_move, run_perf_test
-import unittest
 import logging
+import unittest
+
+import torch
+import torch_atb
+
+from torch_atb_test.utils import check_move, run_perf_test
+
 
 def run_test():
     print("----------- split test begin ------------")
@@ -28,25 +28,27 @@ def run_test():
     split_param.split_num = splitNum
     logging.info(split_param)
     split = torch_atb.Operation(split_param)
-    
+
     def split_run():
         split_outputs = split.forward([input_npu])
         return split_outputs
 
     split_output = torch.chunk(input_cpu, chunks=splitNum, dim=splitDim)
     cpu_goldens = torch.stack(split_output)
-    logging.info("cpu_goldens: ", cpu_goldens)
+    logging.info("cpu_goldens: %s", cpu_goldens)
 
     npu_outputs = split_run()
-    logging.info("npu_outputs: ", npu_outputs)
-    
+    logging.info("npu_outputs: %s", npu_outputs)
+
     assert check_move(npu_outputs, cpu_goldens), "Test failed"
     run_perf_test(split, [input_npu])
     print("----------- split test success ------------")
 
+
 class TestSplit(unittest.TestCase):
     def test(self):
         run_test()
+
 
 if __name__ == "__main__":
     unittest.main()
