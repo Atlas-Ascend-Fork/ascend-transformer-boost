@@ -8,20 +8,21 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 #
 
+import logging
+import unittest
+
 import torch
 import torch_atb
-import sys
-import os
-from torch_atb_test.utils import run_perf_test, check_float
-import unittest
-import logging
+
+from torch_atb_test.utils import check_float, run_perf_test
+
 
 def run_test():
     print("----------- concat test begin ------------")
     dim = 1
     intensor1_npu = torch.ones((3, 1, 3), dtype=torch.float16).npu()
     intensor2_npu = torch.ones((3, 1, 3), dtype=torch.float16).npu()
-    concat_param = torch_atb.ConcatParam(concat_dim = dim)
+    concat_param = torch_atb.ConcatParam(concat_dim=dim)
     concat = torch_atb.Operation(concat_param)
     logging.info(concat_param)
 
@@ -30,21 +31,23 @@ def run_test():
         return concat_outputs
 
     def golden():
-        return [torch.concat((intensor1_npu, intensor2_npu), dim = dim).cpu()]
+        return [torch.concat((intensor1_npu, intensor2_npu), dim=dim).cpu()]
 
     cpu_goldens = golden()
-    logging.info("cpu_goldens: ", cpu_goldens)
+    logging.info("cpu_goldens: %s", cpu_goldens)
 
     npu_outputs = concat_run()
-    logging.info("npu_outputs: ", npu_outputs)
-    
+    logging.info("npu_outputs: %s", npu_outputs)
+
     assert check_float(npu_outputs, cpu_goldens), "Test failed"
     run_perf_test(concat, [intensor1_npu, intensor2_npu])
     print("----------- concat test success ------------")
 
+
 class TestConcat(unittest.TestCase):
     def test(self):
         run_test()
+
 
 if __name__ == "__main__":
     unittest.main()
