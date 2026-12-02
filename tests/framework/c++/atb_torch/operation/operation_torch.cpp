@@ -117,7 +117,7 @@ std::string OperationTorch::UpdateParam(std::string newParam)
 
 void OperationTorch::SetVaraintPackParam(std::string varaintPackParam)
 {
-    ATB_LOG(INFO) << name_ << " set varaint pack param start, param:" << varaintPackParam;
+    ATB_LOG(INFO) << name_ << " set variant pack param start, param:" << varaintPackParam;
 
     if (hostTensorBinder_) {
         try {
@@ -129,7 +129,7 @@ void OperationTorch::SetVaraintPackParam(std::string varaintPackParam)
     } else {
         ATB_LOG(ERROR) << "hostTensorBinder is nullptr";
     }
-    ATB_LOG(INFO) << name_ << " set varaint pack param end";
+    ATB_LOG(INFO) << name_ << " set variant pack param end";
 }
 
 void OperationTorch::SetTensorList(std::vector<torch::Tensor> atInTensors, std::string tensorListName)
@@ -155,6 +155,10 @@ void OperationTorch::SetTensorList(std::vector<torch::Tensor> atInTensors, std::
 atb::Status OperationTorch::InferShapeOutTensorDesc(std::vector<torch::Tensor> &atInTensors,
                                                     atb::SVector<atb::TensorDesc> &outTensorDescs)
 {
+    if (!operation_) {
+        ATB_LOG(ERROR) << name_ << " infer shape fail, operation is null";
+        return atb::ERROR_INVALID_OPERATION_ADDR;
+    }
     Utils::ContiguousAtTensor(atInTensors);
     atb::SVector<atb::TensorDesc> inTensorDescs;
     for (size_t i = 0; i < atInTensors.size(); ++i) {
@@ -179,6 +183,9 @@ std::string OperationTorch::InferShape(std::vector<torch::Tensor> atInTensors)
     ATB_LOG(INFO) << " infershape start";
     if (!operation_) {
         ATB_LOG(FATAL) << name_ << " infershape fail, operation is null";
+        nlohmann::json inferShapeStat = {};
+        inferShapeStat["result"] = atb::ERROR_INVALID_OPERATION_ADDR;
+        return inferShapeStat.dump();
     }
 
     atb::SVector<atb::TensorDesc> outTensorDescs;
@@ -208,6 +215,14 @@ std::string OperationTorch::InferShape(std::vector<torch::Tensor> atInTensors)
 std::string OperationTorch::Setup(std::vector<torch::Tensor> atInTensors, std::vector<torch::Tensor> atOutTensors)
 {
     ATB_LOG(INFO) << " Setup start";
+    if (!operation_) {
+        ATB_LOG(FATAL) << name_ << " setup fail, operation is null";
+        nlohmann::json setupStat = {};
+        setupStat["result"] = atb::ERROR_INVALID_OPERATION_ADDR;
+        setupStat["workspace_size"] = 0;
+        setupStat["setup_time"] = 0;
+        return setupStat.dump();
+    }
 
     BuildVariantPack(atInTensors, atOutTensors);
     atb::Context *context = GetAtbContext();
@@ -232,6 +247,12 @@ std::string OperationTorch::ExecuteSync(std::vector<torch::Tensor> atInTensors, 
                                         int64_t workspaceSize)
 {
     ATB_LOG(INFO) << " ExecuteSync start";
+    nlohmann::json executeSyncStat = {};
+    if (!operation_) {
+        ATB_LOG(FATAL) << name_ << " ExecuteSync fail, operation is null";
+        executeSyncStat["result"] = atb::ERROR_INVALID_OPERATION_ADDR;
+        return executeSyncStat.dump();
+    }
 
     BuildVariantPack(atInTensors, atOutTensors);
 
@@ -240,10 +261,11 @@ std::string OperationTorch::ExecuteSync(std::vector<torch::Tensor> atInTensors, 
         aclError ret = aclrtMalloc((void **)(&workspace), workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
         if (ret != ACL_SUCCESS) {
             ATB_LOG(ERROR) << "overflowworkspace malloc failed!";
+            executeSyncStat["result"] = atb::ERROR_OUT_OF_DEVICE_MEMORY;
+            return executeSyncStat.dump();
         }
     }
 
-    nlohmann::json executeSyncStat = {};
     atb::Context *context = GetAtbContext();
 
     Mki::Timer executeTimer;
@@ -260,11 +282,11 @@ std::string OperationTorch::ExecuteSync(std::vector<torch::Tensor> atInTensors, 
         auto syncTime = syncTimer.ElapsedMicroSecond();
         executeSyncStat["sync_time"] = syncTime;
     }
-    if (workspace){
+    if (workspace) {
         aclError ret = aclrtFree(workspace);
-    	if (ret != ACL_SUCCESS) {
-        	ATB_LOG(ERROR) << "workspace free failed!";
-    	}
+        if (ret != ACL_SUCCESS) {
+            ATB_LOG(ERROR) << "workspace free failed!";
+        }
     }
     ATB_LOG(INFO) << " ExecuteSync end";
     return executeSyncStat.dump();
@@ -275,6 +297,7 @@ std::vector<torch::Tensor> OperationTorch::ExecuteSplitThread(std::vector<torch:
     ATB_LOG(DEBUG) << name_ << " execute start";
     if (!operation_) {
         ATB_LOG(FATAL) << name_ << " execute fail, operation is null";
+        return {};
     }
 
     std::vector<torch::Tensor> atOutTensors;
@@ -315,6 +338,7 @@ std::vector<torch::Tensor> OperationTorch::Execute(std::vector<torch::Tensor> at
     ATB_LOG(DEBUG) << name_ << " execute start";
     if (!operation_) {
         ATB_LOG(FATAL) << name_ << " execute fail, operation is null";
+        return {};
     }
 
     std::vector<torch::Tensor> atOutTensors;
@@ -329,6 +353,7 @@ void OperationTorch::ExecuteOut(std::vector<torch::Tensor> atInTensors, std::vec
     ATB_LOG(INFO) << name_ << " execute out start";
     if (!operation_) {
         ATB_LOG(FATAL) << name_ << " execute out fail, operation is null";
+        return;
     }
     ExecuteOutImpl(atInTensors, atOutTensors);
 }
