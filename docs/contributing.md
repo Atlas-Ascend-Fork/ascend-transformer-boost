@@ -42,10 +42,10 @@ All discovered issues or new ideas you wish to contribute can be discussed and t
 
 - Contributing New Operators
 
-  If you have an entirely new operator that you want to design and implement on Ascend chips, propose your ideas and design in an issue, and discuss them with the Ascend team.
+  If you have an entirely new operator that you want to design and implement on Huawei Ascend chips, propose your ideas and design in an issue, and discuss them with the Ascend team.
 
   You can follow the instructions in [Submitting and Handling Issues](#submitting-and-handling-issues) to create a `Requirement` type issue to provide your new operator description and design solution.
-  The Ascend team will communicate with you for confirmation and assign an appropriate `contrib` directory for your operator. You can then contribute your new operator to that directory.
+  The Huawei Ascend team will communicate with you for confirmation and assign an appropriate `contrib` directory for your operator. You can then contribute your new operator to that directory.
 
   In addition, you need to comment `/assign` or `/assign @yourself` in the submitted issue to claim the issue and complete the new operator submission.
 

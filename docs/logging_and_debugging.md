@@ -243,7 +243,7 @@ This section describes the single-operator (operation) debugging of the ATB, whi
 
 ### msDebug
 
-msDebug allows you to set breakpoints, perform single-step run, view kernel function variables, and view memory data on the NPUs for Ascend single-operator programs, enabling simultaneous debugging of CPU and NPU code within the same application. Just as `Ascend C` is an extension of `C`, using msDebug for debugging is a natural extension of using `gdb/lldb` for debugging. [Documentation](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/83RC1alpha001/devaids/optool/atlasopdev_16_0062.html)
+msDebug allows you to set breakpoints, perform single-step run, view kernel function variables, and view memory data on the NPUs for Huawei Ascend single-operator programs, enabling simultaneous debugging of CPU and NPU code within the same application. Just as `Ascend C` is an extension of `C`, using msDebug for debugging is a natural extension of using `gdb/lldb` for debugging. [Documentation](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/83RC1alpha001/devaids/optool/atlasopdev_16_0062.html)
 
 1. Verify that the function is available in the environment.
 

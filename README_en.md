@@ -58,7 +58,7 @@ ascend-transformer-boost
 ### Why ATB?
 
 - The ATB accelerates Transformer models by optimizing core operators such as matrix multiplication and the implementation of attention mechanisms.
-- The ATB makes full use of the hardware features of the Ascend AI Processor, such as compute, storage bandwidth, and memory bandwidth, and further improves performance and efficiency through technologies like hardware acceleration and data reuse.
+- The ATB makes full use of the hardware features of the Huawei Ascend AI Processor, such as compute, storage bandwidth, and memory bandwidth, and further improves performance and efficiency through technologies like hardware acceleration and data reuse.
 - It provides basic high-performance operators at the underlying layer and efficient operator combination.
 - It supports multiple model frameworks, such as PyTorch, MindSpore, and PaddlePaddle.
 
@@ -106,18 +106,18 @@ pip3 install attrs cython 'numpy>=1.19.2,<=1.24.0' decorator sympy cffi pyyaml p
 
 Before installation, ensure that the compatible version of the toolkit is installed and the environment variables are configured.
 
-For developers with Ascend devices, refer to [Quick CANN Installation](https://www.hiascend.com/en/cann/download) to download and install the Toolkit and the corresponding Ops operator packages for specific product series (such as A2, A3) according to the CPU architecture and OS, and install following the page instructions.
+For developers with Huawei Ascend devices, refer to [Quick CANN Installation](https://www.hiascend.com/en/cann/download) to download and install the Toolkit and the corresponding Ops operator packages for specific product series (such as A2, A3) according to the CPU architecture and OS, and install following the page instructions.
 
 Example command:
 
 ```shell
-chmod +x Ascend-cann-${chip_type}-ops_${VERSION}_linux-$(arch).run  # ${chip_type} represents the Ascend product type code, for example, A2, A3.
+chmod +x Ascend-cann-${chip_type}-ops_${VERSION}_linux-$(arch).run  # ${chip_type} represents the Huawei Ascend product type code, for example, A2, A3.
 ./Ascend-cann-${chip_type}-ops_${VERSION}_linux-$(arch).run --install
 ```
 
 ### Detailed CANN Installation Guide
 
-You can refer to the [Ascend documentation](https://www.hiascend.com/document) > CANN Community Edition > Software Installation to view the CANN software installation guide. Select according to the machine, operating system, and use case, and then read the detailed installation steps.
+You can refer to the [Huawei Ascend documentation](https://www.hiascend.com/document) > CANN Community Edition > Software Installation to view the CANN software installation guide. Select according to the machine, operating system, and use case, and then read the detailed installation steps.
 
 ### ATB Installation and Deployment Dependencies
 

@@ -57,7 +57,7 @@ ascend-transformer-boost
 ### 为什么选择ATB
 
 - 对Transformer模型的高效加速：ATB加速库通过优化矩阵乘法等核心算子和注意力机制的实现方式，实现了对Transformer模型的高效加速。
-- 高性能和效率：ATB加速库充分利用了Ascend AI处理器的硬件特性，如算力、存储带宽和内存带宽，通过硬件加速和数据重用等技术，进一步提升了性能和效率。
+- 高性能和效率：ATB加速库充分利用了华为昇腾AI处理器的硬件特性，如算力、存储带宽和内存带宽，通过硬件加速和数据重用等技术，进一步提升了性能和效率。
 - 提供了底层基础的高性能算子以及高效的算子组合技术。
 - 支持多种模型框架如PyTorch、MindSpore、Paddle。
 
@@ -110,13 +110,13 @@ pip3 install attrs cython 'numpy>=1.19.2,<=1.24.0' decorator sympy cffi pyyaml p
 安装命令示例：
 
 ```shell
-chmod +x Ascend-cann-${chip_type}-ops_${VERSION}_linux-$(arch).run  # 其中${chip_type}表示昇腾产品类型代号，如A2、A3
+chmod +x Ascend-cann-${chip_type}-ops_${VERSION}_linux-$(arch).run  # 其中${chip_type}表示华为昇腾产品类型代号，如A2、A3
 ./Ascend-cann-${chip_type}-ops_${VERSION}_linux-$(arch).run --install
 ```
 
 ### CANN详细安装指南
 
-开发者可访问[昇腾文档-昇腾社区](https://www.hiascend.com/document)->CANN社区版->软件安装，查看CANN软件安装引导，根据机器环境、操作系统和业务场景选择后阅读详细安装步骤。
+开发者可访问[华为昇腾文档-昇腾社区](https://www.hiascend.com/document)->CANN社区版->软件安装，查看CANN软件安装引导，根据机器环境、操作系统和业务场景选择后阅读详细安装步骤。
 
 ### ATB安装部署相关依赖说明
 
@@ -205,7 +205,7 @@ result=outputs[0].cpu().numpy()
 print(result)
 ```
 
-代码编写指导可访问[算子使用指导（ATB Python API）-昇腾社区](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/910beta1/API/ascendtb/ascendtb_0077.html)。
+代码编写指导可访问[算子使用指导（ATB Python API）-华为昇腾社区](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/910beta1/API/ascendtb/ascendtb_0077.html)。
 
 #### C++
 
@@ -268,7 +268,7 @@ CHECK_STATUS(aclFinalize());
 faupdate demo success!
 ```
 
-代码编写指导：可访问[单算子-昇腾社区](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/910beta1/API/ascendtb/ascendtb_0046.html)。
+代码编写指导：可访问[单算子-华为昇腾社区](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/910beta1/API/ascendtb/ascendtb_0046.html)。
 
 #### 样例安全声明
 

@@ -774,7 +774,7 @@ add_kernel(fastsoftmax ascend910b vector
         FastSoftMaxKernel)
 ```
 
-When writing an operator, if the `op_kernel` folder contains multiple `.cpp` files, use `add_kernel` in `CMakeLists.txt` to register each kernel function into the Ascend runtime system so that these kernel functions can be called during execution.
+When writing an operator, if the `op_kernel` folder contains multiple `.cpp` files, use `add_kernel` in `CMakeLists.txt` to register each kernel function into the Huawei Ascend runtime system so that these kernel functions can be called during execution.
 
 ```
 add_kernel(Operator name [soc_version] Operator type
