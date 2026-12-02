@@ -8,18 +8,20 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 #
 
+import logging
+import re
+import unittest
+
 import torch
 import torch_atb
-import sys
-import os
-import re
+
 from torch_atb_test.utils import run_perf_test
-import unittest
-import logging
+
 
 def is910B():
     device_name = torch.npu.get_device_name()
-    return (re.search("Ascend910B", device_name, re.I) and len(device_name) > 10)
+    return re.search("Ascend910B", device_name, re.IGNORECASE) and len(device_name) > 10
+
 
 def run_test():
     if not is910B():
@@ -30,7 +32,7 @@ def run_test():
     intensor = torch.rand(3, 3, dtype=torch.float16)
     normalized_tensor = intensor / intensor.sum()
     normalized_tensor_npu = normalized_tensor.npu()
-    multinomial_param = torch_atb.MultinomialParam(rand_seed = rand_seed)
+    multinomial_param = torch_atb.MultinomialParam(rand_seed=rand_seed)
     multinomial = torch_atb.Operation(multinomial_param)
     logging.info(multinomial_param)
 
@@ -39,14 +41,16 @@ def run_test():
         return multinomial_outputs
 
     npu_outputs = multinomial_run()
-    logging.info("npu_outputs: ", npu_outputs)
+    logging.info("npu_outputs: %s", npu_outputs)
 
     run_perf_test(multinomial, [normalized_tensor_npu])
     print("----------- multinomial test success ------------")
 
+
 class TestMultinomial(unittest.TestCase):
     def test(self):
         run_test()
+
 
 if __name__ == "__main__":
     unittest.main()
