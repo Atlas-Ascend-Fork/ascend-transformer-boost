@@ -1386,7 +1386,7 @@ Status SelfAttentionOperation::NormMaskDimCheck(const SVector<TensorDesc> &inTen
             if (inTensorDescs.at(maskId_).shape.dims[0] != maxMaskLen || // 128 : compress mask shape
                 inTensorDescs.at(maskId_).shape.dims[1] != maxMaskLen) { // 128 : compress mask shape
                 ATB_LOG(ERROR) << GetLogPrefix() << "invalid compress mask shape, expect[" << maxMaskLen << ", "
-                               << "], but got: [" << inTensorDescs.at(maskId_).shape.dims[0] << ", "
+                               << maxMaskLen << "], but got: [" << inTensorDescs.at(maskId_).shape.dims[0] << ", "
                                << inTensorDescs.at(maskId_).shape.dims[1] << "].";
                 return ERROR_INVALID_TENSOR_DIM;
             }
