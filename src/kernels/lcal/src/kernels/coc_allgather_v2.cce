@@ -91,7 +91,7 @@ public:
             // aiv之间同步
             SetAndWaitAivSync(flag_idx);
             if (cal_idx < cal_count && aiv_idx == 0 && core_idx < rank_size) {
-                int64_t src_offset = cal_idx * p_value * m0 * k_align;
+                int64_t src_offset = static_cast<int64_t>(cal_idx) * p_value * m0 * k_align;
                 int32_t rank_offset = flag_idx * gm_a_pingpong_size + rank * p_value * m0 * k_align;
                 CrossRankSyncV1(FLAG_ZERO_IDX, cal_idx + 1);
 
@@ -103,9 +103,9 @@ public:
                        core_idx < rank_size * 2) {  // peermem to out
                 uint64_t s2_flag_idx = (cal_idx - 1) % MAX_BLOCK_COUNT;
                 int32_t s2_other_rank = core_idx - rank_size;
-                int64_t src_offset = (cal_idx - 1) * p_value * m0 * k_align;
+                int64_t src_offset = static_cast<int64_t>(cal_idx - 1) * p_value * m0 * k_align;
                 int32_t other_rank_offset = s2_flag_idx * gm_a_pingpong_size + s2_other_rank * p_value * m0 * k_align;
-                int64_t dst_offset = s2_other_rank * static_cast<int64_t>(m) * k + (cal_idx - 1) * p_value * m0 * k;
+                int64_t dst_offset = s2_other_rank * static_cast<int64_t>(m) * k + static_cast<int64_t>(cal_idx - 1) * p_value * m0 * k;
                 int32_t s2_actual_m = p_value * m0;
                 if (cal_idx == cal_count) {
                     s2_actual_m = m - (cal_idx - 1) * p_value * m0;
@@ -167,12 +167,12 @@ public:
                 int32_t other_core_num = get_block_num() - core_count; // 剩余的core数
                 int32_t cycle_num = (other_core_num + rank_size - 1) / other_core_num; // 循环次数
                 uint64_t s2_flag_idx = (cal_idx - 1) % MAX_BLOCK_COUNT;
-                int64_t src_offset = (cal_idx - 1) * p_value * m0 * k_align;
+                int64_t src_offset = static_cast<int64_t>(cal_idx - 1) * p_value * m0 * k_align;
                 int32_t s2_actual_m = cal_idx == cal_count ? m - (cal_idx - 1) * p_value * m0 : p_value * m0;
                 for (int32_t cycle_idx = 0; cycle_idx < cycle_num; ++cycle_idx) {
                     int32_t s2_other_rank = core_idx - core_count + cycle_idx * other_core_num;
                     int32_t other_rank_offset = s2_flag_idx * gm_a_pingpong_size + s2_other_rank * p_value * m0 * k_align;
-                    int64_t dst_offset = s2_other_rank * static_cast<int64_t>(m) * k + (cal_idx - 1) * p_value * m0 * k;
+                    int64_t dst_offset = s2_other_rank * static_cast<int64_t>(m) * k + static_cast<int64_t>(cal_idx - 1) * p_value * m0 * k;
                     if (s2_other_rank >= rank_size) {
                         break;
                     }

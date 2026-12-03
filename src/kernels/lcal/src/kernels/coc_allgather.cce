@@ -39,7 +39,7 @@ public:
         cal_count = DivCeil(m_loop, p_value);
     }
 
-    
+
 
     FORCE_INLINE_AICORE void EndFlagsAndBias()
     {
@@ -225,7 +225,7 @@ public:
         int32_t len_per_core = copy_len_sio / SIO_TOTAL_CORE_NUM;
         int32_t sio_core_idx = aiv_idx * core_num + core_idx - core_count;
         int32_t core_offset = sio_core_idx * len_per_core;
-        int64_t src_offset_sio = cal_idx_sio * p_value * m0 * k_align;
+        int64_t src_offset_sio = static_cast<int64_t>(cal_idx_sio) * p_value * m0 * k_align;
 
         if (sio_core_idx >= 0 && sio_core_idx < SIO_TOTAL_CORE_NUM) {
             for (int32_t src_rank = rank % 2; src_rank < rank_size; src_rank += 2) {
@@ -252,7 +252,7 @@ public:
             int32_t cal_idx_sio = cal_idx - 1;
             uint64_t flag_idx = cal_idx % BLOCK_COUNT_3;
             uint64_t flag_idx_sio = cal_idx_sio % BLOCK_COUNT_3;
-            int64_t src_offset = cal_idx * p_value * m0 * k_align;
+            int64_t src_offset = static_cast<int64_t>(cal_idx) * p_value * m0 * k_align;
             int32_t rank_offset = flag_idx * gm_a_pingpong_size + rank * p_value * m0 * k_align;
 
             // 一次copy p_value * m0 行
@@ -389,7 +389,7 @@ template <typename T>
 inline __aicore__ void CocAllGatherMatmulAiv(COC_ARGS_FUN(T))
 {
     // write
-    
+
 
     AllGather<false, T, T> allgather_write_without_bias;
     AllGather<true, T, T> allgather_write_with_bias;
