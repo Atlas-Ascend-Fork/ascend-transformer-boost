@@ -127,7 +127,7 @@ def get_commands_codes(absolute_path):
     异常:
     如果命令和代码的数量不匹配，则打印错误信息并返回None, None。
     """
-    with open(absolute_path, "r") as file:
+    with open(absolute_path, "r", encoding="utf-8") as file:
         lines = file.readlines()
     lines = [line.strip() for line in lines]
     lines = [line for line in lines if line]
@@ -159,9 +159,17 @@ def check_code(actualcodes, expectcodes):
     status: 如果所有代码都匹配，则为True，否则为False
     """
     results = []
+    if len(actualcodes) != len(expectcodes):
+        results.append(
+            f"Return-code count mismatch: actual {len(actualcodes)}, expected {len(expectcodes)}, Conclusion: fail"
+        )
+        return results, False
+    if not expectcodes:
+        results.append("Empty return-code list: no cases were parsed, Conclusion: fail")
+        return results, False
     status = True
     for i, (actualcode, expectcode) in enumerate(zip(actualcodes, expectcodes)):
-        linecase = f"Line [{i*2+1}] actual value: {actualcode}, expect value: {expectcode}"
+        linecase = f"Line [{i * 2 + 1}] actual value: {actualcode}, expect value: {expectcode}"
         if actualcode != expectcode:
             status = False
             results.append(f"{linecase}, Conclusion: fail")
@@ -222,7 +230,7 @@ def handle_input_check(absolute_path):
         fout.write("#!/bin/bash\nfunction write_code() {\n    echo $1\n    return $1\n}\n")
         for command in commands:
             fout.write(f"{command} > /dev/null 2>&1\n")
-            fout.write(f"write_code $?\n")
+            fout.write("write_code $?\n")
     process = subprocess.run(
         ["bash", shell],
         shell=False,
