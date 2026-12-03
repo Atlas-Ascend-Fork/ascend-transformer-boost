@@ -73,12 +73,21 @@ aclnnStatus FillAclnnRunner::SetAclNNWorkspaceExecutor()
     aclTensor *output = aclnnVariantPack_.aclOutTensors.at(outTensorStart++)->tensor; // selfRef
     float value = param_.value.at(0);                                                 // 0: value
     aclScalar *valueScalarPtr = aclCreateScalar(&value, ACL_FLOAT);
+    if (valueScalarPtr == nullptr) {
+        ATB_LOG(ERROR) << GetLogPrefix() << "create scalar value by aclCreateScalar failed!";
+        return ACLNN_ERR_INNER;
+    }
 
     aclOpExecutor *raw_executor_ptr = nullptr;
     aclnnStatus ret = aclnnInplaceFillScalarGetWorkspaceSizeFunc_(
         output, valueScalarPtr, &(atbVariantPack_.workspaceBufferSize), &raw_executor_ptr);
     if (ret != ACL_SUCCESS) {
         ATB_LOG(ERROR) << GetLogPrefix() << "GetWorkspaceSize failed, error: " << ret;
+        aclnnStatus destroyRet = aclDestroyScalar(valueScalarPtr);
+        if (destroyRet != ACL_SUCCESS) {
+            ATB_LOG(ERROR) << GetLogPrefix() << "destroy scalar value failed, ret: " << destroyRet;
+        }
+        valueScalarPtr = nullptr;
         return ret;
     }
     this->atbAclOpExecutor_ = std::make_shared<atbAclOpExecutor>(raw_executor_ptr);

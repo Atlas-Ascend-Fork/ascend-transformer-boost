@@ -9,6 +9,7 @@
  */
 
 #include "masked_fill_aclnn_runner.h"
+#include <aclnn/opdev/op_errno.h>
 #include "atb/utils/aclnn_util.h"
 #include "atb/utils/log.h"
 #include "atbops/params/params.h"
@@ -32,7 +33,25 @@ MaskedFillAclnnRunner::MaskedFillAclnnRunner(const infer::FillParam &param)
     ATB_LOG(INFO) << GetLogPrefix() << "MaskedFillAclnnRunner::MaskedFillAclnnRunner called";
     valueScalarPtr_ = nullptr;
 }
-MaskedFillAclnnRunner::~MaskedFillAclnnRunner() {}
+namespace {
+aclnnStatus DestroyScalar(aclScalar *&scalarPtr, const std::string &logPrefix)
+{
+    if (scalarPtr == nullptr) {
+        return ACL_SUCCESS;
+    }
+    aclnnStatus ret = aclDestroyScalar(scalarPtr);
+    scalarPtr = nullptr;
+    if (ret != ACL_SUCCESS) {
+        ATB_LOG(ERROR) << logPrefix << "destroy scalar value failed, ret: " << ret;
+    }
+    return ret;
+}
+} // namespace
+
+MaskedFillAclnnRunner::~MaskedFillAclnnRunner()
+{
+    (void)DestroyScalar(valueScalarPtr_, GetLogPrefix());
+}
 Status MaskedFillAclnnRunner::LoadMethod()
 {
     ATB_LOG(INFO) << "MaskedFillAclnnRunner LoadMethod";
@@ -77,17 +96,15 @@ Status MaskedFillAclnnRunner::LaunchAclnnKernel()
     aclrtStream executeStream = GetExecuteStream(atbVariantPack_.context);
     aclnnStatus ret = aclnnInplaceMaskedFillScalarFunc_(
         atbVariantPack_.workspaceBuffer, atbVariantPack_.workspaceBufferSize, atbAclOpExecutor_->Get(), executeStream);
+    aclnnStatus destroyRet = DestroyScalar(valueScalarPtr_, GetLogPrefix());
     if (ret != ACL_SUCCESS) {
         ATB_LOG(ERROR) << GetLogPrefix() << "Atb aclnn op kernel launch failed with return value: " << ret;
         return ERROR_CANN_ERROR;
     }
-    ATB_LOG(INFO) << GetLogPrefix() << "LaunchAclnnKernel execute success.";
-
-    ret = aclDestroyScalar(valueScalarPtr_);
-    if (ret != ACL_SUCCESS) {
-        ATB_LOG(ERROR) << GetLogPrefix() << "destroy scalar value failed";
+    if (destroyRet != ACL_SUCCESS) {
+        return ERROR_CANN_ERROR;
     }
-    valueScalarPtr_ = nullptr;
+    ATB_LOG(INFO) << GetLogPrefix() << "LaunchAclnnKernel execute success.";
     return NO_ERROR;
 }
 aclnnStatus MaskedFillAclnnRunner::SetAclNNWorkspaceExecutor()
@@ -101,15 +118,15 @@ aclnnStatus MaskedFillAclnnRunner::SetAclNNWorkspaceExecutor()
 
     // create value for aclnn interface
     float value = param_.value.at(MASK_FILL_PARAM_VALUE_INDEX);
-    if (valueScalarPtr_ != nullptr) {
-        auto res = aclDestroyScalar(valueScalarPtr_);
-        if (res != ACL_SUCCESS) {
-            ATB_LOG(ERROR) << GetLogPrefix() << "destroy scalar value failed";
-            return res;
-        }
-        valueScalarPtr_ = nullptr;
+    aclnnStatus res = DestroyScalar(valueScalarPtr_, GetLogPrefix());
+    if (res != ACL_SUCCESS) {
+        return res;
     }
     valueScalarPtr_ = aclCreateScalar(&value, ACL_FLOAT);
+    if (valueScalarPtr_ == nullptr) {
+        ATB_LOG(ERROR) << GetLogPrefix() << "create scalar value by aclCreateScalar failed!";
+        return ACLNN_ERR_INNER;
+    }
 
     aclOpExecutor *rawExecutorPtr = nullptr;
     aclnnStatus ret = aclnnInplaceMaskedFillScalarGetWorkspaceSizeFunc_(
@@ -117,6 +134,7 @@ aclnnStatus MaskedFillAclnnRunner::SetAclNNWorkspaceExecutor()
 
     if (ret != ACL_SUCCESS) {
         ATB_LOG(ERROR) << GetLogPrefix() << "GetWorkspaceSize failed, error: " << ret;
+        (void)DestroyScalar(valueScalarPtr_, GetLogPrefix());
         return ret;
     }
     this->atbAclOpExecutor_ = std::make_shared<atbAclOpExecutor>(rawExecutorPtr);
