@@ -568,6 +568,111 @@ TEST(TestMatMulNd, TestCanSupportMatMulNd)
     ASSERT_NE(kernel, nullptr);
     ASSERT_EQ(kernel->CanSupport(launchParam), false);
 }
+
+/**
+ * @brief BatchMatMulNdF16Kernel dtype and format regression check
+ */
+TEST(TestMatMulNd, TestCanSupportBatchMatMulNdF16DtypeAndFormat)
+{
+    auto kernel = std::unique_ptr<Mki::Kernel>(GetKernelByName("BatchMatMulNdF16Kernel"));
+    ASSERT_NE(kernel, nullptr);
+    OpParam::MatMul opParam = {false, false};
+    Mki::Test::UtOpDesc opDesc = {"MatMulOperation", opParam};
+
+    {
+        LaunchParam launchParam;
+        launchParam.AddInTensor({{TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {3, 7, 4096}}});
+        launchParam.AddInTensor({{TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {3, 4096, 11008}}});
+        launchParam.AddOutTensor({{TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {3, 7, 11008}}});
+        launchParam.SetParam(opDesc.specificParam);
+        ASSERT_EQ(kernel->CanSupport(launchParam), true);
+    }
+    {
+        LaunchParam launchParam;
+        launchParam.AddInTensor({{TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {3, 7, 4096}}});
+        launchParam.AddInTensor({{TENSOR_DTYPE_INT8, TENSOR_FORMAT_ND, {3, 4096, 11008}}});
+        launchParam.AddOutTensor({{TENSOR_DTYPE_INT8, TENSOR_FORMAT_ND, {3, 7, 11008}}});
+        launchParam.SetParam(opDesc.specificParam);
+        ASSERT_EQ(kernel->CanSupport(launchParam), false);
+    }
+    {
+        LaunchParam launchParam;
+        launchParam.AddInTensor({{TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {3, 7, 4096}}});
+        launchParam.AddInTensor({{TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {3, 4096, 11008}}});
+        launchParam.AddOutTensor({{TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {3, 7, 11008}}});
+        launchParam.SetParam(opDesc.specificParam);
+        ASSERT_EQ(kernel->CanSupport(launchParam), false);
+    }
+    {
+        LaunchParam launchParam;
+        launchParam.AddInTensor({{TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {3, 7, 4096}}});
+        launchParam.AddInTensor({{TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_NHWC, {3, 4096, 11008}}});
+        launchParam.AddOutTensor({{TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {3, 7, 11008}}});
+        launchParam.SetParam(opDesc.specificParam);
+        ASSERT_EQ(kernel->CanSupport(launchParam), false);
+    }
+    {
+        LaunchParam launchParam;
+        launchParam.AddInTensor({{TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {3, 7, 4096}}});
+        launchParam.AddInTensor({{TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {3, 4096, 11008}}});
+        launchParam.AddOutTensor({{TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_NDHWC, {3, 7, 11008}}});
+        launchParam.SetParam(opDesc.specificParam);
+        ASSERT_EQ(kernel->CanSupport(launchParam), false);
+    }
+}
+
+/**
+ * @brief BatchMatMulNdF32Kernel dtype regression check
+ */
+TEST(TestMatMulNd, TestCanSupportBatchMatMulNdF32Dtype)
+{
+    CHECK_DEVICE_VERSION_ASCEND910B();
+    auto kernel = std::unique_ptr<Mki::Kernel>(GetKernelByName("BatchMatMulNdF32Kernel"));
+    ASSERT_NE(kernel, nullptr);
+    OpParam::MatMul opParam = {false, false};
+    Mki::Test::UtOpDesc opDesc = {"MatMulOperation", opParam};
+
+    {
+        LaunchParam launchParam;
+        launchParam.AddInTensor({{TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {3, 7, 4096}}});
+        launchParam.AddInTensor({{TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {3, 4096, 11008}}});
+        launchParam.AddOutTensor({{TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {3, 7, 11008}}});
+        launchParam.SetParam(opDesc.specificParam);
+        ASSERT_EQ(kernel->CanSupport(launchParam), true);
+    }
+    {
+        LaunchParam launchParam;
+        launchParam.AddInTensor({{TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {3, 7, 4096}}});
+        launchParam.AddInTensor({{TENSOR_DTYPE_INT8, TENSOR_FORMAT_ND, {3, 4096, 11008}}});
+        launchParam.AddOutTensor({{TENSOR_DTYPE_INT8, TENSOR_FORMAT_ND, {3, 7, 11008}}});
+        launchParam.SetParam(opDesc.specificParam);
+        ASSERT_EQ(kernel->CanSupport(launchParam), false);
+    }
+    {
+        LaunchParam launchParam;
+        launchParam.AddInTensor({{TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {3, 7, 4096}}});
+        launchParam.AddInTensor({{TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {3, 4096, 11008}}});
+        launchParam.AddOutTensor({{TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {3, 7, 11008}}});
+        launchParam.SetParam(opDesc.specificParam);
+        ASSERT_EQ(kernel->CanSupport(launchParam), false);
+    }
+    {
+        LaunchParam launchParam;
+        launchParam.AddInTensor({{TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {3, 7, 4096}}});
+        launchParam.AddInTensor({{TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {3, 4096, 11008}}});
+        launchParam.AddOutTensor({{TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {3, 7, 11008}}});
+        launchParam.SetParam(opDesc.specificParam);
+        ASSERT_EQ(kernel->CanSupport(launchParam), false);
+    }
+    {
+        LaunchParam launchParam;
+        launchParam.AddInTensor({{TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {3, 7, 4096}}});
+        launchParam.AddInTensor({{TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {3, 4096, 11008}}});
+        launchParam.AddOutTensor({{TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {3, 7, 11008}}});
+        launchParam.SetParam(opDesc.specificParam);
+        ASSERT_EQ(kernel->CanSupport(launchParam), false);
+    }
+}
 /**
  * @brief ok
  */
@@ -884,6 +989,42 @@ TEST(TestMatMulNd, TestCanSupportMatMulNdF16Tb2)
     auto kernel = std::unique_ptr<Mki::Kernel>(GetKernelByName("BatchMatMulNdF16TbKernel"));
     ASSERT_NE(kernel, nullptr);
     ASSERT_EQ(kernel->CanSupport(launchParam), false);
+}
+
+/**
+ * @brief BatchMatMulNdF16TbKernel dtype regression check
+ */
+TEST(TestMatMulNd, TestCanSupportBatchMatMulNdF16TbDtype)
+{
+    auto kernel = std::unique_ptr<Mki::Kernel>(GetKernelByName("BatchMatMulNdF16TbKernel"));
+    ASSERT_NE(kernel, nullptr);
+    OpParam::MatMul opParam = {false, true};
+    Mki::Test::UtOpDesc opDesc = {"MatMulOperation", opParam};
+
+    {
+        LaunchParam launchParam;
+        launchParam.AddInTensor({{TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {3, 7, 4096}}});
+        launchParam.AddInTensor({{TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {3, 11008, 4096}}});
+        launchParam.AddOutTensor({{TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {3, 7, 11008}}});
+        launchParam.SetParam(opDesc.specificParam);
+        ASSERT_EQ(kernel->CanSupport(launchParam), false);
+    }
+    {
+        LaunchParam launchParam;
+        launchParam.AddInTensor({{TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {3, 7, 4096}}});
+        launchParam.AddInTensor({{TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {3, 11008, 4096}}});
+        launchParam.AddOutTensor({{TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {3, 7, 11008}}});
+        launchParam.SetParam(opDesc.specificParam);
+        ASSERT_EQ(kernel->CanSupport(launchParam), false);
+    }
+    {
+        LaunchParam launchParam;
+        launchParam.AddInTensor({{TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {3, 7, 4096}}});
+        launchParam.AddInTensor({{TENSOR_DTYPE_INT8, TENSOR_FORMAT_ND, {3, 11008, 4096}}});
+        launchParam.AddOutTensor({{TENSOR_DTYPE_INT8, TENSOR_FORMAT_ND, {3, 7, 11008}}});
+        launchParam.SetParam(opDesc.specificParam);
+        ASSERT_EQ(kernel->CanSupport(launchParam), false);
+    }
 }
 
 /**
