@@ -12,8 +12,8 @@
 #include "atb/infer_op_params.h"
 #include "atb/runner/aclnn_runner.h"
 
-using AclnnPermuteGetWorkspaceSizeFunc = aclnnStatus (*)(const aclTensor *, const aclIntArray *, aclTensor *, uint64_t *,
-                                                     aclOpExecutor **);
+using AclnnPermuteGetWorkspaceSizeFunc = aclnnStatus (*)(const aclTensor *, const aclIntArray *, aclTensor *,
+                                                         uint64_t *, aclOpExecutor **);
 using AclnnPermuteFunc = aclnnStatus (*)(void *, uint64_t, aclOpExecutor *, aclrtStream);
 
 namespace atb {
@@ -29,6 +29,8 @@ protected:
     Status LaunchAclnnKernel() override;
 
 private:
+    aclnnStatus DestroyPermIntArray();
+
     infer::TransposeParam param_;
     aclIntArray *permIntArray_ = nullptr;
 

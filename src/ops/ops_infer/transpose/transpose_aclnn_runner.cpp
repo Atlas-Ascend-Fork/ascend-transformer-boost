@@ -28,7 +28,23 @@ TransposeAclnnRunner::TransposeAclnnRunner(const infer::TransposeParam &param)
     ATB_LOG(INFO) << GetLogPrefix() << "TransposeAclnnRunner::TransposeAclnnRunner created";
 }
 
-TransposeAclnnRunner::~TransposeAclnnRunner() {}
+TransposeAclnnRunner::~TransposeAclnnRunner()
+{
+    (void)DestroyPermIntArray();
+}
+
+aclnnStatus TransposeAclnnRunner::DestroyPermIntArray()
+{
+    if (permIntArray_ == nullptr) {
+        return ACL_SUCCESS;
+    }
+    aclnnStatus ret = aclDestroyIntArray(permIntArray_);
+    permIntArray_ = nullptr;
+    if (ret != ACL_SUCCESS) {
+        ATB_LOG(ERROR) << GetLogPrefix() << "permIntArray_ aclDestroyIntArray failed, ret: " << ret;
+    }
+    return ret;
+}
 
 Status TransposeAclnnRunner::LoadAclnnFuncs()
 {
@@ -102,19 +118,20 @@ aclnnStatus TransposeAclnnRunner::SetAclNNWorkspaceExecutor()
     for (size_t i = 0; i < perm.size(); ++i) {
         dims[i] = static_cast<int64_t>(perm[i]);
     }
-    aclnnStatus ret = ACL_SUCCESS;
-    if (permIntArray_) {
-        ret = aclDestroyIntArray(permIntArray_);
-        if (ret != ACL_SUCCESS) {
-            return ret;
-        }
-        permIntArray_ = nullptr;
+    aclnnStatus ret = DestroyPermIntArray();
+    if (ret != ACL_SUCCESS) {
+        return ret;
     }
     permIntArray_ = aclCreateIntArray(dims, perm.size());
+    if (permIntArray_ == nullptr) {
+        ATB_LOG(ERROR) << GetLogPrefix() << "permIntArray_ aclCreateIntArray failed!";
+        return ACLNN_ERR_INNER;
+    }
     ret = TransposeAclnnRunner::aclnnGetWorkspaceSizeFunc_(x, permIntArray_, output,
                                                            &(atbVariantPack_.workspaceBufferSize), &rawExecutorPtr);
     if (ret != ACL_SUCCESS) {
         ATB_LOG(ERROR) << GetLogPrefix() << "GetWorkspaceSize failed, error: " << ret;
+        (void)DestroyPermIntArray();
         return ret;
     }
     this->atbAclOpExecutor_ = std::make_shared<atbAclOpExecutor>(rawExecutorPtr);
@@ -129,18 +146,15 @@ Status TransposeAclnnRunner::LaunchAclnnKernel()
     void *executeStream = GetExecuteStream(atbVariantPack_.context);
     aclnnStatus ret = TransposeAclnnRunner::aclnnExecuteFunc_(
         atbVariantPack_.workspaceBuffer, atbVariantPack_.workspaceBufferSize, atbAclOpExecutor_->Get(), executeStream);
+    aclnnStatus destroyRet = DestroyPermIntArray();
     if (ret != ACL_SUCCESS) {
         ATB_LOG(ERROR) << GetLogPrefix() << "Atb aclnn op kernel launch failed with return value: " << ret;
         return ERROR_CANN_ERROR;
     }
-    ATB_LOG(INFO) << GetLogPrefix() << "LaunchAclnnKernel execute success.";
-    if (permIntArray_) {
-        ret = aclDestroyIntArray(permIntArray_);
-        if (ret != ACL_SUCCESS) {
-            return ERROR_CANN_ERROR;
-        }
-        permIntArray_ = nullptr;
+    if (destroyRet != ACL_SUCCESS) {
+        return ERROR_CANN_ERROR;
     }
+    ATB_LOG(INFO) << GetLogPrefix() << "LaunchAclnnKernel execute success.";
     return NO_ERROR;
 }
 
