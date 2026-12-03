@@ -33,21 +33,44 @@ HEAD = """/*
 #include <gtest/gtest.h>
 """
 
-BASE_TYPE_TABLE = {'uint8_t': 'u8', 'uint16_t': 'u16', 'uint32_t': 'u32', 'uint64_t': 'u64',
-                   'int8_t': 's8', 'int16_t': 's16', 'int32_t': 's32', 'int64_t': 's64',
-                   'std::string': 'char *', 'bool': 'bool', 'int': 'int', 'float': 'float',
-                   'double': 'double', 'size_t': 'size_t'}
-FUZZ_TYPE_TABLE = {'u8': 'DT_SetGetU8', 'u16': 'DT_SetGetU16', 'u32': 'DT_SetGetU32', 'u64': 'DT_SetGetU64',
-                   's8': 'DT_SetGetS8', 's16': 'DT_SetGetS16', 's32': 'DT_SetGetS32', 's64': 'DT_SetGetS64',
-                   'char *': 'DT_SetGetString', 'bool': 'FuzzUtil::GetRandomBool', 'int': 'DT_SetGetS32',
-                   'float': 'DT_SetGetFloat',
-                   'double': 'DT_SetGetDouble', 'size_t': 'DT_SetGetU64'}
+BASE_TYPE_TABLE = {
+    'uint8_t': 'u8',
+    'uint16_t': 'u16',
+    'uint32_t': 'u32',
+    'uint64_t': 'u64',
+    'int8_t': 's8',
+    'int16_t': 's16',
+    'int32_t': 's32',
+    'int64_t': 's64',
+    'std::string': 'char *',
+    'bool': 'bool',
+    'int': 'int',
+    'float': 'float',
+    'double': 'double',
+    'size_t': 'size_t',
+}
+FUZZ_TYPE_TABLE = {
+    'u8': 'DT_SetGetU8',
+    'u16': 'DT_SetGetU16',
+    'u32': 'DT_SetGetU32',
+    'u64': 'DT_SetGetU64',
+    's8': 'DT_SetGetS8',
+    's16': 'DT_SetGetS16',
+    's32': 'DT_SetGetS32',
+    's64': 'DT_SetGetS64',
+    'char *': 'DT_SetGetString',
+    'bool': 'FuzzUtil::GetRandomBool',
+    'int': 'DT_SetGetS32',
+    'float': 'DT_SetGetFloat',
+    'double': 'DT_SetGetDouble',
+    'size_t': 'DT_SetGetU64',
+}
 
 
 def get_all_param_enums(file_path):
     param_enum = dict()
     file_lines = []
-    with open(file_path, 'r') as file:
+    with open(file_path, 'r', encoding='utf-8') as file:
         file_lines = file.readlines()
     enum_name = ''
     end_flag = True
@@ -141,7 +164,7 @@ def get_all_operation_params(file_path):
     temp_struct_name = ''
     file_lines = []
     skip_flag = False
-    with open(file_path, 'r') as file:
+    with open(file_path, 'r', encoding='utf-8') as file:
         file_lines = file.readlines()
     end_flag = True
     end_inner_flag = True
@@ -175,7 +198,7 @@ def get_all_operation_params(file_path):
             if not line.endswith('};'):
                 end_flag = False
             continue
-        
+
         if not end_flag:
             if line.startswith('struct'):
                 end_inner_flag = False
@@ -185,13 +208,12 @@ def get_all_operation_params(file_path):
                 get_temp_struct_param(items, op_name, temp_struct_param, temp_struct_name, param_enums)
             elif end_inner_flag:
                 get_operation_inner_param(items, op_name, temp_struct_param, operation_param, param_enums)
-    
+
     return all_operation_params
 
 
 class OperationFuzzTestGenerator:
-
-    def __init__(self, operation_name, operation_params, seed, count, is_reproduce, op_type):
+    def __init__(self, operation_name, operation_params, seed, count, is_reproduce, op_type, param_enums=None):
         self.operation_name = operation_name
         self.seed = seed
         self.count = count
@@ -199,7 +221,7 @@ class OperationFuzzTestGenerator:
         self.tab_num = 0
         self.operation_params = operation_params
         self.op_type = op_type
-
+        self.param_enums = param_enums or {}
 
     def __generate_svector_param(self, param_name, param_type, tab_string, real_param_name):
         match = re.search(r'<.*?>', param_type)
@@ -207,7 +229,9 @@ class OperationFuzzTestGenerator:
         svector_type = BASE_TYPE_TABLE[svector_type]
         temp_content = f'{tab_string}u32 {real_param_name}SvectorLen = (u32) std::rand();\n'
         temp_content += f'{tab_string}{real_param_name}SvectorLen = {real_param_name}SvectorLen % 10;\n'
-        temp_content += f'{tab_string}ATB_LOG(INFO) << "{real_param_name}SvectorLen: " << {real_param_name}SvectorLen;\n'
+        temp_content += (
+            f'{tab_string}ATB_LOG(INFO) << "{real_param_name}SvectorLen: " << {real_param_name}SvectorLen;\n'
+        )
         temp_content += f'{tab_string}{param_name}.reserve({real_param_name}SvectorLen);\n'
         temp_content += f'{tab_string}{param_name}.resize({real_param_name}SvectorLen);\n'
         temp_content += f'{tab_string}for (size_t i = 0; i < {real_param_name}SvectorLen; i++) {{\n'
@@ -222,6 +246,7 @@ class OperationFuzzTestGenerator:
         real_param_name = param_name.split('.')[-1]
         tab_string = '\t' * self.tab_num
         fuzz_param_content = ''
+        temp_content = ''
         if param_type in BASE_TYPE_TABLE:
             fuzz_type = BASE_TYPE_TABLE[param_type]
             if fuzz_type == 'char *':
@@ -244,13 +269,16 @@ class OperationFuzzTestGenerator:
             temp_content = f'{tab_string}{param_name} = {param_value};\n'
         elif 'aclDataType' == param_type:
             real_param_name = param_name.split('.')[1]
-            temp_content = f'{tab_string}s32 {real_param_name}Dtype = *(s32 *) DT_SetGetS32(&g_Element[fuzzIndex++], 1);\n'
+            temp_content = (
+                f'{tab_string}s32 {real_param_name}Dtype = *(s32 *) DT_SetGetS32(&g_Element[fuzzIndex++], 1);\n'
+            )
             temp_content += f'{tab_string}{param_name} = FuzzUtil::GetRandomAclDataType({real_param_name}Dtype);\n'
-        elif 'Type' in param_type or 'Mode' in param_type or 'Cfg' or 'Layout' in param_type:
-            value_len = len(param_value)
-            param_value = str(param_value).replace('[', '{').replace(']', '}')
+        elif param_type in self.param_enums or isinstance(param_value, list):
+            enum_values = self.param_enums.get(param_type, param_value)
+            value_len = len(enum_values)
+            enum_values_str = str(enum_values).replace('[', '{').replace(']', '}')
             real_param_name = param_name.split('.')[1] + param_name.split('.')[-1]
-            temp_content = f'{tab_string}int {real_param_name}EnumTable[] = {param_value};\n'
+            temp_content = f'{tab_string}int {real_param_name}EnumTable[] = {enum_values_str};\n'
             temp_content += f'{tab_string}{param_name} = static_cast<atb::{self.op_type}::{param_type}>(*(int *) DT_SetGetNumberEnum(&g_Element[fuzzIndex++], 1, {real_param_name}EnumTable, {value_len}));\n'
             temp_content += f'{tab_string}ATB_LOG(INFO) << "{param_name}: " << {param_name};\n'
         elif 'Param' in param_type:
@@ -260,8 +288,9 @@ class OperationFuzzTestGenerator:
             for inner_param_name, inner_param_content in inner_params.items():
                 inner_param_type = inner_param_content[0]
                 inner_param_value = inner_param_content[1]
-                temp_content += self.__generate_inner_param_fuzz(param_name + '.' + inner_param_name, inner_param_type,
-                                                                 inner_param_value)
+                temp_content += self.__generate_inner_param_fuzz(
+                    param_name + '.' + inner_param_name, inner_param_type, inner_param_value
+                )
         fuzz_param_content += temp_content
         return fuzz_param_content
 
@@ -304,12 +333,14 @@ class OperationFuzzTestGenerator:
         self.tab_num += 1
         tensor_des_content += '\t' * self.tab_num + 's32 dim = (s32) (std::rand() % 2000) - 1000;\n'
         tensor_des_content += '\t' * self.tab_num + 'desc.shape.dims[i] = dim;\n'
-        tensor_des_content += '\t' * self.tab_num + 'ATB_LOG(INFO) << "desc.shape.dims[" << i << "]: " << desc.shape.dims[i];\n'
+        tensor_des_content += (
+            '\t' * self.tab_num + 'ATB_LOG(INFO) << "desc.shape.dims[" << i << "]: " << desc.shape.dims[i];\n'
+        )
         self.tab_num -= 1
         tensor_des_content += '\t' * self.tab_num + '}\n'
         tensor_des_content += '\t' * self.tab_num + 'desc.shape.dimNum = FuzzUtil::GetRandomDimNum(dimNumRdNum);\n'
         tensor_des_content += '\t' * self.tab_num + 'ATB_LOG(INFO) << "desc.shape.dimNum: " << desc.shape.dimNum;\n'
-        tensor_des_content += '\t' * self.tab_num + f'inTensorDescs.push_back(desc);\n'
+        tensor_des_content += '\t' * self.tab_num + 'inTensorDescs.push_back(desc);\n'
         self.tab_num -= 1
         tensor_des_content += '\t' * self.tab_num + '}\n'
         return tensor_des_content
@@ -319,7 +350,10 @@ class OperationFuzzTestGenerator:
 
     def __dt_fuzz_start(self, fuzz_type):
         content = self.__get_fuzz_name(fuzz_type)
-        content += self.tab_num * '\t' + f'DT_FUZZ_START({self.seed}, {self.count}, const_cast<char*>(fuzzName.c_str()), {self.is_reproduce}) {{\n'
+        content += (
+            self.tab_num * '\t'
+            + f'DT_FUZZ_START({self.seed}, {self.count}, const_cast<char*>(fuzzName.c_str()), {self.is_reproduce}) {{\n'
+        )
         self.tab_num += 1
         return content
 
@@ -343,10 +377,14 @@ class OperationFuzzTestGenerator:
         inferShape_content += assert_content
         inferShape_content += self.__generate_intensor_des()
         inferShape_content += '\t' * self.tab_num + 'SVector<TensorDesc> outTensorDescs;\n'
-        inferShape_content += '\t' * self.tab_num + f'Status s = {operation_name}->InferShape(inTensorDescs, outTensorDescs);\n'
+        inferShape_content += (
+            '\t' * self.tab_num + f'Status s = {operation_name}->InferShape(inTensorDescs, outTensorDescs);\n'
+        )
         inferShape_content += '\t' * self.tab_num + 'if (s != 0) {\n'
         self.tab_num += 1
-        inferShape_content += '\t' * self.tab_num + 'ATB_LOG(INFO) << "The error type is: " << FuzzUtil::errorType_.at(s);\n'
+        inferShape_content += (
+            '\t' * self.tab_num + 'ATB_LOG(INFO) << "The error type is: " << FuzzUtil::errorType_.at(s);\n'
+        )
         self.tab_num -= 1
         inferShape_content += '\t' * self.tab_num + '}\n'
         inferShape_content += '\t' * self.tab_num + f'DestroyOperation({operation_name});\n'
@@ -378,10 +416,15 @@ class OperationFuzzTestGenerator:
         setUpExecute_content += assert_content
         setUpExecute_content += self.__generate_intensor_des()
         setUpExecute_content += '\t' * self.tab_num + 'SVector<TensorDesc> outTensorDescs;\n'
-        setUpExecute_content += '\t' * self.tab_num + f'Status s = FuzzUtil::SetupAndExecute({operation_name}, inTensorDescs, outTensorDescs);\n'
+        setUpExecute_content += (
+            '\t' * self.tab_num
+            + f'Status s = FuzzUtil::SetupAndExecute({operation_name}, inTensorDescs, outTensorDescs);\n'
+        )
         setUpExecute_content += '\t' * self.tab_num + 'if (s != 0) {\n'
         self.tab_num += 1
-        setUpExecute_content += '\t' * self.tab_num + 'ATB_LOG(INFO) << "The error type is: " << FuzzUtil::errorType_.at(s);\n'
+        setUpExecute_content += (
+            '\t' * self.tab_num + 'ATB_LOG(INFO) << "The error type is: " << FuzzUtil::errorType_.at(s);\n'
+        )
         self.tab_num -= 1
         setUpExecute_content += '\t' * self.tab_num + '}\n'
         setUpExecute_content += '\t' * self.tab_num + f'DestroyOperation({operation_name});\n'
@@ -414,15 +457,33 @@ if __name__ == '__main__':
     arguments = sys.argv
     INFER_OP_PARAM_PATH = f'{arguments[1]}/include/atb/infer_op_params.h'
     TRAIN_OP_PARAM_PATH = f'{arguments[1]}/include/atb/train_op_params.h'
+    ALL_INFER_PARAM_ENUMS = get_all_param_enums(INFER_OP_PARAM_PATH)
+    ALL_TRAIN_PARAM_ENUMS = get_all_param_enums(TRAIN_OP_PARAM_PATH)
     ALL_INFER_OPERATION_PARAMS = get_all_operation_params(INFER_OP_PARAM_PATH)
     ALL_TRAIN_OPERATION_PARAMS = get_all_operation_params(TRAIN_OP_PARAM_PATH)
     file_path = f'{arguments[1]}/tests/apitest/fuzztest'
     for op_name, operation_params in ALL_INFER_OPERATION_PARAMS.items():
         if 'Ffn' in op_name:
             continue
-        infer_fuzz_test = OperationFuzzTestGenerator(f'{op_name}Operation', operation_params, int(arguments[2]), int(arguments[3]), 0, 'infer')
+        infer_fuzz_test = OperationFuzzTestGenerator(
+            f'{op_name}Operation',
+            operation_params,
+            int(arguments[2]),
+            int(arguments[3]),
+            0,
+            'infer',
+            ALL_INFER_PARAM_ENUMS,
+        )
         infer_fuzz_test.generate_fuzz_test(file_path)
 
     for op_name, operation_params in ALL_TRAIN_OPERATION_PARAMS.items():
-        train_fuzz_test = OperationFuzzTestGenerator(f'{op_name}Operation', operation_params, int(arguments[2]), int(arguments[3]), 0, 'train')
+        train_fuzz_test = OperationFuzzTestGenerator(
+            f'{op_name}Operation',
+            operation_params,
+            int(arguments[2]),
+            int(arguments[3]),
+            0,
+            'train',
+            ALL_TRAIN_PARAM_ENUMS,
+        )
         train_fuzz_test.generate_fuzz_test(file_path)
