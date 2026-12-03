@@ -27,7 +27,7 @@ class TestScatterElementsV2AddOperation(operation_test.OperationTest):
         update_tensor = in_tensors[2]
 
         axis = PARAM["axis"]
-        reduction = "add" if "reduction" in PARAM and PARAM[ "reduction"] == 1 else None
+        reduction = "add" if "reduction" in PARAM and PARAM["reduction"] == 1 else None
 
         if reduction:
             output = input_tensor.scatter_(axis, indice_tensor.long(), update_tensor, reduce=reduction)
@@ -40,16 +40,15 @@ class TestScatterElementsV2AddOperation(operation_test.OperationTest):
         result = torch.allclose(out_tensor.cpu(), golden_out_tensor.cpu(), rtol=rtol, atol=atol)
         return result
 
-
-    def test_basic_scatter_v2_uint8_int64_add(self):
+    def test_basic_scatter_v2_uint8_int64_add_1(self):
         if not operation_test.get_soc_version() == 'Ascend910B':
             print("this testcase only supports Ascend910B")
             return True
         input_tensor = torch.ones(10, 10, dtype=torch.uint8)
-        indice_tensor = torch.tensor([[0, 1], [0, 1]], dtype=torch.int32)
+        indice_tensor = torch.tensor([[0, 1], [0, 1]], dtype=torch.int64)
         update_tensor = torch.tensor([[1, 2], [3, 4]], dtype=input_tensor.dtype)
 
-         # 原地写不会创建新的tensor
+        # 原地写不会创建新的tensor
         self.execute_inplace_v2(OP_NAME, PARAM, [input_tensor.npu(), indice_tensor.npu(), update_tensor.npu()], [0])
 
     def test_basic_scatter_v2_int32_int32_add(self):
@@ -59,18 +58,17 @@ class TestScatterElementsV2AddOperation(operation_test.OperationTest):
         input_tensor = torch.ones(10, 10, dtype=torch.int32)
         indice_tensor = torch.tensor([[0, 1], [0, 1]], dtype=torch.int32)
         update_tensor = torch.tensor([[1, 2], [3, 4]], dtype=input_tensor.dtype)
-         # 原地写不会创建新的tensor # 原地写不会创建新的tensor
+        # 原地写不会创建新的tensor # 原地写不会创建新的tensor
         self.execute_inplace_v2(OP_NAME, PARAM, [input_tensor.npu(), indice_tensor.npu(), update_tensor.npu()], [0])
-
 
     def test_basic_scatter_v2_int32_int64_add(self):
         if not operation_test.get_soc_version() == 'Ascend910B':
             print("this testcase only supports Ascend910B")
             return True
         input_tensor = torch.ones(10, 10, dtype=torch.int32)
-        indice_tensor = torch.tensor([[0, 1], [0, 1]], dtype=torch.int32)
+        indice_tensor = torch.tensor([[0, 1], [0, 1]], dtype=torch.int64)
         update_tensor = torch.tensor([[1, 2], [3, 4]], dtype=input_tensor.dtype)
-         # 原地写不会创建新的tensor
+        # 原地写不会创建新的tensor
         self.execute_inplace_v2(OP_NAME, PARAM, [input_tensor.npu(), indice_tensor.npu(), update_tensor.npu()], [0])
 
     def test_basic_scatter_v2_uint8_int32_add(self):
@@ -80,7 +78,7 @@ class TestScatterElementsV2AddOperation(operation_test.OperationTest):
         input_tensor = torch.ones(10, 10, dtype=torch.uint8)
         indice_tensor = torch.tensor([[0, 1], [0, 1]], dtype=torch.int32)
         update_tensor = torch.tensor([[1, 2], [3, 4]], dtype=input_tensor.dtype)
-         # 原地写不会创建新的tensor
+        # 原地写不会创建新的tensor
         self.execute_inplace_v2(OP_NAME, PARAM, [input_tensor.npu(), indice_tensor.npu(), update_tensor.npu()], [0])
 
     def test_basic_scatter_v2_uint8_int64_add(self):
@@ -88,12 +86,11 @@ class TestScatterElementsV2AddOperation(operation_test.OperationTest):
             print("this testcase only supports Ascend910B")
             return True
         input_tensor = torch.ones(10, 10, dtype=torch.uint8)
-        indice_tensor = torch.tensor([[0, 1], [0, 1]], dtype=torch.int32)
+        indice_tensor = torch.tensor([[0, 1], [0, 1]], dtype=torch.int64)
         update_tensor = torch.tensor([[1, 2], [3, 4]], dtype=input_tensor.dtype)
 
-         # 原地写不会创建新的tensor
+        # 原地写不会创建新的tensor
         self.execute_inplace_v2(OP_NAME, PARAM, [input_tensor.npu(), indice_tensor.npu(), update_tensor.npu()], [0])
-
 
     def test_basic_scatter_v2_int8_int32_add(self):
         if not operation_test.get_soc_version() == 'Ascend910B':
@@ -102,18 +99,17 @@ class TestScatterElementsV2AddOperation(operation_test.OperationTest):
         input_tensor = torch.ones(10, 10, dtype=torch.int8)
         indice_tensor = torch.tensor([[0, 1], [0, 1]], dtype=torch.int32)
         update_tensor = torch.tensor([[1, 2], [3, 4]], dtype=input_tensor.dtype)
-         # 原地写不会创建新的tensor
+        # 原地写不会创建新的tensor
         self.execute_inplace_v2(OP_NAME, PARAM, [input_tensor.npu(), indice_tensor.npu(), update_tensor.npu()], [0])
-
 
     def test_basic_scatter_v2_int8_int64_add(self):
         if not operation_test.get_soc_version() == 'Ascend910B':
             print("this testcase only supports Ascend910B")
             return True
         input_tensor = torch.ones(10, 10, dtype=torch.int8)
-        indice_tensor = torch.tensor([[0, 1], [0, 1]], dtype=torch.int32)
+        indice_tensor = torch.tensor([[0, 1], [0, 1]], dtype=torch.int64)
         update_tensor = torch.tensor([[1, 2], [3, 4]], dtype=input_tensor.dtype)
-         # 原地写不会创建新的tensor
+        # 原地写不会创建新的tensor
         self.execute_inplace_v2(OP_NAME, PARAM, [input_tensor.npu(), indice_tensor.npu(), update_tensor.npu()], [0])
 
     def test_basic_scatter_v2_float16_int32_add(self):
@@ -123,7 +119,7 @@ class TestScatterElementsV2AddOperation(operation_test.OperationTest):
         input_tensor = torch.ones(10, 10, dtype=torch.float16)
         indice_tensor = torch.tensor([[0, 1], [0, 1]], dtype=torch.int32)
         update_tensor = torch.tensor([[1, 2], [3, 4]], dtype=input_tensor.dtype)
-         # 原地写不会创建新的tensor
+        # 原地写不会创建新的tensor
         self.execute_inplace_v2(OP_NAME, PARAM, [input_tensor.npu(), indice_tensor.npu(), update_tensor.npu()], [0])
 
     def test_basic_scatter_v2_float16_int64_add(self):
@@ -131,9 +127,9 @@ class TestScatterElementsV2AddOperation(operation_test.OperationTest):
             print("this testcase only supports Ascend910B")
             return True
         input_tensor = torch.ones(10, 10, dtype=torch.float16)
-        indice_tensor = torch.tensor([[0, 1], [0, 1]], dtype=torch.int32)
+        indice_tensor = torch.tensor([[0, 1], [0, 1]], dtype=torch.int64)
         update_tensor = torch.tensor([[1, 2], [3, 4]], dtype=input_tensor.dtype)
-         # 原地写不会创建新的tensor
+        # 原地写不会创建新的tensor
         self.execute_inplace_v2(OP_NAME, PARAM, [input_tensor.npu(), indice_tensor.npu(), update_tensor.npu()], [0])
 
     def test_basic_scatter_v2_float32_int32_add(self):
@@ -143,18 +139,17 @@ class TestScatterElementsV2AddOperation(operation_test.OperationTest):
         input_tensor = torch.ones(10, 10, dtype=torch.float32)
         indice_tensor = torch.tensor([[0, 1], [0, 1]], dtype=torch.int32)
         update_tensor = torch.tensor([[1, 2], [3, 4]], dtype=input_tensor.dtype)
-         # 原地写不会创建新的tensor
+        # 原地写不会创建新的tensor
         self.execute_inplace_v2(OP_NAME, PARAM, [input_tensor.npu(), indice_tensor.npu(), update_tensor.npu()], [0])
-
 
     def test_basic_scatter_v2_float32_int64_add(self):
         if not operation_test.get_soc_version() == 'Ascend910B':
             print("this testcase only supports Ascend910B")
             return True
         input_tensor = torch.ones(10, 10, dtype=torch.float32)
-        indice_tensor = torch.tensor([[0, 1], [0, 1]], dtype=torch.int32)
+        indice_tensor = torch.tensor([[0, 1], [0, 1]], dtype=torch.int64)
         update_tensor = torch.tensor([[1, 2], [3, 4]], dtype=input_tensor.dtype)
-         # 原地写不会创建新的tensor
+        # 原地写不会创建新的tensor
         self.execute_inplace_v2(OP_NAME, PARAM, [input_tensor.npu(), indice_tensor.npu(), update_tensor.npu()], [0])
 
     def test_basic_scatter_v2_bfloat16_int32_add(self):
@@ -164,7 +159,7 @@ class TestScatterElementsV2AddOperation(operation_test.OperationTest):
         input_tensor = torch.ones(10, 10, dtype=torch.bfloat16)
         indice_tensor = torch.tensor([[0, 1], [0, 1]], dtype=torch.int32)
         update_tensor = torch.tensor([[1, 2], [3, 4]], dtype=input_tensor.dtype)
-         # 原地写不会创建新的tensor
+        # 原地写不会创建新的tensor
         self.execute_inplace_v2(OP_NAME, PARAM, [input_tensor.npu(), indice_tensor.npu(), update_tensor.npu()], [0])
 
     def test_basic_scatter_v2_bfloat16_int64_add(self):
@@ -172,11 +167,10 @@ class TestScatterElementsV2AddOperation(operation_test.OperationTest):
             print("this testcase only supports Ascend910B")
             return True
         input_tensor = torch.ones(10, 10, dtype=torch.bfloat16)
-        indice_tensor = torch.tensor([[0, 1], [0, 1]], dtype=torch.int32)
+        indice_tensor = torch.tensor([[0, 1], [0, 1]], dtype=torch.int64)
         update_tensor = torch.tensor([[1, 2], [3, 4]], dtype=input_tensor.dtype)
-         # 原地写不会创建新的tensor
+        # 原地写不会创建新的tensor
         self.execute_inplace_v2(OP_NAME, PARAM, [input_tensor.npu(), indice_tensor.npu(), update_tensor.npu()], [0])
-
 
 
 if __name__ == '__main__':
