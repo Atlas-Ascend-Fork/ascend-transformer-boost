@@ -8,13 +8,14 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 #
 
+import logging
+import unittest
+
 import torch
 import torch_atb
-import sys
-import os
+
 from torch_atb_test.utils import check_float, run_perf_test
-import unittest
-import logging
+
 
 def run_test():
     print("----------- as_strided test begin ------------")
@@ -38,18 +39,20 @@ def run_test():
         return [torch.as_strided(intensor_cpu, size, stride, offset[0])]
 
     cpu_goldens = golden()
-    logging.info("cpu_goldens: ", cpu_goldens)
+    logging.info("cpu_goldens: %s", cpu_goldens)
 
     npu_outputs = as_strided_run()
-    logging.info("npu_outputs: ", npu_outputs)
-    
+    logging.info("npu_outputs: %s", npu_outputs)
+
     assert check_float(npu_outputs, cpu_goldens), "Test failed"
     run_perf_test(as_strided, [intensor_npu])
     print("----------- as_strided test success ------------")
 
+
 class TestAsStrided(unittest.TestCase):
     def test(self):
         run_test()
+
 
 if __name__ == "__main__":
     unittest.main()
