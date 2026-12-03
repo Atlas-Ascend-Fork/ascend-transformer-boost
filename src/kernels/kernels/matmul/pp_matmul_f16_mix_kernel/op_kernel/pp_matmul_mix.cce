@@ -160,7 +160,8 @@ public:
             GetBlockIdx(loop_idx, m_loop, n_loop, SWIZZL_DIRECT, swizzl_count, m_idx, n_idx);
 
             int64_t offset_a, offset_b, offset_bias, offset_scalar, offset_a_next, offset_b_next;
-            int64_t offset_c = batch_idx * m * n + m_idx * m0 * n + n_idx * n0;
+            int64_t offset_c = static_cast<int64_t>(batch_idx) * m * n +
+                               static_cast<int64_t>(m_idx) * m0 * n + static_cast<int64_t>(n_idx) * n0;
             int32_t m_actual = (m_idx == (m_loop - 1)) ? (m - m_idx * m0) : m0;
             int32_t n_actual = (n_idx == (n_loop - 1)) ? (n - n_idx * n0) : n0;
             int32_t m_round = 0;
@@ -192,17 +193,17 @@ public:
             k_part_len = L0AB_PINGPONG_BUFFER_LEN / mn_max / BLOCK_SIZE_16 * BLOCK_SIZE_16; // 16 <= mn_max <= 1024
 
             if (TA) {
-                offset_a = batch_idx * m * k + m_idx * m0;
+                offset_a = static_cast<int64_t>(batch_idx) * m * k + static_cast<int64_t>(m_idx) * m0;
             } else {
-                offset_a = batch_idx * m * k + m_idx * m0 * k;
+                offset_a = static_cast<int64_t>(batch_idx) * m * k + static_cast<int64_t>(m_idx) * m0 * k;
             }
 
             if (TB) {
-                offset_b = batch_idx * k * n + n_idx * n0 * k;
+                offset_b = static_cast<int64_t>(batch_idx) * k * n + static_cast<int64_t>(n_idx) * n0 * k;
             } else {
-                offset_b = batch_idx * k * n + n_idx * n0;
+                offset_b = static_cast<int64_t>(batch_idx) * k * n + static_cast<int64_t>(n_idx) * n0;
             }
-            offset_bias = batch_idx * n + n_idx * n0;
+            offset_bias = static_cast<int64_t>(batch_idx) * n + static_cast<int64_t>(n_idx) * n0;
             offset_scalar = n_idx * n0 * 2;
 
             int32_t k_actual = (k_loop == 1) ? k : k0;
@@ -246,15 +247,19 @@ public:
 
             for (int32_t k_idx = 0; k_idx < k_loop; k_idx++) {
                 if (TA) {
-                    offset_a = batch_idx * m * k + k_idx * k0 * m + m_idx * m0;
+                    offset_a = static_cast<int64_t>(batch_idx) * m * k +
+                               static_cast<int64_t>(k_idx) * k0 * m + static_cast<int64_t>(m_idx) * m0;
                 } else {
-                    offset_a = batch_idx * m * k + m_idx * m0 * k + k_idx * k0;
+                    offset_a = static_cast<int64_t>(batch_idx) * m * k +
+                               static_cast<int64_t>(m_idx) * m0 * k + static_cast<int64_t>(k_idx) * k0;
                 }
 
                 if (TB) {
-                    offset_b = batch_idx * k * n + n_idx * n0 * k + k_idx * k0;
+                    offset_b = static_cast<int64_t>(batch_idx) * k * n +
+                               static_cast<int64_t>(n_idx) * n0 * k + static_cast<int64_t>(k_idx) * k0;
                 } else {
-                    offset_b = batch_idx * k * n + k_idx * k0 * n + n_idx * n0;
+                    offset_b = static_cast<int64_t>(batch_idx) * k * n +
+                               static_cast<int64_t>(k_idx) * k0 * n + static_cast<int64_t>(n_idx) * n0;
                 }
 
                 int32_t k_actual = (k_idx == (k_loop - 1)) ? (k - k_idx * k0) : k0;
@@ -267,15 +272,19 @@ public:
 
                 if (k_idx < k_loop - 1) {
                     if (TA) {
-                        offset_a_next = batch_idx * m * k + (k_idx + 1) * k0 * m + m_idx * m0;
+                        offset_a_next = static_cast<int64_t>(batch_idx) * m * k +
+                                        static_cast<int64_t>(k_idx + 1) * k0 * m + static_cast<int64_t>(m_idx) * m0;
                     } else {
-                        offset_a_next = batch_idx * m * k + m_idx * m0 * k + (k_idx + 1) * k0;
+                        offset_a_next = static_cast<int64_t>(batch_idx) * m * k +
+                                        static_cast<int64_t>(m_idx) * m0 * k + static_cast<int64_t>(k_idx + 1) * k0;
                     }
 
                     if (TB) {
-                        offset_b_next = batch_idx * k * n + n_idx * n0 * k + (k_idx + 1) * k0;
+                        offset_b_next = static_cast<int64_t>(batch_idx) * k * n +
+                                        static_cast<int64_t>(n_idx) * n0 * k + static_cast<int64_t>(k_idx + 1) * k0;
                     } else {
-                        offset_b_next = batch_idx * k * n + (k_idx + 1) * k0 * n + n_idx * n0;
+                        offset_b_next = static_cast<int64_t>(batch_idx) * k * n +
+                                        static_cast<int64_t>(k_idx + 1) * k0 * n + static_cast<int64_t>(n_idx) * n0;
                     }
 
                     int32_t k_actual_next = ((k_idx + 1) == (k_loop - 1)) ? (k - (k_idx + 1) * k0) : k0;
@@ -670,7 +679,8 @@ extern "C" __global__ __aicore__ void pp_matmul_add(__gm__ uint8_t *__restrict__
         int32_t m_idx, n_idx;
         GetBlockIdx(loop_idx, m_loop, n_loop, SWIZZL_DIRECT, swizzl_count, m_idx, n_idx);
 
-        int64_t offset_c = batch_idx * m * n + m_idx * m0 * n + n_idx * n0;
+        int64_t offset_c = static_cast<int64_t>(batch_idx) * m * n +
+                           static_cast<int64_t>(m_idx) * m0 * n + static_cast<int64_t>(n_idx) * n0;
         int32_t m_actual = (m_idx == (m_loop - 1)) ? (m - m_idx * m0) : m0;
         int32_t n_actual = (n_idx == (n_loop - 1)) ? (n - n_idx * n0) : n0;
         int32_t m_round = (m_actual + BLOCK_SIZE_16 - 1) / BLOCK_SIZE_16 * BLOCK_SIZE_16;
@@ -678,7 +688,7 @@ extern "C" __global__ __aicore__ void pp_matmul_add(__gm__ uint8_t *__restrict__
 
         int32_t m_actual_per_vec = m_actual / 2;
         if (AscendC::GetSubBlockIdx() != 0) {
-            offset_c += m_actual_per_vec * n;
+            offset_c += static_cast<int64_t>(m_actual_per_vec) * n;
             m_actual_per_vec = m_actual - m_actual_per_vec;
         }
 
