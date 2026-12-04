@@ -2,7 +2,7 @@
 #
 # Copyright (c) 2025 Huawei Technologies Co., Ltd.
 # This program is free software, you can redistribute it and/or modify it under the terms and conditions of
-# Licensed under CANN Open Software License Agreement Version 1.0 (the "License").
+# CANN Open Software License Agreement Version 2.0 (the "License").
 # Please refer to the License for details. You may not use this file except in compliance with the License.
 # THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
 # INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
@@ -159,9 +159,21 @@ function fn_init_env()
 }
 
 
+function is_build_option()
+{
+    local target="$1"
+    local opt
+    for opt in ${BUILD_OPTION_LIST}; do
+        if [[ "${opt}" == "${target}" ]]; then
+            return 0
+        fi
+    done
+    return 1
+}
+
 function fn_main()
 {
-    if [[ "$BUILD_OPTION_LIST" =~ "$1" ]]; then
+    if [[ -z "$1" ]] || is_build_option "$1"; then
         if [[ -z "$1" ]]; then
             arg1="default"
         else

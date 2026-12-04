@@ -755,9 +755,21 @@ function fn_install_torch_atb()
     fi
 }
 
+function is_build_option()
+{
+    local target="$1"
+    local opt
+    for opt in ${BUILD_OPTION_LIST}; do
+        if [[ "${opt}" == "${target}" ]]; then
+            return 0
+        fi
+    done
+    return 1
+}
+
 function fn_main()
 {
-    if [[ "$BUILD_OPTION_LIST" =~ "$1" ]]; then
+    if [[ -z "$1" ]] || is_build_option "$1"; then
         if [[ -z "$1" ]]; then
             arg1="default"
         else
