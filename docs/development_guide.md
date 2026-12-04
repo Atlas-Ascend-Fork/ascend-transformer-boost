@@ -492,7 +492,7 @@ You can view the complete content in the code repository specified by the path.
 Code description:
 a. Include the header file `atbops/params/params.h` according to the operator requirements.
 b. You are advised to define constants or add comments to code lines to make variables easier to understand.
-c. `RUNNER_TYPE_FASTSOFTMAX` is an enumerated value for the runner type, defined in the `src/include/atb/core/runner_type.h` file in the code repository.
+c. Obtain the runner type index by registered name using `RunnerTypeRegister::GetRunnerTypeIdx("FastSoftMaxOpsRunner")`.
 d. Variables and constants such as `inTensorId` and `SIZE_2` are recommended to be of type `size_t` (as they are used as parameters for functions like `atb::SVector.at()` and `atb::SVector.resize()`).
 e.  When configuring `AsdOps::OpDesc`, ensure that `OpName` is correctly set. Otherwise, issues such as kernel not found may occur.
 
@@ -543,10 +543,11 @@ Validation-related functions can directly return values. The focus is on writing
 #include "atb/utils/config.h"
 #include "atb/utils/tensor_check.h"
 #include "atb/utils/param_to_json.h"
-#include "atb/core/atb_operation_ir_cfg.h"
-#include "atb/core/op_param_funcs.h"
+#include "atb/operation/atb_operation_ir_cfg.h"
+#include "atb/operation/op_param_funcs.h"
 #include "atb/utils/operation_util.h"
 #include "atb/utils/singleton.h"
+#include "atb/utils/operation_register.h"
 
 namespace {
 constexpr int32_t MAX_SEQLEN = 4096;
@@ -626,7 +627,8 @@ std::shared_ptr<Runner> FastSoftMaxOperation::CreateRunner(Context &context) con
         ATB_LOG(DEBUG) << "context cast to contextBase failed!";
         return nullptr;
     }
-    RunnerPool &pool = contextBase->GetRunnerPool(RUNNER_TYPE_FASTSOFTMAX);
+    int64_t runnerTypeIdx = RunnerTypeRegister::GetRunnerTypeIdx("FastSoftMaxOpsRunner");
+    RunnerPool &pool = contextBase->GetRunnerPool(runnerTypeIdx);
     Runner *runner = pool.MallocRunner<FastSoftMaxOpsRunner, train::FastSoftMaxParam>(param_);
     if (!runner) {
         ATB_LOG(DEBUG) << "MallocRunner from pool failed!";
