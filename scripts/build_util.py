@@ -14,7 +14,6 @@ import json
 import logging
 import shutil
 import stat
-import re
 
 
 # sycl-target --show-targets
@@ -22,13 +21,14 @@ def get_build_target_list():
     usr_config_file_path = os.getenv("BUILD_CONFIG_FILE", '')
     if usr_config_file_path == '':
         script_file_path = os.path.realpath(__file__)
-        build_config_json_file_path = os.path.join(os.path.dirname(
-            script_file_path), "../src/kernels/configs/build_config.json")
+        build_config_json_file_path = os.path.join(
+            os.path.dirname(script_file_path), "../src/kernels/configs/build_config.json"
+        )
     else:
         build_config_json_file_path = usr_config_file_path
     device_list = []
     try:
-        with open(build_config_json_file_path) as conf_file:
+        with open(build_config_json_file_path, encoding="utf-8") as conf_file:
             conf = json.load(conf_file)
             target_option = conf['targets']
             for target, switch in target_option.items():
@@ -48,18 +48,20 @@ def get_build_target_list():
         logging.error("no target device is set")
         exit(1)
 
-    device_list = list(set(device_list))
+    device_list = list(dict.fromkeys(device_list))
     return device_list
 
 
 def get_info_from_file(file_path):
     result = True
     tactic_info = dict()
-    magic_dict = {"RT_DEV_BINARY_MAGIC_ELF": str(0x43554245),
-                  "RT_DEV_BINARY_MAGIC_ELF_AIVEC": str(0x41415246),
-                  "RT_DEV_BINARY_MAGIC_ELF_AICUBE": str(0x41494343)}
+    magic_dict = {
+        "RT_DEV_BINARY_MAGIC_ELF": str(0x43554245),
+        "RT_DEV_BINARY_MAGIC_ELF_AIVEC": str(0x41415246),
+        "RT_DEV_BINARY_MAGIC_ELF_AICUBE": str(0x41494343),
+    }
     try:
-        with open(file_path) as f:
+        with open(file_path, encoding="utf-8") as f:
             text = json.load(f)
             tactic_info["binFileName"] = text["binFileName"]
             tactic_info["compileInfo"] = text["compileInfo"]
@@ -72,9 +74,7 @@ def get_info_from_file(file_path):
             else:
                 tactic_info["magic"] = magic_dict[magic]
             if "kernelList" in text:
-                tactic_info["kernelList"] = ','.join(
-                    item["kernelName"] for item in text["kernelList"]
-                )
+                tactic_info["kernelList"] = ','.join(item["kernelName"] for item in text["kernelList"])
             else:
                 tactic_info["kernelList"] = text["kernelName"]
     except FileNotFoundError:
@@ -108,8 +108,7 @@ def write_meta(meta_info, output_path, target_version):
 
 # 目前只支持一个tactic文件夹下一个.o和.json文件
 def copy_ascendc_code(meta_info, env_cache_dir, target_version, output_path):
-    op_kernels_version_dir = os.path.join(
-        env_cache_dir, "asdops_kernels", target_version)
+    op_kernels_version_dir = os.path.join(env_cache_dir, "asdops_kernels", target_version)
     if not os.path.exists(op_kernels_version_dir):
         return 0
     code_file_count = 0
@@ -138,8 +137,14 @@ def copy_ascendc_code(meta_info, env_cache_dir, target_version, output_path):
                 try:
                     compile_info_str = json.dumps(tactic_info["compileInfo"])
                     meta_info[tactic] = (
-                        relative_to_path, tactic, tactic_info["kernelList"], compile_info_str,
-                        tactic_info["opParaSize"], tactic_info["coreType"], tactic_info["magic"])
+                        relative_to_path,
+                        tactic,
+                        tactic_info["kernelList"],
+                        compile_info_str,
+                        tactic_info["opParaSize"],
+                        tactic_info["coreType"],
+                        tactic_info["magic"],
+                    )
                 except KeyError:
                     logging.error("%s get compile or meta info error", tactic)
                     exit(1)
@@ -150,13 +155,11 @@ def copy_ascendc_code(meta_info, env_cache_dir, target_version, output_path):
 def copy_tbe_code_all_version(input_paras):
     tbe_sections = input_paras["tbe_ini"].sections()
     for target_version in input_paras["target_version_list"]:
-        output_path = os.path.join(
-            input_paras["env_cache_dir"], "mix_obj", target_version)
+        output_path = os.path.join(input_paras["env_cache_dir"], "mix_obj", target_version)
         if not os.path.exists(output_path):
             os.makedirs(output_path)
         meta_info = {}
-        target_version_path = os.path.join(
-            input_paras["tbe_kernel_path"], target_version)
+        target_version_path = os.path.join(input_paras["tbe_kernel_path"], target_version)
 
         for op_name in tbe_sections:
             op_dir_path = os.path.join(output_path, op_name)
@@ -169,14 +172,12 @@ def copy_tbe_code_all_version(input_paras):
                     if version_op_key != target_version:
                         continue
 
-                tactic_info, ret = get_info_from_file(os.path.join(
-                    target_version_path, relative_op_path))
+                tactic_info, ret = get_info_from_file(os.path.join(target_version_path, relative_op_path))
                 if not ret:
                     logging.error("failed to parse json file %s", relative_op_path)
                     exit(1)
 
-                from_path = os.path.join(
-                    target_version_path, "".join([relative_op_path[:-4], 'o']))
+                from_path = os.path.join(target_version_path, "".join([relative_op_path[:-4], 'o']))
                 object_name = os.path.basename(from_path)
                 to_path = os.path.join(op_dir_path, object_name)
                 relative_to_path = os.path.join(op_name, object_name)
@@ -185,16 +186,20 @@ def copy_tbe_code_all_version(input_paras):
                     try:
                         compile_info_str = json.dumps(tactic_info["compileInfo"])
                         meta_info[op_key] = (
-                            relative_to_path, op_name, tactic_info["kernelList"], compile_info_str,
-                            tactic_info["opParaSize"], tactic_info["coreType"], tactic_info["magic"])
+                            relative_to_path,
+                            op_name,
+                            tactic_info["kernelList"],
+                            compile_info_str,
+                            tactic_info["opParaSize"],
+                            tactic_info["coreType"],
+                            tactic_info["magic"],
+                        )
                     except KeyError:
                         logging.error("%s get compile or meta info error", op_name)
                         exit(1)
 
-        ascendc_file_count = copy_ascendc_code(
-            meta_info, input_paras["env_cache_dir"], target_version, output_path)
-        logging.info(
-            f"{target_version} has {ascendc_file_count} AscendC tactics.")
+        ascendc_file_count = copy_ascendc_code(meta_info, input_paras["env_cache_dir"], target_version, output_path)
+        logging.info(f"{target_version} has {ascendc_file_count} AscendC tactics.")
 
         write_meta(meta_info, output_path, target_version)
 
@@ -204,8 +209,7 @@ def copy_tbe_device_code():
     env_cache_dir = os.getenv("CACHE_DIR")
     tbe_kernel_path = os.getenv("ASCEND_KERNEL_PATH")
     if not (env_code_root and env_cache_dir and tbe_kernel_path):
-        logging.error(
-            "env CODE_ROOT | OUTPUT_DIR | ASDOPS_SOURCE_DIR not exist!")
+        logging.error("env CODE_ROOT | OUTPUT_DIR | ASDOPS_SOURCE_DIR not exist!")
         exit(1)
     logging.info(f"tbe_kernel_path: {tbe_kernel_path}")
     input_path = os.path.join(env_code_root, "configs/tbe_tactic_json.ini")
@@ -224,11 +228,15 @@ def copy_tbe_device_code():
         exit(1)
 
     target_version_list = get_build_target_list()
-    copy_tbe_code_all_version({"env_code_root": env_code_root,
-                               "target_version_list": target_version_list,
-                               "env_cache_dir": env_cache_dir,
-                               "tbe_kernel_path": tbe_kernel_path,
-                               "tbe_ini": tbe_ini})
+    copy_tbe_code_all_version(
+        {
+            "env_code_root": env_code_root,
+            "target_version_list": target_version_list,
+            "env_cache_dir": env_cache_dir,
+            "tbe_kernel_path": tbe_kernel_path,
+            "tbe_ini": tbe_ini,
+        }
+    )
     os.remove(input_path)
 
 
