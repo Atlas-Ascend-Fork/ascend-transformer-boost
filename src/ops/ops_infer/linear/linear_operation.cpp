@@ -37,7 +37,8 @@ bool MatmulParamCheck(const infer::LinearParam &opParam, ExternalError &error)
 {
     if (opParam.quantMode != atb::infer::LinearParam::QUANT_UNDEFINED) {
         error.errorData = OperationUtil::ConcatInfo(error.errorData, "quantMode = ", opParam.quantMode);
-        error.errorDesc = "QuantMode is not the default value. When outDataType is undefind, quantMode needs to be undefind.";
+        error.errorDesc =
+            "QuantMode is not the default value. When outDataType is undefind, quantMode needs to be undefind.";
         error.solutionDesc = "Please check the quantMode value of input params.";
         ATB_LOG(ERROR) << error;
         return false;
@@ -490,7 +491,8 @@ Status LinearOperation::InTensorDescsCheck(const SVector<TensorDesc> &inTensorDe
         const TensorDesc &deqScaleTensorDesc = inTensorDescs.at(inTensorId++);
         if (param_.quantMode == infer::LinearParam::PER_TOKEN) {
             const TensorDesc &perTokenDeqScaleTensorDesc = inTensorDescs.at(inTensorId++);
-            status = PerTokenDeqScaleCheck(deqScaleTensorDesc, weightTensorDesc, xTensorDesc, perTokenDeqScaleTensorDesc);
+            status =
+                PerTokenDeqScaleCheck(deqScaleTensorDesc, weightTensorDesc, xTensorDesc, perTokenDeqScaleTensorDesc);
         } else {
             status = DeqScaleCheck(deqScaleTensorDesc, weightTensorDesc);
         }
@@ -633,15 +635,16 @@ Status LinearOperation::DeqScaleCheck(const TensorDesc &deqScaleTensorDesc, cons
 }
 
 Status LinearOperation::PerTokenDeqScaleCheck(const TensorDesc &deqScaleTensorDesc, const TensorDesc &weightTensorDesc,
-                                              const TensorDesc &xTensorDesc, const TensorDesc &perTokendeqScaleTensorDesc) const
+                                              const TensorDesc &xTensorDesc,
+                                              const TensorDesc &perTokendeqScaleTensorDesc) const
 {
     ExternalError error;
     error.solutionDesc = "Please check the shape of inTensors.";
     if (deqScaleTensorDesc.shape.dimNum != 1 || perTokendeqScaleTensorDesc.shape.dimNum != 1) {
         error.errorType = ERROR_INVALID_TENSOR_DIM_NUM;
         error.errorDesc = "inTensor3 and inTensor4 dim num should be 1,";
-        error.errorData = OperationUtil::ConcatInfo("inTensor3 dimNum = ", deqScaleTensorDesc.shape.dimNum);
-        error.errorData = OperationUtil::ConcatInfo("inTensor4 dimNum = ", perTokendeqScaleTensorDesc.shape.dimNum);
+        error.errorData = OperationUtil::ConcatInfo("inTensor3 dimNum = ", deqScaleTensorDesc.shape.dimNum,
+                                                    ", inTensor4 dimNum = ", perTokendeqScaleTensorDesc.shape.dimNum);
         ATB_LOG(ERROR) << GetLogPrefix() << error;
         return error.errorType;
     }
@@ -770,24 +773,22 @@ bool LinearOperation::XWeightDimNumCheck(const TensorDesc &xTensorDesc, const Te
         bool isDequant = param_.outDataType != ACL_DT_UNDEFINED;
         if (!isDequant && xTensorDesc.shape.dimNum == DIM_NUM_3 && weightTensorDesc.shape.dimNum == DIM_NUM_3 &&
             param_.hasBias) {
-            ATB_LOG(ERROR) << GetLogPrefix() << 
-                "On 950, if hasBias is true, inTensor0 and inTensor1 dim num should not be 3 at the same time";
-            return false;
-        }
-        if (!isDequant && (weightTensorDesc.shape.dimNum == DIM_NUM_3 ||
-             (weightTensorDesc.shape.dimNum == DIM_NUM_4 && weightTensorDesc.shape.dims[0] != 1)) &&
-            param_.hasBias) {
             ATB_LOG(ERROR)
                 << GetLogPrefix()
-                << "On 950, if hasBias is true, inTensor1 not support batch";
+                << "On 950, if hasBias is true, inTensor0 and inTensor1 dim num should not be 3 at the same time";
+            return false;
+        }
+        if (!isDequant &&
+            (weightTensorDesc.shape.dimNum == DIM_NUM_3 ||
+             (weightTensorDesc.shape.dimNum == DIM_NUM_4 && weightTensorDesc.shape.dims[0] != 1)) &&
+            param_.hasBias) {
+            ATB_LOG(ERROR) << GetLogPrefix() << "On 950, if hasBias is true, inTensor1 not support batch";
             return false;
         }
         if (isDequant && param_.quantMode != infer::LinearParam::PER_TOKEN) {
-            int64_t weightBatch = OperationUtil::GetTensorBatch(weightTensorDesc,
-                                                                infer::LinearParam::MATMUL_UNDEFINED);
+            int64_t weightBatch = OperationUtil::GetTensorBatch(weightTensorDesc, infer::LinearParam::MATMUL_UNDEFINED);
             if (weightBatch > 1) {
-                ATB_LOG(ERROR) << GetLogPrefix()
-                    << "On 950, dequant per-channel not support weight batch > 1";
+                ATB_LOG(ERROR) << GetLogPrefix() << "On 950, dequant per-channel not support weight batch > 1";
                 return false;
             }
         }
@@ -795,14 +796,17 @@ bool LinearOperation::XWeightDimNumCheck(const TensorDesc &xTensorDesc, const Te
     return true;
 }
 
-bool LinearOperation::PerTokenXWeightDimNumCheck(const TensorDesc &xTensorDesc, const TensorDesc &weightTensorDesc) const
+bool LinearOperation::PerTokenXWeightDimNumCheck(const TensorDesc &xTensorDesc,
+                                                 const TensorDesc &weightTensorDesc) const
 {
     ExternalError error;
     error.errorType = ERROR_INVALID_TENSOR_DIM_NUM;
     error.solutionDesc = "Please check format and shape of inTensors.";
-    if (param_.quantMode == infer::LinearParam::PER_TOKEN && xTensorDesc.shape.dimNum == DIM_NUM_3 && weightTensorDesc.shape.dimNum == DIM_NUM_2) {
+    if (param_.quantMode == infer::LinearParam::PER_TOKEN && xTensorDesc.shape.dimNum == DIM_NUM_3 &&
+        weightTensorDesc.shape.dimNum == DIM_NUM_2) {
         error.errorDesc = "When quantMode is PER_TOKEN and inTensor0 dim num is 3, inTensor1 dim num cannot be 2,";
-        error.errorData = OperationUtil::ConcatInfo("quantMode = ", param_.quantMode, ", inTensor0 dimNum = ", xTensorDesc.shape.dimNum,
+        error.errorData = OperationUtil::ConcatInfo("quantMode = ", param_.quantMode,
+                                                    ", inTensor0 dimNum = ", xTensorDesc.shape.dimNum,
                                                     ", inTensor1 dimNum = ", weightTensorDesc.shape.dimNum);
         ATB_LOG(ERROR) << GetLogPrefix() << error;
         return false;
