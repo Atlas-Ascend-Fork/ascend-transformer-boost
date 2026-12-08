@@ -6,6 +6,12 @@ on:
       image_version:
         required: true
         type: string
+      shard_index:
+        required: true
+        type: number
+      shard_count:
+        required: true
+        type: number
 
 jobs:
   JOB_ut:
@@ -49,6 +55,9 @@ jobs:
           set -ex
           tar -xzf atb_test_framework.tar.gz
           export WORKSPACE=${{ steps.process_checkout.outputs.path }}
+          export UT_PROFILE=310p
+          export UT_SHARD_INDEX=${{ inputs.shard_index }}
+          export UT_SHARD_COUNT=${{ inputs.shard_count }}
           sudo -E bash ${{ steps.process_checkout.outputs.path }}/ut.sh
     if: "${{ default() }}"
     runs-on: ['self-hosted','npu=4','smoke=310P']

@@ -1,9 +1,24 @@
+#
+# Copyright (c) 2026 Huawei Technologies Co., Ltd.
+# This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+# CANN Open Software License Agreement Version 2.0 (the "License").
+# Please refer to the License for details. You may not use this file except in compliance with the License.
+# THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+# INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+# See LICENSE in the root of the software repository for the full text of the License.
+#
+
+import ast
+import argparse
+import csv
+import importlib.util
+import json
 import logging
 import os
+import pathlib
 import re
-import argparse
-import importlib.util
 import shutil
+import uuid
 
 from atb_common import (
     deepseek_op_list,
@@ -73,7 +88,7 @@ def _split_pool_to_buckets(pool, caps):
 
 
 DUAL_STREAM_DEVICES = "0,1"
-SINGLE_STREAM_DEVICES = ["2", "3"]
+SHARD_DEVICES = [(DUAL_STREAM_DEVICES, "2", "3"), ("0", "1", "2", "3")]
 USE_THREE_STREAM_SCHEDULER = True
 
 
@@ -486,17 +501,52 @@ def list_smoke_csv_files():
     return files
 
 
-def list_python_op_dirs():
+def _is_python_test_file(path):
+    try:
+        with open(path, "r", encoding="utf-8") as source:
+            tree = ast.parse(source.read())
+    except (OSError, SyntaxError, UnicodeDecodeError):
+        return False
+    for node in tree.body:
+        if not isinstance(node, ast.ClassDef):
+            continue
+        if not any(
+            isinstance(method, (ast.FunctionDef, ast.AsyncFunctionDef)) and method.name.startswith("test")
+            for method in node.body
+        ):
+            continue
+        if any("OperationTest" in ast.unparse(base) or "TestCase" in ast.unparse(base) for base in node.bases):
+            return True
+    return False
+
+
+def list_python_op_files():
     ops_root = f"{os.getcwd()}/tests/apitest/opstest/python/operations"
-    dirs = []
+    files = []
     for op_dir in sorted(os.listdir(ops_root)):
         dir_path = os.path.join(ops_root, op_dir)
-        if not os.path.isdir(dir_path):
+        if not os.path.isdir(dir_path) or not os.path.isfile(os.path.join(dir_path, "__init__.py")):
             continue
-        if not os.path.isfile(os.path.join(dir_path, "__init__.py")):
+        for root, _, filenames in os.walk(dir_path):
+            for filename in sorted(filenames):
+                path = os.path.join(root, filename)
+                if filename.endswith(".py") and "test" in filename and _is_python_test_file(path):
+                    files.append((path, f"pythontest for {os.path.relpath(path, ops_root)}", op_dir in COMM_OPS))
+    return files
+
+
+def list_smoke_pytest_files():
+    files = []
+    for deepseek_op in deepseek_op_list:
+        smoke_root = os.path.join(os.getcwd(), "tests", "high_level_test", deepseek_op, "Smoke")
+        if not os.path.isdir(smoke_root):
             continue
-        dirs.append((dir_path, f"pythontest for {op_dir}", op_dir in COMM_OPS))
-    return dirs
+        for root, _, filenames in os.walk(smoke_root):
+            for filename in sorted(filenames):
+                path = os.path.join(root, filename)
+                if filename.startswith("test") and filename.endswith(".py") and _is_python_test_file(path):
+                    files.append((path, f"smoke pythontest for {os.path.relpath(path, os.getcwd())}", False))
+    return files
 
 
 def _reset_shard_dir(root, name):
@@ -568,27 +618,62 @@ def _copy_files_to_shards(root, shard_names, items, weight_of=None):
     return dirs
 
 
-def _copy_op_dirs_to_shards(root, shard_names, items, weight_of=None):
-    if weight_of:
-        groups = _split_balanced(items, len(shard_names), weight_of)
-    else:
-        groups = _split_round_robin(items, len(shard_names))
-    ops_root = os.path.join(root, "operations")
-    dirs = []
-    for name, group in zip(shard_names, groups):
-        if not group:
-            continue
-        shard_dir = _reset_shard_dir(root, name)
-        with open(os.path.join(shard_dir, "__init__.py"), 'w', encoding='utf-8'):
-            pass
-        for src, _ in group:
-            shutil.copytree(src, os.path.join(shard_dir, os.path.basename(src)))
-        for common in ("operation_test.py", "precision_calcu.py"):
-            path = os.path.join(ops_root, common)
-            if os.path.isfile(path):
-                shutil.copy2(path, shard_dir)
-        dirs.append(shard_dir)
-    return dirs
+def _load_file_weights(profile):
+    weight_file = os.path.join(os.getcwd(), ".gitcode", "scripts", f"ut_weights_{profile}.csv")
+    weights = {}
+    with open(weight_file, "r", encoding="utf-8", newline="") as source:
+        for row in csv.DictReader(source):
+            weights[(row["kind"], row["file"])] = float(row["weight_seconds"])
+    return weights
+
+
+def _weight_key(kind, item):
+    path = item[0]
+    if kind == "smoke_csv":
+        return "csv", f"tests/apitest/opstest/csv/{os.path.basename(path)}"
+    if kind == "smoke_py":
+        kind = "python"
+    return kind, os.path.relpath(path, os.getcwd()).replace(os.sep, "/")
+
+
+def _file_weight(weights, kind, item):
+    value = weights.get(_weight_key(kind, item), 0.1 if kind in ("csv", "smoke_csv", "torchatb") else 0.05)
+    return max(value, 0.001)
+
+
+def _shard_lane_offsets(shard_count):
+    offsets = []
+    offset = 0
+    for shard in range(shard_count):
+        end = offset + len(SHARD_DEVICES[shard])
+        offsets.append((offset, end))
+        offset = end
+    return offsets
+
+
+def _schedule_file_pool(pool, shard_count):
+    if shard_count != len(SHARD_DEVICES):
+        raise ValueError(f"Expected {len(SHARD_DEVICES)} shards, got {shard_count}")
+    offsets = _shard_lane_offsets(shard_count)
+    lanes = [[] for _ in range(offsets[-1][1])]
+    loads = [0.0] * len(lanes)
+    shard_loads = [0.0] * shard_count
+    dual_lanes = [offsets[0][0]]
+    single_lanes = []
+    lane_shards = {}
+    for shard, (start, end) in enumerate(offsets):
+        for lane in range(start, end):
+            lane_shards[lane] = shard
+            if lane not in dual_lanes:
+                single_lanes.append(lane)
+    for entry in sorted(pool, key=lambda value: (-value[0], value[3])):
+        weight, _, _, _, dual = entry
+        allowed = dual_lanes if dual else single_lanes
+        lane = min(allowed, key=lambda index: (shard_loads[lane_shards[index]], loads[index], index))
+        lanes[lane].append(entry)
+        loads[lane] += weight
+        shard_loads[lane_shards[lane]] += weight
+    return lanes, loads, shard_loads
 
 
 def build_torchatbtest_all_tasks():
@@ -611,6 +696,12 @@ def build_torchatbtest_all_tasks():
                 else:
                     single.append(entry)
     return dual, single
+
+
+def _torch_source_path(task):
+    filename = task[1].removeprefix("torchatbtest for ")
+    matches = list(pathlib.Path(os.getcwd(), "tests", "apitest", "torch_atb_test").rglob(filename))
+    return str(matches[0]) if len(matches) == 1 else None
 
 
 def build_python_layers_cmds(diff_python_layers_test_files, op_dict, run_mixops_pythontest):
@@ -696,22 +787,42 @@ def schedule_all_test(config):
         )
         return
 
-    smoke_py_tasks = build_smoke_pytest_cmds() if is_aarch64() else []
-    csv_files = list_csv_files()
+    profile = config["profile"]
+    shard_index = config["shard_index"]
+    shard_count = config["shard_count"]
+    if shard_index < 0 or shard_index >= shard_count:
+        raise ValueError(f"Invalid shard {shard_index}/{shard_count}")
+
+    weights = _load_file_weights(profile)
+    smoke_py_files = list_smoke_pytest_files() if is_aarch64() else []
     smoke_csv_files = list_smoke_csv_files() if is_aarch64() else []
-    op_dirs = list_python_op_dirs()
-    ta_dual, ta_single = build_torchatbtest_all_tasks()
+    csv_files = list_csv_files()
+    op_files = list_python_op_files()
+    torch_dual, torch_single = build_torchatbtest_all_tasks()
 
-    csv_dual = [file for file in csv_files if file[2]]
-    csv_single = [file for file in csv_files if not file[2]]
-    op_dual = [item for item in op_dirs if item[2]]
-    op_single = [item for item in op_dirs if not item[2]]
+    pool = []
+    for kind, items in (
+        ("smoke_py", smoke_py_files),
+        ("smoke_csv", smoke_csv_files),
+        ("csv", csv_files),
+        ("python", op_files),
+    ):
+        for item in items:
+            source = os.path.relpath(item[0], os.getcwd()).replace(os.sep, "/")
+            pool.append((_file_weight(weights, kind, item), kind, item, source, item[2]))
+    for dual, tasks in ((True, torch_dual), (False, torch_single)):
+        for task in tasks:
+            source_path = _torch_source_path(task)
+            source = os.path.relpath(source_path, os.getcwd()).replace(os.sep, "/") if source_path else task[1]
+            pool.append((weights.get(("torchatb", source), 15.0), "torchatb", task, source, dual))
 
-    logging.info(f"dual-card: pytest dirs={len(op_dual)} csv files={len(csv_dual)} torchatbtest={len(ta_dual)}")
-    logging.info(
-        f"single-card: smoke py={len(smoke_py_tasks)} smoke csv={len(smoke_csv_files)} "
-        f"pytest dirs={len(op_single)} csv files={len(csv_single)} torchatbtest={len(ta_single)}"
-    )
+    buckets, loads, shard_loads = _schedule_file_pool(pool, shard_count)
+    lane_start, lane_end = _shard_lane_offsets(shard_count)[shard_index]
+    local_buckets = buckets[lane_start:lane_end]
+    local_loads = loads[lane_start:lane_end]
+    logging.info("scheduler profile=%s shard=%d/%d files=%d", profile, shard_index, shard_count, len(pool))
+    logging.info("estimated lane seconds: %s", [round(value) for value in loads])
+    logging.info("estimated shard seconds: %s", [round(value) for value in shard_loads])
 
     opstest_root = f"{os.getcwd()}/tests/apitest/opstest"
     python_root = f"{opstest_root}/python"
@@ -732,104 +843,83 @@ def schedule_all_test(config):
             f"csvtest for {name}",
         )
 
-    def _ops_shard_task(shard_dir, name):
+    def _ops_batch_task(items, name):
+        operations_root = os.path.join(python_root, "operations")
+        test_paths = sorted(os.path.relpath(path, operations_root).replace(os.sep, "/") for path, _ in items)
         return (
-            ["python3", "-m", "unittest", "discover", "-s", name, "-p", "*test*.py", "-t", "."],
+            ["python3", "-m", "unittest", *test_paths],
             f"pythontest for {name}",
-            python_root,
+            operations_root,
         )
 
-    dual_csv_dirs = _copy_files_to_shards(opstest_root, ["csv_dual_1"], [(path, label) for path, label, _ in csv_dual])
-    dual_ops_dirs = _copy_op_dirs_to_shards(
-        python_root, ["operations_dual_1"], [(path, label) for path, label, _ in op_dual]
-    )
-    dual_stream = []
-    if dual_csv_dirs:
-        dual_stream.append(_csv_shard_task(dual_csv_dirs[0], "csv_dual_1"))
-    if dual_ops_dirs:
-        dual_stream.append(_ops_shard_task(dual_ops_dirs[0], "operations_dual_1"))
-    dual_stream.extend(ta_dual)
-
-    def _dual_csv_dur(item):
-        op = item[1].rsplit(" for ", 1)[-1]
-        return {"all_reduce": 6, "broadcast": 1.6, "linear_parallel": 1.4}.get(op, 0.65)
-
-    def _dual_ops_dur(item):
-        op = item[1].rsplit(" for ", 1)[-1]
-        return {"all_reduce": 1.7, "linear_parallel": 1.2, "all_to_all": 0.9}.get(op, 0.3)
-
-    dual_weight = sum(_dual_csv_dur(file) for file in csv_dual)
-    dual_weight += sum(_dual_ops_dur(item) for item in op_dual)
-    dual_weight += 0.5 * len(ta_dual)
-
-    pool = []
-    for task in smoke_py_tasks:
-        pool.append((_smoke_task_weight(task), "smoke_py", task))
-    for file in smoke_csv_files:
-        pool.append((_smoke_csv_weight(file), "smoke_csv", file))
-    for file in csv_single:
-        pool.append((_single_csv_weight(file), "csv", file))
-    for item in op_single:
-        pool.append((_op_dir_weight(item), "ops", item))
-    for task in ta_single:
-        pool.append((0.2, "torchatb", task))
-
-    single_weight = sum(weight for weight, _, _ in pool)
-    n_single = len(SINGLE_STREAM_DEVICES)
-    comp_weight = max((single_weight - n_single * dual_weight) / (n_single + 1), 0.0)
-    stream_cap = (single_weight - comp_weight) / n_single
-    buckets = _split_pool_to_buckets(pool, [stream_cap] * n_single + [comp_weight])
-    comp_bucket = buckets[-1]
-
-    logging.info(
-        "---------------------------------------- Phase NEW: 1 dual-card stream + %d single-card streams ----------------------------------------"
-        % n_single
-    )
-    logging.info(
-        f"weight summary: dual={dual_weight:.1f} single={single_weight:.1f} comp={comp_weight:.1f} "
-        f"stream_cap={stream_cap:.1f} target_T={dual_weight + comp_weight:.1f}"
-    )
-    for i in range(n_single):
-        logging.info(
-            f"single bucket {i + 1}: weight={sum(weight for weight, _, _ in buckets[i]):.1f} items={len(buckets[i])}"
+    def _smoke_py_task(item):
+        path, label, _ = item
+        return (
+            ["python3", "-m", "unittest", "discover", "-s", os.path.dirname(path), "-p", os.path.basename(path)],
+            label,
         )
-    logging.info(f"comp bucket: weight={sum(weight for weight, _, _ in comp_bucket):.1f} items={len(comp_bucket)}")
 
-    def _build_stream_tasks(bucket, idx):
-        smoke_py = []
-        smoke_csv = []
+    def _build_stream_tasks(bucket, lane_index):
         csv_items = []
-        ops_items = []
-        torchatb = []
-        for _, kind, item in bucket:
-            if kind == "smoke_py":
-                smoke_py.append(item)
-            elif kind == "smoke_csv":
-                smoke_csv.append((item[0], item[1]))
-            elif kind == "csv":
+        smoke_csv_items = []
+        python_items = []
+        smoke_python_tasks = []
+        torch_tasks = []
+        for _, kind, item, _, _ in bucket:
+            if kind == "csv":
                 csv_items.append((item[0], item[1]))
-            elif kind == "ops":
-                ops_items.append((item[0], item[1]))
+            elif kind == "smoke_csv":
+                smoke_csv_items.append((item[0], item[1]))
+            elif kind == "python":
+                python_items.append((item[0], item[1]))
+            elif kind == "smoke_py":
+                smoke_python_tasks.append(_smoke_py_task(item))
             else:
-                torchatb.append(item)
+                torch_tasks.append(item)
 
-        tasks = list(smoke_py)
-        if smoke_csv:
-            dirs = _copy_files_to_shards(opstest_root, [f"smoke_csv_{idx}"], smoke_csv)
-            tasks.append(_csv_shard_task(dirs[0], f"smoke_csv_{idx}"))
-        if ops_items:
-            dirs = _copy_op_dirs_to_shards(python_root, [f"operations_{idx}"], ops_items)
-            tasks.append(_ops_shard_task(dirs[0], f"operations_{idx}"))
-        if csv_items:
-            dirs = _copy_files_to_shards(opstest_root, [f"csv_{idx}"], csv_items)
-            tasks.append(_csv_shard_task(dirs[0], f"csv_{idx}"))
-        tasks.extend(torchatb)
+        suffix = f"s{shard_index}_l{lane_index}"
+        tasks = smoke_python_tasks
+        if python_items:
+            tasks.append(_ops_batch_task(python_items, f"operations_{suffix}"))
+        if smoke_csv_items:
+            dirs = _copy_files_to_shards(opstest_root, [f"smoke_csv_{suffix}"], smoke_csv_items)
+            tasks.append(_csv_shard_task(dirs[0], f"smoke_csv_{suffix}"))
+        high_memory_csv_items = [item for item in csv_items if os.path.basename(item[0]) == "paged_cache_load.csv"]
+        regular_csv_items = [item for item in csv_items if os.path.basename(item[0]) != "paged_cache_load.csv"]
+        if regular_csv_items:
+            dirs = _copy_files_to_shards(opstest_root, [f"csv_{suffix}"], regular_csv_items)
+            tasks.append(_csv_shard_task(dirs[0], f"csv_{suffix}"))
+        tasks.extend(torch_tasks)
+        for index, item in enumerate(high_memory_csv_items):
+            name = f"high_memory_csv_{suffix}_{index}"
+            dirs = _copy_files_to_shards(opstest_root, [name], [item])
+            tasks.append(_csv_shard_task(dirs[0], name))
         return tasks
 
-    dual_stream.extend(_build_stream_tasks(comp_bucket, 5))
-    streams = [(dual_stream, DUAL_STREAM_DEVICES, "dual-ab")]
-    for i, device in enumerate(SINGLE_STREAM_DEVICES):
-        streams.append((_build_stream_tasks(buckets[i], i + 1), device, f"single-{device}"))
+    os.environ["HCCL_HOST_SOCKET_PORT_RANGE"] = "auto"
+    os.environ["HCCL_NPU_SOCKET_PORT_RANGE"] = "auto"
+    os.environ["ATB_SHARE_MEMORY_NAME_SUFFIX"] = f"_atb_{profile}_s{shard_index}_{uuid.uuid4().hex[:12]}"
+    streams = []
+    manifest = {"profile": profile, "shard_index": shard_index, "shard_count": shard_count, "lanes": []}
+    for lane_index, device in enumerate(SHARD_DEVICES[shard_index]):
+        tasks = _build_stream_tasks(local_buckets[lane_index], lane_index)
+        streams.append((tasks, device, f"s{shard_index}-{device}"))
+        manifest["lanes"].append(
+            {
+                "devices": device,
+                "estimated_seconds": round(local_loads[lane_index], 6),
+                "files": [
+                    {"kind": kind, "file": source, "weight_seconds": round(weight, 6), "dual": dual}
+                    for weight, kind, _, source, dual in local_buckets[lane_index]
+                ],
+            }
+        )
+
+    os.makedirs(os.path.join(os.getcwd(), "output", "atb"), exist_ok=True)
+    manifest_path = os.path.join(os.getcwd(), "output", "atb", f"ut_schedule_{profile}_shard_{shard_index}.json")
+    with open(manifest_path, "w", encoding="utf-8") as target:
+        json.dump(manifest, target, ensure_ascii=True, indent=2)
+    logging.info("UT file schedule manifest: %s", manifest_path)
 
     run_n_groups(streams)
     logging.info(
@@ -932,6 +1022,9 @@ def schedule_precise_test(config):
 
 def fn_gen_test_script(args):
     config = analyze_diff(args)
+    config["profile"] = args.profile
+    config["shard_index"] = args.shard_index
+    config["shard_count"] = args.shard_count
 
     if config["no_need_run_test"]:
         logging.info(
@@ -940,7 +1033,10 @@ def fn_gen_test_script(args):
         exit(0)
 
     if config["run_all_test"]:
-        schedule_all_test(config)
+        shard_indexes = range(args.shard_count) if args.shard_index is None else (args.shard_index,)
+        for shard_index in shard_indexes:
+            shard_config = dict(config, shard_index=shard_index)
+            schedule_all_test(shard_config)
     else:
         schedule_precise_test(config)
 
@@ -951,5 +1047,8 @@ def fn_gen_test_script(args):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('-b', '--branch', default='master')
+    parser.add_argument('--profile', choices=('910b', '310p'), default='910b')
+    parser.add_argument('--shard-index', type=int)
+    parser.add_argument('--shard-count', type=int, default=2)
     args = parser.parse_args()
     fn_gen_test_script(args)

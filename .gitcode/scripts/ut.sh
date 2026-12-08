@@ -1,4 +1,13 @@
 #!/bin/bash
+#
+# Copyright (c) 2026 Huawei Technologies Co., Ltd.
+# This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+# CANN Open Software License Agreement Version 2.0 (the "License").
+# Please refer to the License for details. You may not use this file except in compliance with the License.
+# THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+# INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+# See LICENSE in the root of the software repository for the full text of the License.
+#
 
 set -ex
 
@@ -19,7 +28,16 @@ unset ASCEND_RT_VISIBLE_DEVICES
 
 pip3 uninstall torch-atb -y
 
-python ${WORKSPACE}/atb_scheduler.py --branch ${TARGET_BRANCH}
+scheduler_args=(
+    --branch "${TARGET_BRANCH}"
+    --profile "${UT_PROFILE:-910b}"
+    --shard-count "${UT_SHARD_COUNT:-2}"
+)
+if [ -n "${UT_SHARD_INDEX+x}" ]; then
+    scheduler_args+=(--shard-index "${UT_SHARD_INDEX}")
+fi
+
+python ${WORKSPACE}/atb_scheduler.py "${scheduler_args[@]}"
 
 ret=$?
 if [ $ret -ne 0 ]; then

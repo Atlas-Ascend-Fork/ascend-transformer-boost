@@ -131,22 +131,46 @@ stages:
         runs-on: [self-hosted, arch=x64, spec=small]
         container:
           image: swr.cn-north-4.myhuaweicloud.com/ci_cann/ubuntu24.04_x86:lv6_v2.1026
-      JOB_UT_ARM_910B:
+      JOB_UT_ARM_910B_0:
         permissions:
           repository: read
           id-token: write
-        name: UT_ARM_910B
+        name: UT_ARM_910B_0
         uses: .gitcode/workflows/arm_910b_ut_action.yml
         with:
           image_version: ${{ jobs.JOB_image.outputs.UT_Test_910B_ARM }}
-      JOB_UT_ARM_310P:
+          shard_index: 0
+          shard_count: 2
+      JOB_UT_ARM_910B_1:
         permissions:
           repository: read
           id-token: write
-        name: UT_ARM_310P
+        name: UT_ARM_910B_1
+        uses: .gitcode/workflows/arm_910b_ut_action.yml
+        with:
+          image_version: ${{ jobs.JOB_image.outputs.UT_Test_910B_ARM }}
+          shard_index: 1
+          shard_count: 2
+      JOB_UT_ARM_310P_0:
+        permissions:
+          repository: read
+          id-token: write
+        name: UT_ARM_310P_0
         uses: .gitcode/workflows/arm_310p_ut_action.yml
         with:
           image_version: ${{ jobs.JOB_image.outputs.UT_Test_310P_ARM }}
+          shard_index: 0
+          shard_count: 2
+      JOB_UT_ARM_310P_1:
+        permissions:
+          repository: read
+          id-token: write
+        name: UT_ARM_310P_1
+        uses: .gitcode/workflows/arm_310p_ut_action.yml
+        with:
+          image_version: ${{ jobs.JOB_image.outputs.UT_Test_310P_ARM }}
+          shard_index: 1
+          shard_count: 2
 post:
   jobs:
     job_post:
