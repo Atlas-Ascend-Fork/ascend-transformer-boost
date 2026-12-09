@@ -49,8 +49,46 @@ jobs:
             ${{ env.obs_path }}/test_framework/arm64/atb_test_framework.tar.gz
           path: ${{ steps.process_checkout.outputs.path }}
       -
+        name: mkdir_obs_scripts
+        run: mkdir -p ${{ steps.process_checkout.outputs.path }}/.gitcode_obs_scripts
+      -
+        name: download_weights
+        uses: obs-download
+        with:
+          endpoint: "https://obs.cn-north-4.myhuaweicloud.com"
+          bucket: "ascend-ci"
+          key: |
+            ${{ env.obs_path }}/ut_weights_910b.csv
+            ${{ env.obs_path }}/ut_weights_310p.csv
+          path: ${{ steps.process_checkout.outputs.path }}/.gitcode_obs_scripts
+      -
+        name: prepare_weights
+        run: |
+          set -e
+          ws="${{ steps.process_checkout.outputs.path }}"
+          src="$ws/.gitcode_obs_scripts"
+          dst="$ws/.gitcode/scripts"
+          mkdir -p "$dst"
+          for f in ut_weights_910b.csv ut_weights_310p.csv; do
+            if [ ! -s "$src/$f" ]; then
+              echo "[ERROR] OBS 未取到 $f（$src/$f），请检查 obs-download 的 key"
+              exit 1
+            fi
+            if [ -s "$dst/$f" ]; then
+              echo "[INFO] 保留仓库内已有的 $dst/$f，不覆盖 PR 自身改动"
+              if ! cmp -s "$src/$f" "$dst/$f"; then
+                echo "[WARN] $f 与 OBS 上的 master 版本不一致，已保留仓库版本"
+              fi
+            else
+              cp "$src/$f" "$dst/$f"
+              echo "[INFO] 仓库内缺少 $f，已从 OBS 补齐"
+            fi
+            test -s "$dst/$f"
+          done
+          rm -rf "$src"
+      -
         name: ut
-        timeout-minutes: 240
+        timeout-minutes: 60
         run: |
           set -ex
           tar -xzf atb_test_framework.tar.gz
