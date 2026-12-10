@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Huawei Technologies Co., Ltd. 2025. All rights reserved.
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -26,7 +26,7 @@ struct ScatterElementsV2 {
         ADD,
     };
     ReductionType reduction; // 指定更新的方式（none,add）
-    int32_t axis; // 指定更新的轴
+    int32_t axis;            // 指定更新的轴
 
     /**
      * @brief 重载 == 运算符，用于比较两个 Scatter 参数是否相等

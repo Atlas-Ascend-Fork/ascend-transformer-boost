@@ -1,12 +1,12 @@
 /*
-* Copyright (c) Huawei Technologies Co., Ltd. 2025. All rights reserved.
-* This program is free software, you can redistribute it and/or modify it under the terms and conditions of
-* CANN Open Software License Agreement Version 2.0 (the "License").
-* Please refer to the License for details. You may not use this file except in compliance with the License.
-* THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
-* INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
-* See LICENSE in the root of the software repository for the full text of the License.
-*/
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 
 #include "paged_cache_load_operation.h"
 #include "paged_cache_load_ops_runner.h"
@@ -105,7 +105,7 @@ uint32_t PagedCacheLoadOperation::GetOutputNum() const
 }
 
 Status PagedCacheLoadOperation::InferShapeImpl(const SVector<TensorDesc> &inTensorDescs,
-    SVector<TensorDesc> &outTensorDescs) const
+                                               SVector<TensorDesc> &outTensorDescs) const
 {
     outTensorDescs.at(0) = inTensorDescs.at(IN_TENSOR_4_KEY);
     outTensorDescs.at(1) = inTensorDescs.at(IN_TENSOR_5_VALUE);
@@ -118,7 +118,7 @@ Status PagedCacheLoadOperation::InferShapeCheckImpl(const SVector<TensorDesc> &i
 }
 
 Status PagedCacheLoadOperation::SetupCheckImpl(const SVector<Tensor> &inTensors,
-    const SVector<Tensor> &outTensors) const
+                                               const SVector<Tensor> &outTensors) const
 {
     SVector<TensorDesc> inTensorDescs;
     for (size_t i = 0; i < inTensors.size(); i++) {
@@ -126,18 +126,18 @@ Status PagedCacheLoadOperation::SetupCheckImpl(const SVector<Tensor> &inTensors,
     }
     if (param_.kvCacheCfg == infer::PagedCacheLoadParam::KvCacheCfg::K_CACHE_V_CACHE_NZ) { // NZ
         if (outTensors.at(0).desc.shape.dims[1] !=
-            inTensorDescs.at(0).shape.dims[1] * inTensorDescs.at(0).shape.dims[OUT_DIM] ||
+                inTensorDescs.at(0).shape.dims[1] * inTensorDescs.at(0).shape.dims[OUT_DIM] ||
             outTensors.at(1).desc.shape.dims[1] !=
-            inTensorDescs.at(1).shape.dims[1] * inTensorDescs.at(1).shape.dims[OUT_DIM]) {
+                inTensorDescs.at(1).shape.dims[1] * inTensorDescs.at(1).shape.dims[OUT_DIM]) {
             ATB_LOG(ERROR) << GetLogPrefix() << "The last dimension of outTensors needs to remain aligned";
             return ERROR_INVALID_TENSOR_DIM;
         }
     } else if (outTensors.at(0).desc.shape.dims[1] != inTensorDescs.at(0).shape.dims[2] ||
-                outTensors.at(0).desc.shape.dims[2] != inTensorDescs.at(0).shape.dims[3] ||
-                outTensors.at(1).desc.shape.dims[1] != inTensorDescs.at(1).shape.dims[2] ||
-                outTensors.at(1).desc.shape.dims[2] != inTensorDescs.at(1).shape.dims[3]) {
-                ATB_LOG(ERROR) << GetLogPrefix() << "The last dimension of outTensors needs to remain aligned";
-                return ERROR_INVALID_TENSOR_DIM;
+               outTensors.at(0).desc.shape.dims[2] != inTensorDescs.at(0).shape.dims[3] ||
+               outTensors.at(1).desc.shape.dims[1] != inTensorDescs.at(1).shape.dims[2] ||
+               outTensors.at(1).desc.shape.dims[2] != inTensorDescs.at(1).shape.dims[3]) {
+        ATB_LOG(ERROR) << GetLogPrefix() << "The last dimension of outTensors needs to remain aligned";
+        return ERROR_INVALID_TENSOR_DIM;
     }
     Status st = DimCheck(inTensorDescs);
     if (st != NO_ERROR) {
@@ -148,9 +148,9 @@ Status PagedCacheLoadOperation::SetupCheckImpl(const SVector<Tensor> &inTensors,
 
 Status PagedCacheLoadOperation::DimCheck(const SVector<TensorDesc> &inTensorDescs) const
 {
-    int64_t numBlocks = inTensorDescs.at(IN_TENSOR_0_KEYCACHE).shape.dims[0]; // 0: keyCache
+    int64_t numBlocks = inTensorDescs.at(IN_TENSOR_0_KEYCACHE).shape.dims[0];    // 0: keyCache
     int64_t lencontext = inTensorDescs.at(IN_TENSOR_2_BLOCKTABLE).shape.dims[0]; // 2: blocktable
-    int64_t sumcontext = inTensorDescs.at(IN_TENSOR_4_KEY).shape.dims[0]; // 4: key
+    int64_t sumcontext = inTensorDescs.at(IN_TENSOR_4_KEY).shape.dims[0];        // 4: key
     if (numBlocks != inTensorDescs.at(IN_TENSOR_1_VALUECACHE).shape.dims[0]) {
         ATB_LOG(ERROR) << GetLogPrefix() << "numBlocks should be same";
         return ERROR_INVALID_TENSOR_DIM;
@@ -161,7 +161,7 @@ Status PagedCacheLoadOperation::DimCheck(const SVector<TensorDesc> &inTensorDesc
     }
     if (param_.kvCacheCfg == infer::PagedCacheLoadParam::KvCacheCfg::K_CACHE_V_CACHE_ND) {
         int64_t blockSize = inTensorDescs.at(IN_TENSOR_0_KEYCACHE).shape.dims[BLOCKSIZEINDEX_ND]; // 1: keyCache
-        int64_t num_heads = inTensorDescs.at(IN_TENSOR_0_KEYCACHE).shape.dims[BLOCKSIZEINDEX]; // 1: keyCache
+        int64_t num_heads = inTensorDescs.at(IN_TENSOR_0_KEYCACHE).shape.dims[BLOCKSIZEINDEX];    // 1: keyCache
         if (blockSize != inTensorDescs.at(IN_TENSOR_1_VALUECACHE).shape.dims[BLOCKSIZEINDEX_ND]) {
             ATB_LOG(ERROR) << GetLogPrefix() << "blockSizes should be same";
             return ERROR_INVALID_TENSOR_DIM;
@@ -176,16 +176,18 @@ Status PagedCacheLoadOperation::DimCheck(const SVector<TensorDesc> &inTensorDesc
         }
         if (param_.isSeqLensCumsumMode) {
             if (lencontext != inTensorDescs.at(IN_TENSOR_3_CONTEXTLENS).shape.dims[0] - ONE) { // 1:-1
-                ATB_LOG(ERROR) << GetLogPrefix() <<
-                    "the lencontext of blocktable should match the lencontext of SeqLens when isSeqLensCumsumMode is true.";
+                ATB_LOG(ERROR) << GetLogPrefix()
+                               << "the lencontext of blocktable should match the lencontext of SeqLens when "
+                                  "isSeqLensCumsumMode is true.";
                 return ERROR_INVALID_TENSOR_DIM;
             }
         } else if (lencontext != inTensorDescs.at(IN_TENSOR_3_CONTEXTLENS).shape.dims[0]) {
-                    ATB_LOG(ERROR) << GetLogPrefix() <<
-                        "the lencontext of blocktable should match the lencontext of SeqLens when isSeqLensCumsumMode is true.";
-                    return ERROR_INVALID_TENSOR_DIM;
+            ATB_LOG(ERROR) << GetLogPrefix()
+                           << "the lencontext of blocktable should match the lencontext of SeqLens when "
+                              "isSeqLensCumsumMode is true.";
+            return ERROR_INVALID_TENSOR_DIM;
         }
-    } else { // NZ
+    } else {                                                                                   // NZ
         int64_t blockSize = inTensorDescs.at(IN_TENSOR_0_KEYCACHE).shape.dims[BLOCKSIZEINDEX]; // 1: keyCache
         if (blockSize != inTensorDescs.at(IN_TENSOR_1_VALUECACHE).shape.dims[BLOCKSIZEINDEX]) {
             ATB_LOG(ERROR) << GetLogPrefix() << "blockSizes should be same";
@@ -205,17 +207,18 @@ Status PagedCacheLoadOperation::DimCheck(const SVector<TensorDesc> &inTensorDesc
         }
     }
     return (param_.kvCacheCfg == infer::PagedCacheLoadParam::KvCacheCfg::K_CACHE_V_CACHE_NZ) ?
-            KVCacheDimCheck910BNZ(inTensorDescs) : KVCacheDimCheck910BND(inTensorDescs);
+               KVCacheDimCheck910BNZ(inTensorDescs) :
+               KVCacheDimCheck910BND(inTensorDescs);
 }
 
 Status PagedCacheLoadOperation::KVCacheDimCheck910BNZ(const SVector<TensorDesc> &inTensorDescs) const
 {
-    if (inTensorDescs.at(IN_TENSOR_0_KEYCACHE).shape.dimNum != INPUTKEY_DIM ||     // 0: keyCache
-        inTensorDescs.at(IN_TENSOR_1_VALUECACHE).shape.dimNum != INPUTVALUE_DIM || // 1: value Cache
-        inTensorDescs.at(IN_TENSOR_2_BLOCKTABLE).shape.dimNum != INPUTBLOCK_DIM || // 2: dim=2
+    if (inTensorDescs.at(IN_TENSOR_0_KEYCACHE).shape.dimNum != INPUTKEY_DIM ||            // 0: keyCache
+        inTensorDescs.at(IN_TENSOR_1_VALUECACHE).shape.dimNum != INPUTVALUE_DIM ||        // 1: value Cache
+        inTensorDescs.at(IN_TENSOR_2_BLOCKTABLE).shape.dimNum != INPUTBLOCK_DIM ||        // 2: dim=2
         inTensorDescs.at(IN_TENSOR_3_CONTEXTLENS).shape.dimNum != INPUTCONTEXTLENS_DIM || // 1: dim=1
-        inTensorDescs.at(IN_TENSOR_4_KEY).shape.dimNum != INPUTBLOCK_DIM ||        // 2: dim=2
-        inTensorDescs.at(IN_TENSOR_5_VALUE).shape.dimNum != INPUTBLOCK_DIM) {      // 2: dim=2
+        inTensorDescs.at(IN_TENSOR_4_KEY).shape.dimNum != INPUTBLOCK_DIM ||               // 2: dim=2
+        inTensorDescs.at(IN_TENSOR_5_VALUE).shape.dimNum != INPUTBLOCK_DIM) {             // 2: dim=2
         ATB_LOG(ERROR) << GetLogPrefix() << "invalid intensor dimNum";
         return ERROR_INVALID_TENSOR_DIM_NUM;
     }
@@ -229,52 +232,53 @@ Status PagedCacheLoadOperation::KVCacheDimCheck910BNZ(const SVector<TensorDesc> 
         } else {
             if (inTensorDescs.at(IN_TENSOR_0_KEYCACHE).shape.dims[OUT_DIM] != THIRTYTWO ||
                 inTensorDescs.at(IN_TENSOR_1_VALUECACHE).shape.dims[OUT_DIM] != SIXTEEN) { // 1: valueCache
-                ATB_LOG(ERROR) << GetLogPrefix() << "The last dimension of keycache must be 32 and valuecache must be 16";
+                ATB_LOG(ERROR) << GetLogPrefix()
+                               << "The last dimension of keycache must be 32 and valuecache must be 16";
                 return ERROR_INVALID_TENSOR_DIM;
             }
         }
         if (inTensorDescs.at(IN_TENSOR_0_KEYCACHE).shape.dims[1] * THIRTYTWO > MAX_k ||
-                inTensorDescs.at(IN_TENSOR_1_VALUECACHE).shape.dims[1] * THIRTYTWO > MAX_v) {
-            ATB_LOG(ERROR) << GetLogPrefix() <<
-                "numheads * headsize of keycache and valuecache must be less than 147456 Bytes!";
+            inTensorDescs.at(IN_TENSOR_1_VALUECACHE).shape.dims[1] * THIRTYTWO > MAX_v) {
+            ATB_LOG(ERROR) << GetLogPrefix()
+                           << "numheads * headsize of keycache and valuecache must be less than 147456 Bytes!";
             return ERROR_INVALID_TENSOR_DIM;
         }
-    } else  if (inTensorDescs.at(IN_TENSOR_0_KEYCACHE).shape.dims[OUT_DIM] != SIXTEEN ||
-                inTensorDescs.at(IN_TENSOR_1_VALUECACHE).shape.dims[OUT_DIM] != SIXTEEN) { // 1: valueCache
-            ATB_LOG(ERROR) << GetLogPrefix() << "The last dimension of keycache and valuecache must be 16";
-            return ERROR_INVALID_TENSOR_DIM;
+    } else if (inTensorDescs.at(IN_TENSOR_0_KEYCACHE).shape.dims[OUT_DIM] != SIXTEEN ||
+               inTensorDescs.at(IN_TENSOR_1_VALUECACHE).shape.dims[OUT_DIM] != SIXTEEN) { // 1: valueCache
+        ATB_LOG(ERROR) << GetLogPrefix() << "The last dimension of keycache and valuecache must be 16";
+        return ERROR_INVALID_TENSOR_DIM;
     } else if (inTensorDescs.at(IN_TENSOR_0_KEYCACHE).shape.dims[1] * THIRTYTWO > MAX_k ||
-                inTensorDescs.at(IN_TENSOR_1_VALUECACHE).shape.dims[1] * THIRTYTWO > MAX_v) {
-            ATB_LOG(ERROR) << GetLogPrefix() <<
-                "numheads * headsize of keycache and valuecache must be less than 147456 Bytes!";
-            return ERROR_INVALID_TENSOR_DIM;
+               inTensorDescs.at(IN_TENSOR_1_VALUECACHE).shape.dims[1] * THIRTYTWO > MAX_v) {
+        ATB_LOG(ERROR) << GetLogPrefix()
+                       << "numheads * headsize of keycache and valuecache must be less than 147456 Bytes!";
+        return ERROR_INVALID_TENSOR_DIM;
     }
     return NO_ERROR;
 }
 
 Status PagedCacheLoadOperation::KVCacheDimCheck910BND(const SVector<TensorDesc> &inTensorDescs) const
 {
-    if (inTensorDescs.at(IN_TENSOR_0_KEYCACHE).shape.dimNum != INPUTKEY_DIM || // 0: keyCache
-        inTensorDescs.at(IN_TENSOR_1_VALUECACHE).shape.dimNum != INPUTVALUE_DIM || // 1: valueCache
-        inTensorDescs.at(IN_TENSOR_2_BLOCKTABLE).shape.dimNum != INPUTBLOCK_DIM || // 2: blockTable
+    if (inTensorDescs.at(IN_TENSOR_0_KEYCACHE).shape.dimNum != INPUTKEY_DIM ||            // 0: keyCache
+        inTensorDescs.at(IN_TENSOR_1_VALUECACHE).shape.dimNum != INPUTVALUE_DIM ||        // 1: valueCache
+        inTensorDescs.at(IN_TENSOR_2_BLOCKTABLE).shape.dimNum != INPUTBLOCK_DIM ||        // 2: blockTable
         inTensorDescs.at(IN_TENSOR_3_CONTEXTLENS).shape.dimNum != INPUTCONTEXTLENS_DIM || // 3: SeqLens
-        inTensorDescs.at(IN_TENSOR_4_KEY).shape.dimNum != OUT_DIM || // 4:key
-        inTensorDescs.at(IN_TENSOR_5_VALUE).shape.dimNum != OUT_DIM || // 5: value
-        inTensorDescs.at(IN_TENSOR_6_SEQ_STARTS).shape.dimNum != INPUTCONTEXTLENS_DIM) { // 6: seq start
+        inTensorDescs.at(IN_TENSOR_4_KEY).shape.dimNum != OUT_DIM ||                      // 4:key
+        inTensorDescs.at(IN_TENSOR_5_VALUE).shape.dimNum != OUT_DIM ||                    // 5: value
+        inTensorDescs.at(IN_TENSOR_6_SEQ_STARTS).shape.dimNum != INPUTCONTEXTLENS_DIM) {  // 6: seq start
         ATB_LOG(ERROR) << GetLogPrefix() << "invalid intensor dimNum";
         return ERROR_INVALID_TENSOR_DIM_NUM;
     }
-    int64_t num_heads = inTensorDescs.at(IN_TENSOR_0_KEYCACHE).shape.dims[NUM_HEADS_INDEX]; // 2: num heads
-    int64_t head_size_k = inTensorDescs.at(IN_TENSOR_0_KEYCACHE).shape.dims[HEAD_SIZE_INDEX]; // 3: head_size_k
+    int64_t num_heads = inTensorDescs.at(IN_TENSOR_0_KEYCACHE).shape.dims[NUM_HEADS_INDEX];     // 2: num heads
+    int64_t head_size_k = inTensorDescs.at(IN_TENSOR_0_KEYCACHE).shape.dims[HEAD_SIZE_INDEX];   // 3: head_size_k
     int64_t head_size_v = inTensorDescs.at(IN_TENSOR_1_VALUECACHE).shape.dims[HEAD_SIZE_INDEX]; // 3: head_size_v
-    if (inTensorDescs.at(IN_TENSOR_0_KEYCACHE).dtype == ACL_INT8) { // keyCache: int8
+    if (inTensorDescs.at(IN_TENSOR_0_KEYCACHE).dtype == ACL_INT8) {                             // keyCache: int8
         if (num_heads * head_size_k % ALIGN_INT8 != 0) {
             ATB_LOG(ERROR) << GetLogPrefix() << "int8 ND format num_heads*head_size_k should be aligned to 32!";
             return ERROR_INVALID_TENSOR_DIM;
         }
-    } else if (num_heads * head_size_k % ALIGN_FP16_BF16 != 0) {  // keyCache: fp16/bf16
-            ATB_LOG(ERROR) << GetLogPrefix() << "fp16/bf16 ND format num_heads*head_size_k should be aligned to 16!";
-            return ERROR_INVALID_TENSOR_DIM;
+    } else if (num_heads * head_size_k % ALIGN_FP16_BF16 != 0) { // keyCache: fp16/bf16
+        ATB_LOG(ERROR) << GetLogPrefix() << "fp16/bf16 ND format num_heads*head_size_k should be aligned to 16!";
+        return ERROR_INVALID_TENSOR_DIM;
     }
     if (inTensorDescs.at(IN_TENSOR_1_VALUECACHE).dtype == ACL_INT8) { // valueCache: int8
         if (num_heads * head_size_v % ALIGN_INT8 != 0) {
@@ -282,15 +286,16 @@ Status PagedCacheLoadOperation::KVCacheDimCheck910BND(const SVector<TensorDesc> 
             return ERROR_INVALID_TENSOR_DIM;
         }
     } else if (num_heads * head_size_v % ALIGN_FP16_BF16 != 0) { // valueCache: fp16/bf16
-            ATB_LOG(ERROR) << GetLogPrefix() << "fp16/bf16 ND format num_heads*head_size_v should be aligned to 16!";
-            return ERROR_INVALID_TENSOR_DIM;
+        ATB_LOG(ERROR) << GetLogPrefix() << "fp16/bf16 ND format num_heads*head_size_v should be aligned to 16!";
+        return ERROR_INVALID_TENSOR_DIM;
     }
-    int64_t lencontext = inTensorDescs.at(IN_TENSOR_2_BLOCKTABLE).shape.dims[0]; // 2: blockTable-batch(len(contextLens))
+    int64_t lencontext =
+        inTensorDescs.at(IN_TENSOR_2_BLOCKTABLE).shape.dims[0];                // 2: blockTable-batch(len(contextLens))
     int64_t seqstart = inTensorDescs.at(IN_TENSOR_6_SEQ_STARTS).shape.dims[0]; // 6: seq_start-batch(len(contextLens))
     if (param_.hasSeqStarts) {
         if (seqstart != lencontext) {
-            ATB_LOG(ERROR) << GetLogPrefix() <<
-                "the length of seq_startus should match lencontext when hasSeqStarts is true.";
+            ATB_LOG(ERROR) << GetLogPrefix()
+                           << "the length of seq_startus should match lencontext when hasSeqStarts is true.";
             return ERROR_INVALID_TENSOR_DIM;
         }
     }
@@ -302,4 +307,4 @@ std::shared_ptr<Runner> PagedCacheLoadOperation::CreateRunner(Context &context) 
     (void)context;
     return std::make_shared<PagedCacheLoadOpsRunner>(param_);
 }
-}
+} // namespace atb

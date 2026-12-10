@@ -1,12 +1,12 @@
 /*
-* Copyright (c) Huawei Technologies Co., Ltd. 2025. All rights reserved.
-* This program is free software, you can redistribute it and/or modify it under the terms and conditions of
-* CANN Open Software License Agreement Version 2.0 (the "License").
-* Please refer to the License for details. You may not use this file except in compliance with the License.
-* THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
-* INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
-* See LICENSE in the root of the software repository for the full text of the License.
-*/
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 #include <numeric>
 #include <algorithm>
 #include <functional>
@@ -71,8 +71,8 @@ Status BatchSeqSort(MLAInfo &mmInfo, uint32_t endIndex, uint32_t sortDim)
         if (sortIdx % NUM2 == 0) {
             std::sort(mmInfo.batchList.begin() + startIndex, mmInfo.batchList.begin() + sortEnd);
         } else {
-            std::sort(mmInfo.batchList.begin() + startIndex,
-                      mmInfo.batchList.begin() + sortEnd, std::greater<BatchNode>());
+            std::sort(mmInfo.batchList.begin() + startIndex, mmInfo.batchList.begin() + sortEnd,
+                      std::greater<BatchNode>());
         }
     }
     return Status::OkStatus();
@@ -89,10 +89,8 @@ Status GetFlashDecodingInfo(MLAInfo &mmInfo, OpParam::MLA &param, uint32_t block
     auto minKVSeqlen = std::min_element(param.kvSeqLen.begin(), param.kvSeqLen.end());
     auto minQSeqlen = mmInfo.qSeqLen != nullptr ? *std::min_element(param.qSeqLen.begin(), param.qSeqLen.end()) : 1;
     auto maxQSeqlen = mmInfo.qSeqLen != nullptr ? *std::max_element(param.qSeqLen.begin(), param.qSeqLen.end()) : 1;
-    mmInfo.flashDecoding = mmInfo.flashDecodingTaskNum != 0 && param.isRing == 0 &&
-                           *minKVSeqlen >= SPLITKV_SEQLEN &&
-                           ((minQSeqlen == NUM2 && maxQSeqlen == NUM2) ||
-                           (minQSeqlen == 1 && maxQSeqlen == 1));
+    mmInfo.flashDecoding = mmInfo.flashDecodingTaskNum != 0 && param.isRing == 0 && *minKVSeqlen >= SPLITKV_SEQLEN &&
+                           ((minQSeqlen == NUM2 && maxQSeqlen == NUM2) || (minQSeqlen == 1 && maxQSeqlen == 1));
     if (!mmInfo.flashDecoding) {
         OP_TILING_CHECK_STATUS_RETURN(BatchSeqSort(mmInfo, mmInfo.batch, blockDim));
         return Status::OkStatus();
@@ -108,16 +106,15 @@ Status GetFlashDecodingInfo(MLAInfo &mmInfo, OpParam::MLA &param, uint32_t block
     return Status::OkStatus();
 }
 
-Status GetMLANdInfo(const LaunchParam &launchParam, MLAInfo &mmInfo,
-                    OpParam::MLA &param, uint32_t blockDim)
+Status GetMLANdInfo(const LaunchParam &launchParam, MLAInfo &mmInfo, OpParam::MLA &param, uint32_t blockDim)
 {
     auto kcacheShape = launchParam.GetInTensor(DIM_2).desc.dims;
     auto KDims = kcacheShape.size();
     auto tableShape = launchParam.GetInTensor(DIM_4).desc.dims;
     mmInfo.kNz = (kcacheShape.at(KDims - 1) == NUM16 || kcacheShape.at(KDims - 1) == NUM32) ? 1 : 0;
     if (mmInfo.kNz) {
-        mmInfo.embeddingSize = static_cast<int32_t>(kcacheShape.at(DIM_3)) *
-                            static_cast<int32_t>(kcacheShape.at(DIM_1));
+        mmInfo.embeddingSize =
+            static_cast<int32_t>(kcacheShape.at(DIM_3)) * static_cast<int32_t>(kcacheShape.at(DIM_1));
         mmInfo.blockSize = static_cast<int32_t>(kcacheShape.at(DIM_2));
     } else {
         mmInfo.embeddingSize = static_cast<int32_t>(kcacheShape.at(DIM_3));
@@ -138,7 +135,7 @@ Status GetMLANdInfo(const LaunchParam &launchParam, MLAInfo &mmInfo,
     mmInfo.quantFlag = (static_cast<int32_t>(mmInfo.type) < NUM2) ? 0 : 1;
     auto maxQSeqlen = mmInfo.qSeqLen != nullptr ? *std::max_element(param.qSeqLen.begin(), param.qSeqLen.end()) : 1;
     mmInfo.mtpTp1Flag = ((param.headSize == M_LIMIT) ||
-                           (launchParam.GetInTensor(DIM_0).desc.dtype == TENSOR_DTYPE_INT8 && maxQSeqlen > 1));
+                         (launchParam.GetInTensor(DIM_0).desc.dtype == TENSOR_DTYPE_INT8 && maxQSeqlen > 1));
     if (mmInfo.mtpTp1Flag || static_cast<int32_t>(mmInfo.type) >= NUM2) {
         mmInfo.maskType = 0;
     }
@@ -148,19 +145,19 @@ Status GetMLANdInfo(const LaunchParam &launchParam, MLAInfo &mmInfo,
         beginQ = mmInfo.qSeqLen == nullptr ? beginQ + 1 : beginQ + *(mmInfo.qSeqLen + batchIdx);
     }
     mmInfo.totalTaskNum = mmInfo.qSeqLen != nullptr ?
-                          std::accumulate(mmInfo.qSeqLen, mmInfo.qSeqLen + mmInfo.batch, static_cast<int32_t>(0)) :
-                          mmInfo.batch;
+                              std::accumulate(mmInfo.qSeqLen, mmInfo.qSeqLen + mmInfo.batch, static_cast<int32_t>(0)) :
+                              mmInfo.batch;
     if (mmInfo.mtpTp1Flag) {
         OP_TILING_CHECK_STATUS_RETURN(GetFlashDecodingInfo(mmInfo, param, blockDim));
     } else {
         if (mmInfo.maskType == OpParam::MLA::MASK_TYPE_MASK_FREE) {
             auto maskTensor = launchParam.GetInTensor(DIM_5);
             MKI_CHECK(!CheckEmptyTensor(maskTensor), "mask type inconsistent.",
-                return Status::FailStatus(ERROR_INVALID_VALUE));
+                      return Status::FailStatus(ERROR_INVALID_VALUE));
             auto maskShape = maskTensor.desc.dims;
             if (maskShape.size() == DIM_3) {
                 MKI_CHECK(mmInfo.batch == maskShape.at(DIM_0), "mask shape is Illegal.",
-                    return Status::FailStatus(ERROR_INVALID_VALUE));
+                          return Status::FailStatus(ERROR_INVALID_VALUE));
                 mmInfo.maskStride = maskShape.at(DIM_1) * maskShape.at(DIM_2);
             }
         }
@@ -234,15 +231,16 @@ Status MLATiling(const LaunchParam &launchParam, KernelInfo &kernelInfo)
         uint64_t sWorkSpaceSize = mmInfo.mtpTp1Flag ? basicWorkSpaceFloat * 2 : basicWorkSpaceFloat;
         uint64_t pWorkSpaceSize = basicWorkSpaceInt8;
         uint64_t oTempWorkSpaceSize = basicWorkSpaceInt8 * 2;
-        kernelInfo.GetScratchSizes() = {sWorkSpaceSize, sWorkSpaceSize, pWorkSpaceSize,
-                                        oTempWorkSpaceSize, basicWorkSpaceFloat, oCoreWorkSpaceSize, lWorkSpaceSize};
+        kernelInfo.GetScratchSizes() = {sWorkSpaceSize,      sWorkSpaceSize,     pWorkSpaceSize, oTempWorkSpaceSize,
+                                        basicWorkSpaceFloat, oCoreWorkSpaceSize, lWorkSpaceSize};
     } else {
         uint64_t sWorkSpaceSize = mmInfo.mtpTp1Flag ? basicWorkSpaceFloat * 4 : basicWorkSpaceFloat * 2;
         uint64_t pWorkSpaceSize = mmInfo.mtpTp1Flag ? basicWorkSpaceHalf * 4 : basicWorkSpaceHalf * 2;
         uint64_t oTempWorkSpaceSize = mmInfo.mtpTp1Flag ? basicWorkSpaceFloat * 4 : basicWorkSpaceFloat * 2;
         uint64_t goWorkSpaceSize = mmInfo.mtpTp1Flag ? basicWorkSpaceFloat * 2 : basicWorkSpaceFloat;
-        kernelInfo.GetScratchSizes() = {sWorkSpaceSize, NUM512, pWorkSpaceSize, oTempWorkSpaceSize,
-                                        goWorkSpaceSize, oCoreWorkSpaceSize, lWorkSpaceSize};
+        kernelInfo.GetScratchSizes() = {sWorkSpaceSize,     NUM512,          pWorkSpaceSize,
+                                        oTempWorkSpaceSize, goWorkSpaceSize, oCoreWorkSpaceSize,
+                                        lWorkSpaceSize};
     }
     Status ret2 = GenTilingKey(mmInfo, kernelInfo, param);
     OP_TILING_CHECK_STATUS_RETURN(ret2);
@@ -274,22 +272,19 @@ Status GetSwaMaskInfo(MLAInfo &mmInfo, OpParam::MLA &param, const Tensor tensorM
         auto maskDim = maskShape.size();
         int32_t maxSeq = maskShape.at(maskDim - 1);
         mmInfo.maxSeqLen = maxSeq;
-        MKI_CHECK(maskDim == DIM_2, "maskdim invalid",
-            return Status::FailStatus(ERROR_INVALID_VALUE));
-        MKI_CHECK(maskShape.at(0) <= maskShape.at(1),
-            "mask shape invalid, maxkv should be larger than maxq",
-            return Status::FailStatus(ERROR_INVALID_VALUE));
+        MKI_CHECK(maskDim == DIM_2, "maskdim invalid", return Status::FailStatus(ERROR_INVALID_VALUE));
+        MKI_CHECK(maskShape.at(0) <= maskShape.at(1), "mask shape invalid, maxkv should be larger than maxq",
+                  return Status::FailStatus(ERROR_INVALID_VALUE));
     }
     return Status::OkStatus();
 }
 
-inline Status GetPrefiillMaskInfo(MLAInfo &mmInfo, OpParam::MLA &param,
-                                  const Tensor &tensorMask)
+inline Status GetPrefiillMaskInfo(MLAInfo &mmInfo, OpParam::MLA &param, const Tensor &tensorMask)
 {
     auto maskType = param.maskType;
     if (maskType == OpParam::MLA::MASK_TYPE_NONE || maskType == OpParam::MLA::MASK_TYPE_CAUSAL_MASK) {
         MKI_LOG(INFO) << "No Check for nomask or causal mask";
-        return Status::OkStatus(); 
+        return Status::OkStatus();
     }
     auto maskShape = tensorMask.desc.dims;
     auto maxKvSeq = std::max_element(param.kvSeqLen.begin(), param.kvSeqLen.end());
@@ -301,13 +296,11 @@ inline Status GetPrefiillMaskInfo(MLAInfo &mmInfo, OpParam::MLA &param,
     auto maskDim = maskShape.size();
     int32_t maxSeq = maskShape.at(maskDim - 1);
     mmInfo.maxSeqLen = maxSeq;
-    MKI_CHECK(maskType == OpParam::MLA::MASK_TYPE_MASK_FREE,
-                "mask type invalid",
-                return Status::FailStatus(ERROR_INVALID_VALUE));
-    MKI_CHECK(maskDim == DIM_2, "maskdim invalid",
-                return Status::FailStatus(ERROR_INVALID_VALUE));
+    MKI_CHECK(maskType == OpParam::MLA::MASK_TYPE_MASK_FREE, "mask type invalid",
+              return Status::FailStatus(ERROR_INVALID_VALUE));
+    MKI_CHECK(maskDim == DIM_2, "maskdim invalid", return Status::FailStatus(ERROR_INVALID_VALUE));
     MKI_CHECK(maskShape.at(1) == NORM_CMP_MASK_LEN, "compress mask shape should be 512, 512",
-                return Status::FailStatus(ERROR_INVALID_VALUE));
+              return Status::FailStatus(ERROR_INVALID_VALUE));
     return Status::OkStatus();
 }
 
@@ -318,11 +311,11 @@ inline Status MLAPrefillPostCheck(MLAInfo &mmInfo, OpParam::MLA &param)
     MKI_CHECK(static_cast<int32_t>(param.qSeqLen.size()) == mmInfo.batch, "SeqLen size is invalid",
               return Status::FailStatus(ERROR_INVALID_VALUE));
     MKI_CHECK(mmInfo.embeddingSize <= MAX_EMBEDDING && mmInfo.embeddingSize > 0, "headdimQ is invalid",
-                return Status::FailStatus(ERROR_INVALID_VALUE));
+              return Status::FailStatus(ERROR_INVALID_VALUE));
     MKI_CHECK(mmInfo.embeddingSizeV <= MAX_EMBEDDING && mmInfo.embeddingSizeV > 0, "headdimV is invalid",
-                return Status::FailStatus(ERROR_INVALID_VALUE));
+              return Status::FailStatus(ERROR_INVALID_VALUE));
     MKI_CHECK((mmInfo.maskType == OpParam::MLA::MASK_TYPE_SWA_NORM) == (mmInfo.windowSize > 0),
-                "swa windowSize should be greater than 0", return Status::FailStatus(ERROR_INVALID_VALUE));
+              "swa windowSize should be greater than 0", return Status::FailStatus(ERROR_INVALID_VALUE));
     return Status::OkStatus();
 }
 
@@ -331,10 +324,9 @@ inline void PrefillLog(MLAInfo &mmInfo, OpParam::MLA &param)
     MKI_LOG(INFO) << "batch is: " << mmInfo.batch << " kvMaxSeq is: " << mmInfo.maxKvSeqLen
                   << " maskMaxSeq is: " << mmInfo.maxSeqLen << " head is: " << mmInfo.numHeads
                   << " qSeq  is: " << *(mmInfo.qSeqLen) << " kvSeq is: " << *(mmInfo.kvSeqLen)
-                  << " tor is : " << mmInfo.tor
-                  << " kv_head is: " << mmInfo.kvHeads << " embed is: " << mmInfo.embeddingSize
-                  << " maskStrid is: " << mmInfo.maskStride << " headStride is: " << mmInfo.headStride
-                  << " mask type is " << mmInfo.maskType;
+                  << " tor is : " << mmInfo.tor << " kv_head is: " << mmInfo.kvHeads
+                  << " embed is: " << mmInfo.embeddingSize << " maskStrid is: " << mmInfo.maskStride
+                  << " headStride is: " << mmInfo.headStride << " mask type is " << mmInfo.maskType;
 }
 
 void MLAPrefillFillInfo(MLAInfo &mmInfo, OpParam::MLA &param, int32_t batch, int32_t embed)
@@ -361,11 +353,9 @@ Status InitInfo(MLAInfo &mmInfo, OpParam::MLA &param)
     int64_t queryDim = static_cast<int64_t>(mmInfo.tensors.query.desc.dims.size());
     int32_t embed = 0; // headdim
     if (queryDim == DIM_3) {
-        embed = (mmInfo.tensors.query.desc.dims).at(2) +
-                    (mmInfo.tensors.queryRope.desc.dims).at(2);
+        embed = (mmInfo.tensors.query.desc.dims).at(2) + (mmInfo.tensors.queryRope.desc.dims).at(2);
     } else {
-        embed = ((mmInfo.tensors.query.desc.dims).at(1) +
-                    (mmInfo.tensors.queryRope.desc.dims).at(1)) / param.headSize;
+        embed = ((mmInfo.tensors.query.desc.dims).at(1) + (mmInfo.tensors.queryRope.desc.dims).at(1)) / param.headSize;
     }
     auto kvSeqLen = param.kvSeqLen;
     batch = static_cast<int32_t>(kvSeqLen.size());
@@ -421,7 +411,8 @@ Status MLAPrefillTiling(const LaunchParam &launchParam, KernelInfo &kernelInfo)
     ret = GenMlaPrefillTilingKey(mmInfo, kernelInfo, param);
     OP_TILING_CHECK_STATUS_RETURN(ret);
     uint64_t dataLenFloat = sizeof(float);
-    uint64_t sSize = static_cast<uint64_t>(blockDim) * static_cast<uint64_t>(BLOCK_WORKSPACE_SIZE) * NUM16 * dataLenFloat;
+    uint64_t sSize =
+        static_cast<uint64_t>(blockDim) * static_cast<uint64_t>(BLOCK_WORKSPACE_SIZE) * NUM16 * dataLenFloat;
     kernelInfo.GetScratchSizes() = {sSize, sSize, sSize, sSize * 2}; // oTmp/S/P
     kernelInfo.SetBlockDim(blockDim);
     return Status::OkStatus();

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Huawei Technologies Co., Ltd. 2025. All rights reserved.
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -12,15 +12,14 @@
 
 #include "kernels/logprobs_sample/tiling/tiling_data.h"
 
-static constexpr int32_t BUFFER_NUM = 1;               // 不使用double buffer，仅使用queue接口来简化同步逻辑
+static constexpr int32_t BUFFER_NUM = 1; // 不使用double buffer，仅使用queue接口来简化同步逻辑
 static constexpr float DEFAULT_LOG_VALUE = -9999.0f;
-static constexpr int32_t INPUT_PAD_SIZE = 16;          // 输入sortedProbs为half或者bf16
-static constexpr int32_t OUTPUT_PAD_SIZE = 8;          // 输出logprobs为float32
+static constexpr int32_t INPUT_PAD_SIZE = 16; // 输入sortedProbs为half或者bf16
+static constexpr int32_t OUTPUT_PAD_SIZE = 8; // 输出logprobs为float32
 static constexpr int32_t SYNC_OUT_MIN_SIZE = 32;
 static constexpr int32_t SYNC_OUT_EVENT_ID = 0;
 
-template<typename T>
-class LogprobsSample {
+template <typename T> class LogprobsSample {
 public:
     __aicore__ inline LogprobsSample() {}
     __aicore__ inline void Init(GM_ADDR sortedProbs, GM_ADDR cumsumedProbs, GM_ADDR selectRange, GM_ADDR logprobsSize,
@@ -33,7 +32,7 @@ public:
         currentSelectRange_ = 0;
         currentSelectProb_ = 0.0f;
         batchSize_ = tilingData.batchSize;
-        logprobsSize_ = *((__gm__ int32_t*)logprobsSize);
+        logprobsSize_ = *((__gm__ int32_t *)logprobsSize);
         calculateSizePad_ = (logprobsSize_ + INPUT_PAD_SIZE - 1) / INPUT_PAD_SIZE * INPUT_PAD_SIZE;
         outputSizePad_ = (logprobsSize_ + OUTPUT_PAD_SIZE - 1) / OUTPUT_PAD_SIZE * OUTPUT_PAD_SIZE;
         isOutputAligned_ = outputSizePad_ == logprobsSize_;
@@ -50,7 +49,7 @@ public:
         sortedProbsGm_.SetGlobalBuffer((__gm__ T *)sortedProbs);
         logprobsOutputGm_.SetGlobalBuffer((__gm__ float *)outputLogprobs);
 
-        pipe_.InitBuffer(inQueueSortedProbs_, BUFFER_NUM,  calculateSizePad_ * sizeof(T));
+        pipe_.InitBuffer(inQueueSortedProbs_, BUFFER_NUM, calculateSizePad_ * sizeof(T));
         pipe_.InitBuffer(outQueueLogprobs_, BUFFER_NUM, outputSizePad_ * sizeof(float));
 
 #if (defined(__CCE_AICORE__) && __CCE_AICORE__ != 220)
@@ -89,14 +88,14 @@ private:
     __aicore__ inline void InitSelectRangeAndProb(int32_t absoluteBatchId)
     {
         currentSelectRange_ = selectRangeGm_.GetValue(absoluteBatchId);
-        // 当选择范围为0，为异常情况。根本原因是ToppSample应当选择the minimum that >= topp，而不是the maximum that <= topp
-        // 这里强制设置为1，意为选择范围只有第一个值
+        // 当选择范围为0，为异常情况。根本原因是ToppSample应当选择the minimum that >= topp，而不是the maximum that <=
+        // topp 这里强制设置为1，意为选择范围只有第一个值
         if (currentSelectRange_ == 0)
             currentSelectRange_ = 1;
         int64_t selectProbOffset = currentSelectRange_ - 1;
         selectProbOffset += probsSize_ * absoluteBatchId;
 #if (defined(__CCE_AICORE__) && __CCE_AICORE__ == 220)
-        if constexpr(AscendC::IsSameType<T, bfloat16_t>::value) {
+        if constexpr (AscendC::IsSameType<T, bfloat16_t>::value) {
             currentSelectProb_ = AscendC::ToFloat(cumsumedProbsGm_.GetValue(selectProbOffset));
         } else {
             currentSelectProb_ = (float)cumsumedProbsGm_.GetValue(selectProbOffset);
@@ -163,8 +162,7 @@ private:
     }
 
     __aicore__ inline void CalculateLogOutput(const AscendC::LocalTensor<T> &srcTensor,
-                                              const AscendC::LocalTensor<float> &dstTensor,
-                                              int calcCount)
+                                              const AscendC::LocalTensor<float> &dstTensor, int calcCount)
     {
         AscendC::LocalTensor<float> dividendBuf = calcTmpBuf_.Get<float>();
         // topp select prob不可能为0，因为cumsumed prob是逆序概率求部分和算出来的
@@ -291,15 +289,15 @@ inline __aicore__ void InitTilingData(const __gm__ uint8_t *p_tilingdata, AsdOps
 
 
 /**
-  * @brief  计算logprobs的kernel入口函数
-  * @param  sortedProbs:    逆序排序概率的，shape为(batch, voc_size)
-  * @param  cumsumedProbs:  逆序排序概率l累积和，shape为(batch, vec_size)
-  * @param  selectRange:    topp筛选出的范围，shape为(batch, 1)，每个值的值域为[0, voc_size]
-  * @param  logprobsSize:   logprobs输出第二维的大小，shape为(1)
-  * @param  outputLogprobs: logprobs的计算结果，shape为(batch, logprobsSize)
-  * @param  syncWorkspace:  用于拷出时的核间同步
-  * @param  tiling:         logprobs tiling数据
-  * @retval None
+ * @brief  计算logprobs的kernel入口函数
+ * @param  sortedProbs:    逆序排序概率的，shape为(batch, voc_size)
+ * @param  cumsumedProbs:  逆序排序概率l累积和，shape为(batch, vec_size)
+ * @param  selectRange:    topp筛选出的范围，shape为(batch, 1)，每个值的值域为[0, voc_size]
+ * @param  logprobsSize:   logprobs输出第二维的大小，shape为(1)
+ * @param  outputLogprobs: logprobs的计算结果，shape为(batch, logprobsSize)
+ * @param  syncWorkspace:  用于拷出时的核间同步
+ * @param  tiling:         logprobs tiling数据
+ * @retval None
  */
 extern "C" __global__ __aicore__ void logprobs_sample(GM_ADDR sortedProbs, GM_ADDR cumsumedProbs, GM_ADDR selectRange,
                                                       GM_ADDR logprobsSize, GM_ADDR outputLogprobs,

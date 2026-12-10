@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Huawei Technologies Co., Ltd. 2025. All rights reserved.
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -152,15 +152,12 @@ private:
             int64_t tmpTailStart = hDim - tmpTailLength;
             for (int32_t i = 0; i < sp; i++) {
                 for (int32_t k = 0; k < curLength; k++) {
-                    Mul(inLocal[i * curLength * hDim + k * hDim], 
-                                inLocal[i * curLength * hDim + k * hDim], 
-                                lesexpLocal[i * curLengthPad * NUM64 + k * NUM64],
-                                NUM64, hDim / NUM64, {1, 1, 1, 8, 8, 0});
+                    Mul(inLocal[i * curLength * hDim + k * hDim], inLocal[i * curLength * hDim + k * hDim],
+                        lesexpLocal[i * curLengthPad * NUM64 + k * NUM64], NUM64, hDim / NUM64, {1, 1, 1, 8, 8, 0});
                     if (tmpTailLength > 0) {
                         Mul(inLocal[i * curLength * hDim + k * hDim + tmpTailStart],
-                                inLocal[i * curLength * hDim + k * hDim + tmpTailStart], 
-                                lesexpLocal[i * curLengthPad * NUM64 + k * NUM64],
-                                tmpTailLength, 1, {1, 1, 1, 8, 8, 0});
+                            inLocal[i * curLength * hDim + k * hDim + tmpTailStart],
+                            lesexpLocal[i * curLengthPad * NUM64 + k * NUM64], tmpTailLength, 1, {1, 1, 1, 8, 8, 0});
                     }
                 }
             }

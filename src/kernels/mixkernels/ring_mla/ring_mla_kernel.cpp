@@ -1,12 +1,12 @@
 /*
-* Copyright (c) Huawei Technologies Co., Ltd. 2025. All rights reserved.
-* This program is free software, you can redistribute it and/or modify it under the terms and conditions of
-* CANN Open Software License Agreement Version 2.0 (the "License").
-* Please refer to the License for details. You may not use this file except in compliance with the License.
-* THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
-* INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
-* See LICENSE in the root of the software repository for the full text of the License.
-*/
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 
 #include <mki/kernel_info.h>
 #include <mki/base/kernel_base.h>
@@ -30,23 +30,22 @@ public:
     explicit RINGMLAPrefillKernel(const std::string &kernelName, const BinHandle *handle)
         : KernelBase(kernelName, handle)
     {
-        launchBufferSize_ = Utils::RoundUp((TILING_PARA_SIZE_PREFILL + TILING_HEAD_SIZE_PREFILL) * sizeof(uint32_t),
-                                           TILINGMIN);
+        launchBufferSize_ =
+            Utils::RoundUp((TILING_PARA_SIZE_PREFILL + TILING_HEAD_SIZE_PREFILL) * sizeof(uint32_t), TILINGMIN);
     }
 
     bool CanSupport(const LaunchParam &launchParam) const override
     {
-        MKI_CHECK(launchParam.GetInTensor(0).desc.dims.size() == 3 ||
-                          launchParam.GetInTensor(0).desc.dims.size() == 2,
-                      "input 0 dim num invalid", return false);
+        MKI_CHECK(launchParam.GetInTensor(0).desc.dims.size() == 3 || launchParam.GetInTensor(0).desc.dims.size() == 2,
+                  "input 0 dim num invalid", return false);
         MKI_LOG(INFO) << "launchParam.GetOutTensorCount(): " << launchParam.GetOutTensorCount();
         return true;
     }
 
     uint64_t GetTilingSize(const LaunchParam &launchParam) const override
     {
-        MKI_CHECK(launchParam.GetParam().Type() == typeid(OpParam::RINGMLA),
-            "paged attention: param type invalid", return false);
+        MKI_CHECK(launchParam.GetParam().Type() == typeid(OpParam::RINGMLA), "paged attention: param type invalid",
+                  return false);
         auto param = AnyCast<OpParam::RINGMLA>(launchParam.GetParam());
         auto batch = param.qSeqLen.size();
         MKI_CHECK(batch > 0 && batch <= ND_BATCH_LIMIT, "batch is invalid", return 0);
@@ -76,4 +75,3 @@ public:
 REG_KERNEL_BASE(RINGMLAPrefillKernel);
 REG_KERNEL_BASE(RINGMLAPrefillBF16Kernel);
 } // namespace AtbOps
-

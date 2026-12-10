@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Huawei Technologies Co., Ltd. 2025. All rights reserved.
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -28,8 +28,8 @@ public:
 
     bool CanSupport(const LaunchParam &launchParam) const override
     {
-        MKI_CHECK(launchParam.GetParam().Type() == typeid(OpParam::FaUpdate),
-                     "FaUpdate valid: param type invalid", return false);
+        MKI_CHECK(launchParam.GetParam().Type() == typeid(OpParam::FaUpdate), "FaUpdate valid: param type invalid",
+                  return false);
         return true;
     }
 
@@ -46,4 +46,4 @@ public:
 };
 
 REG_KERNEL_BASE(DecodeUpdateKernel);
-}
+} // namespace AsdOps

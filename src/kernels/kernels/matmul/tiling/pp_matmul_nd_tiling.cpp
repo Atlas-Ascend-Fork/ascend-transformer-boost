@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Huawei Technologies Co., Ltd. 2024. All rights reserved.
+ * Copyright (c) 2024 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -64,9 +64,9 @@ Status PpTilingNd(const LaunchParam &launchParam, KernelInfo &kernelInfo)
     auto inTensorDesc1 = launchParam.GetInTensor(1).desc;
 
     MKI_CHECK(inTensorDesc0.format == TENSOR_FORMAT_ND, "Invalid tensor format.",
-                 return Status::FailStatus(ERROR_NOT_CONSISTANT));
+              return Status::FailStatus(ERROR_NOT_CONSISTANT));
     MKI_CHECK(inTensorDesc1.format == TENSOR_FORMAT_ND || ValidNzFormat(inTensorDesc1), "Invalid tensor format.",
-                 return Status::FailStatus(ERROR_NOT_CONSISTANT));
+              return Status::FailStatus(ERROR_NOT_CONSISTANT));
 
     kernelInfo.SetBlockDim(1);
     PpTilingDataNd *tilingData = reinterpret_cast<AsdOps::PpTilingDataNd *>(kernelInfo.GetTilingHostAddr());
@@ -83,14 +83,11 @@ Status PpTilingNd(const LaunchParam &launchParam, KernelInfo &kernelInfo)
     MKI_CHECK(batchSize >= 0 && batchSize <= UINT32_MAX, "Invalid batchSize value.",
               return Status::FailStatus(ERROR_INVALID_VALUE));
     tilingData->batchSize = static_cast<uint32_t>(batchSize);
-    MKI_CHECK(mValue >= 0 && mValue <= UINT32_MAX, "Invalid m value.",
-              return Status::FailStatus(ERROR_INVALID_VALUE));
+    MKI_CHECK(mValue >= 0 && mValue <= UINT32_MAX, "Invalid m value.", return Status::FailStatus(ERROR_INVALID_VALUE));
     tilingData->m = static_cast<uint32_t>(mValue);
-    MKI_CHECK(kValue >= 0 && kValue <= UINT32_MAX, "Invalid k value.",
-              return Status::FailStatus(ERROR_INVALID_VALUE));
+    MKI_CHECK(kValue >= 0 && kValue <= UINT32_MAX, "Invalid k value.", return Status::FailStatus(ERROR_INVALID_VALUE));
     tilingData->k = static_cast<uint32_t>(kValue); // dim 2
-    MKI_CHECK(nValue >= 0 && nValue <= UINT32_MAX, "Invalid n value.",
-              return Status::FailStatus(ERROR_INVALID_VALUE));
+    MKI_CHECK(nValue >= 0 && nValue <= UINT32_MAX, "Invalid n value.", return Status::FailStatus(ERROR_INVALID_VALUE));
     tilingData->n = static_cast<uint32_t>(nValue); // dim 3
     if (inTensorDesc1.format == TENSOR_FORMAT_FRACTAL_NZ) {
         tilingData->n = attrs.oriShape[SHAPE_INDEX_2];

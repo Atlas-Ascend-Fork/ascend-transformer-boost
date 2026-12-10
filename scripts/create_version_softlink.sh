@@ -2,7 +2,7 @@
 #
 # Copyright (c) 2025 Huawei Technologies Co., Ltd.
 # This program is free software, you can redistribute it and/or modify it under the terms and conditions of
-# Licensed under CANN Open Software License Agreement Version 1.0 (the "License").
+# CANN Open Software License Agreement Version 2.0 (the "License").
 # Please refer to the License for details. You may not use this file except in compliance with the License.
 # THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
 # INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
@@ -47,7 +47,7 @@ function print() {
     if [ x"$log_file" = x ]; then
         echo -e "[cann-atb] [$(date +%Y%m%d-%H:%M:%S)] [$1] $2"
     else
-        if [ $(stat -c %s $log_file) -gt $MAX_LOG_SIZE ];then 
+        if [ $(stat -c %s $log_file) -gt $MAX_LOG_SIZE ];then
             echo -e "[cann-atb] [$(date +%Y%m%d-%H:%M:%S)] [$1] log file is bigger than $MAX_LOG_SIZE, stop write log to file"
             echo -e "[cann-atb] [$(date +%Y%m%d-%H:%M:%S)] [$1] $2"
         else
@@ -103,7 +103,7 @@ function switch_to_new_version()
     wheel_path="latest/whl/${wheel_file}"
     if [ -n "$torch_atb_flag" ]; then
         if pip3 install --force-reinstall "$wheel_path" > /dev/null 2>&1; then
-            print "INFO" "torch_atb reinstall succeess."
+            print "INFO" "torch_atb reinstall success."
         else
             print "ERROR" "torch_atb reinstallation failed!"
             exit 1

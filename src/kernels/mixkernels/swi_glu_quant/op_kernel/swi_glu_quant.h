@@ -1,12 +1,12 @@
 /*
-* Copyright (c) Huawei Technologies Co., Ltd. 2025. All rights reserved.
-* This program is free software, you can redistribute it and/or modify it under the terms and conditions of
-* CANN Open Software License Agreement Version 2.0 (the "License").
-* Please refer to the License for details. You may not use this file except in compliance with the License.
-* THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
-* INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
-* See LICENSE in the root of the software repository for the full text of the License.
-*/
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 #ifndef SWI_GLU_QUANT_H
 #define SWI_GLU_QUANT_H
 
@@ -15,8 +15,7 @@
 namespace AtbOps {
 using namespace AscendC;
 
-template <typename inType, typename outType>
-class SwiGluQuant : public SwiGluQuantBase {
+template <typename inType, typename outType> class SwiGluQuant : public SwiGluQuantBase {
 public:
     __aicore__ inline SwiGluQuant(TPipe *pipe)
     {
@@ -24,7 +23,7 @@ public:
     }
 
     __aicore__ inline void Init(GM_ADDR input_gm, GM_ADDR y_gm, GM_ADDR scale_gm,
-        const SwiGluQuantTilingData *__restrict tilingData)
+                                const SwiGluQuantTilingData *__restrict tilingData)
     {
         ParseTilingData(tilingData);
         InitParams();
@@ -92,9 +91,9 @@ private:
         for (uint32_t ridx = 0; ridx < rowLoop; ridx++) {
             offsetRow = baseRow + ridx * basicRowLen;
             // 处理最后一行
-            basicRowLenCal = static_cast<uint16_t>((ridx == rowLoop - 1)
-                                                       ? (rowLenPerCore - (rowLoop - 1) * basicRowLen)
-                                                       : basicRowLen);  // 每核处理的最后一个行循环单独处理
+            basicRowLenCal =
+                static_cast<uint16_t>((ridx == rowLoop - 1) ? (rowLenPerCore - (rowLoop - 1) * basicRowLen) :
+                                                              basicRowLen); // 每核处理的最后一个行循环单独处理
             ProcessCoreMultiUbMultiAlign(ridx, offsetRow);
         }
     }
@@ -120,9 +119,9 @@ private:
         DataCopyParams splitCopyinParams;
         DataCopyParams splitCopyoutParams;
         splitCopyinParams = {basicRowLenCal, (uint16_t)(basicColLen * sizeof(inType) / blockUnit),
-            (uint16_t)((mergedColLen - basicColLen) * sizeof(inType) / blockUnit), 0};
+                             (uint16_t)((mergedColLen - basicColLen) * sizeof(inType) / blockUnit), 0};
         splitCopyoutParams = {basicRowLenCal, (uint16_t)(basicColLen * sizeof(outType)), 0,
-            (uint16_t)((colLen - basicColLen) * sizeof(outType))};
+                              (uint16_t)((colLen - basicColLen) * sizeof(outType))};
         ComputeVecInGmOffset(ridx);
         offsetParam.splitVecGmOffset1 = offsetParam.tmpVecGmOffset;
         offsetParam.splitVecGmOffset2 = offsetParam.splitVecGmOffset1 + tilingData_.colLen;
@@ -147,8 +146,8 @@ private:
         this->inQueueB.template EnQue(bLocal);
     }
 
-    __aicore__ inline void CopyOut(
-        uint64_t splitCopyoutOffset, DataCopyParams &splitCopyoutParams, uint32_t ridx, uint32_t basicRowLenCal)
+    __aicore__ inline void CopyOut(uint64_t splitCopyoutOffset, DataCopyParams &splitCopyoutParams, uint32_t ridx,
+                                   uint32_t basicRowLenCal)
     {
         LocalTensor<outType> outLocal = outQueueY.DeQue<outType>();
         DataCopyPad(yGm[splitCopyoutOffset], outLocal, splitCopyoutParams);
@@ -156,7 +155,8 @@ private:
 
         LocalTensor<float> scaleLocal = scaleQueue.DeQue<float>();
         DataCopyParams copyParams1{1, (uint16_t)(basicRowLenCal * sizeof(float)), 0, 0};
-        uint64_t oooo = static_cast<uint64_t>(baseRow) + static_cast<uint64_t>(basicRowLen) * static_cast<uint64_t>(ridx);
+        uint64_t oooo =
+            static_cast<uint64_t>(baseRow) + static_cast<uint64_t>(basicRowLen) * static_cast<uint64_t>(ridx);
         DataCopyPad(scale_Gm[oooo], scaleLocal, copyParams1);
         scaleQueue.FreeTensor(scaleLocal);
     }
@@ -201,7 +201,7 @@ private:
     {
         uint32_t index = 0; /**  quant相关的计算  */
         uint32_t realRowNum = 0;
-        
+
         LocalTensor<float> scaleLocal = scaleQueue.AllocTensor<float>();
         LocalTensor<float> tempFp32 = tempYUnit.Get<float>();
         LocalTensor<float> tmpLocal = sharedTempBuf.Get<float>(sizeHalfLen);
@@ -252,5 +252,5 @@ private:
     GlobalTensor<float> scale_Gm;
     uint64_t splitCopyoutOffset;
 };
-}  // namespace SwiGluQuantOpt
-#endif  // SWI_GLU_QUANT_H
+} // namespace AtbOps
+#endif // SWI_GLU_QUANT_H

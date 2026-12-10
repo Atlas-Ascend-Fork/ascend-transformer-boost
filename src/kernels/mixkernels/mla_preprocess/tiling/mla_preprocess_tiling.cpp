@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Huawei Technologies Co., Ltd. 2025. All rights reserved.
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -75,9 +75,15 @@ inline uint32_t RoundDown(const uint32_t val, const uint32_t align = 16)
     return val / align * align;
 }
 
-template <typename T = uint32_t> inline T Max(const T a, const T b) { return a > b ? a : b; }
+template <typename T = uint32_t> inline T Max(const T a, const T b)
+{
+    return a > b ? a : b;
+}
 
-template <typename T = uint32_t> inline T Min(const T a, const T b) { return a < b ? a : b; }
+template <typename T = uint32_t> inline T Min(const T a, const T b)
+{
+    return a < b ? a : b;
+}
 
 namespace AtbOps {
 
@@ -86,7 +92,7 @@ using QuantMode = OpParam::MlaPreprocess::QuantMode;
 class PpMatmulTilingApi {
 public:
     PpMatmulTilingApi(uint32_t numBatch, uint32_t m, uint32_t k, uint32_t n, bool transA, bool transB, bool enDequant,
-        bool deqOnTheFly)
+                      bool deqOnTheFly)
         : numBatch_(numBatch), m_(m), k_(k), n_(n), transA_(transA), transB_(transB), enDequant_(enDequant),
           deqOnTheFly_(deqOnTheFly)
     {
@@ -359,9 +365,9 @@ void MlaPreprocessTiling::RopeConcatTiling(const OpParam::MlaPreprocess &param, 
     // 计算一次能搬几行 q 4+2、reverseq 4、neg 4、sin 4+2、cos 4+2  + concat 2
     uint32_t allSize = headDim * (3 * (4 + dataTypeSize) + 2 * 4) + concatSize * dataTypeSize; // rope内部升精度计算
     uint32_t maxNPerLoopForUb = maxUbSize / allSize; // ub每次能载入最大行数（包括所有计算数据）
-    uint32_t preCoreLoopTime = (nlCoreRun + maxNPerLoopForUb - 1) / maxNPerLoopForUb;  // 前核循环次数
-    uint32_t preCoreLoopNLast = nlCoreRun - (preCoreLoopTime - 1) * maxNPerLoopForUb;  // 前核最后一批处理数据行数
-    uint32_t lastCoreLoopTime = (lCoreRun + maxNPerLoopForUb - 1) / maxNPerLoopForUb;  // 尾核循环次数
+    uint32_t preCoreLoopTime = (nlCoreRun + maxNPerLoopForUb - 1) / maxNPerLoopForUb; // 前核循环次数
+    uint32_t preCoreLoopNLast = nlCoreRun - (preCoreLoopTime - 1) * maxNPerLoopForUb; // 前核最后一批处理数据行数
+    uint32_t lastCoreLoopTime = (lCoreRun + maxNPerLoopForUb - 1) / maxNPerLoopForUb; // 尾核循环次数
     uint32_t lastCoreLoopNLast = lCoreRun - (lastCoreLoopTime - 1) * maxNPerLoopForUb; // 尾核最后一批处理数据行数
 
     tilingData.hiddenSizeQ = hiddenSizeQ;
@@ -408,7 +414,7 @@ void MlaPreprocessTiling::EinSumQuantTiling(const OpParam::MlaPreprocess &param,
         // bf16 input [H', colNum](f16 + fp32 + int8), ub reuse
         splitFactor = esqColNum * (sizeof(uint16_t) + sizeof(float) + sizeof(uint8_t));
         splitFactor *= NUM2;
-        esqHeadPerLoop = (ubSize - scaleUb) / splitFactor;  // 26
+        esqHeadPerLoop = (ubSize - scaleUb) / splitFactor; // 26
         repeatMask = FP32_REPEAT_MASK;
     } else {
         // fp16 input [H', cloNum](fp16*2 + int8) + [H', 1](fp16) + [H', 16](fp16)
@@ -416,7 +422,7 @@ void MlaPreprocessTiling::EinSumQuantTiling(const OpParam::MlaPreprocess &param,
             esqColNum * (NUM2 * sizeof(uint16_t) + sizeof(uint8_t)) + sizeof(uint16_t) + (CONST_16 * sizeof(uint16_t));
         esqHeadPerLoop = ubSize / splitFactor;
         repeatMask = FP16_REPEAT_MASK;
-        esqHeadPerLoop = RoundDown(esqHeadPerLoop);           // 向下16对齐
+        esqHeadPerLoop = RoundDown(esqHeadPerLoop); // 向下16对齐
     }
     uint32_t esqUbHeadLoop = esqHeadNum / esqHeadPerLoop; // ub完整循环次数
     uint32_t esqHeadTail = esqHeadNum % esqHeadPerLoop;   // ub最后一次处理head的行数
@@ -556,11 +562,10 @@ std::ostream &operator<<(std::ostream &os, const MlaTilingData &tilingData)
 void MlaPreprocessTiling::SetMlapoWorkSpace(const TensorDType inDtype, const OpParam::MlaPreprocess &param,
                                             Mki::KernelInfo &kernelInfo)
 {
-    uint64_t s1wsFactor = static_cast<uint64_t>(
-        param.cacheMode == 2 ?
-        std::max(HIDDEN_STRATE * sizeof(int8_t), param.headNum * AXES_ALIGN_SIZE * sizeof(uint16_t)) :
-        HIDDEN_STRATE * sizeof(int8_t)
-    );
+    uint64_t s1wsFactor =
+        static_cast<uint64_t>(param.cacheMode == 2 ? std::max(HIDDEN_STRATE * sizeof(int8_t),
+                                                              param.headNum * AXES_ALIGN_SIZE * sizeof(uint16_t)) :
+                                                     HIDDEN_STRATE * sizeof(int8_t));
     uint64_t workSizeS1 = static_cast<uint64_t>(tilingData.n) * s1wsFactor;
     uint64_t workSizeS2 = static_cast<uint64_t>(tilingData.n) * param.headNum * HIDDEN_STRATE_ROPE * sizeof(uint16_t);
     uint64_t workSizeS3 = static_cast<uint64_t>(tilingData.n) * HIDDEN_STRATE_MM * sizeof(uint16_t);
@@ -573,11 +578,10 @@ void MlaPreprocessTiling::SetMlapoWorkSpace(const TensorDType inDtype, const OpP
     maxWorkspaceSize = std::max(maxWorkspaceSize, workSizeS3);
     maxWorkspaceSize = std::max(maxWorkspaceSize, workSizeS4);
     if (inDtype == TENSOR_DTYPE_BF16 || param.quantMode == QuantMode::PER_TOKEN_SYMM_QUANT) {
-        kernelInfo.GetScratchSizes() = {
-            maxWorkspaceSize, maxWorkspaceSize, maxWorkspaceSize, maxWorkspaceSize, pertokenWorkspace};
+        kernelInfo.GetScratchSizes() = {maxWorkspaceSize, maxWorkspaceSize, maxWorkspaceSize, maxWorkspaceSize,
+                                        pertokenWorkspace};
     } else {
-        kernelInfo.GetScratchSizes() = {
-            maxWorkspaceSize, maxWorkspaceSize, maxWorkspaceSize};
+        kernelInfo.GetScratchSizes() = {maxWorkspaceSize, maxWorkspaceSize, maxWorkspaceSize};
     }
 }
 
@@ -597,32 +601,32 @@ Mki::Status MlaPreprocessTiling::Init(const Mki::LaunchParam &launchParam, Mki::
     RmsNormQuantTiling(param.N);
     RopeConcatTiling(param, aicNum);
     EinSumQuantTiling(param, aicNum, inDtype);
-    PpMatmulTilingApi mm1TilingApi(1,  // numBatch
-        param.N,                       // m
-        HIDDEN_STRATE,                 // k
-        HIDDEN_STRATE_MM,              // n
-        false,                         // transA
-        true,                          // transB
-        true,                          // enDequant
-        deqOnTheFly);                     // in bf16.cce?
+    PpMatmulTilingApi mm1TilingApi(1,                // numBatch
+                                   param.N,          // m
+                                   HIDDEN_STRATE,    // k
+                                   HIDDEN_STRATE_MM, // n
+                                   false,            // transA
+                                   true,             // transB
+                                   true,             // enDequant
+                                   deqOnTheFly);     // in bf16.cce?
     mm1TilingApi.GetTilingData(tilingParam->mm1);
-    PpMatmulTilingApi mm2TilingApi(1,        // numBatch
-        param.N,                             // m
-        HIDDEN_STRATE_RMS,                   // k
-        param.headNum * HIDDEN_STRATE_ROPE,  // n
-        false,                               // transA
-        true,                                // transB
-        true,                                // enDequant
-        deqOnTheFly);                           // in bf16.cce?
+    PpMatmulTilingApi mm2TilingApi(1,                                  // numBatch
+                                   param.N,                            // m
+                                   HIDDEN_STRATE_RMS,                  // k
+                                   param.headNum * HIDDEN_STRATE_ROPE, // n
+                                   false,                              // transA
+                                   true,                               // transB
+                                   true,                               // enDequant
+                                   deqOnTheFly);                       // in bf16.cce?
     mm2TilingApi.GetTilingData(tilingParam->mm2);
-    PpMatmulTilingApi mm3TilingApi(param.headNum,  // numBatch
-        param.N,                                   // m
-        CONST_128,                                 // k
-        CONCAT_SIZE,                               // n
-        false,                                     // transA
-        false,                                     // transB
-        false,                                     // enDequant
-        deqOnTheFly);                                 // in bf16.cce?
+    PpMatmulTilingApi mm3TilingApi(param.headNum, // numBatch
+                                   param.N,       // m
+                                   CONST_128,     // k
+                                   CONCAT_SIZE,   // n
+                                   false,         // transA
+                                   false,         // transB
+                                   false,         // enDequant
+                                   deqOnTheFly);  // in bf16.cce?
     mm3TilingApi.GetTilingData(tilingParam->mm3);
     SetTiling(*tilingParam);
     MKI_LOG(INFO) << *tilingParam;

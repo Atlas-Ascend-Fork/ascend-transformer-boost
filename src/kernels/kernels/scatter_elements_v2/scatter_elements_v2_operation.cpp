@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Huawei Technologies Co., Ltd. 2025. All rights reserved.
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -45,13 +45,20 @@ public:
         }
 
         switch (tensor0dtype) {
-            case TENSOR_DTYPE_UINT8: return GetUint8BestKernel(tensor1dtype, reductionStr);
-            case TENSOR_DTYPE_INT8: return GetInt8BestKernel(tensor1dtype, reductionStr);
-            case TENSOR_DTYPE_INT32: return GetInt32BestKernel(tensor1dtype, reductionStr);
-            case TENSOR_DTYPE_FLOAT16: return GetFloat16BestKernel(tensor1dtype, reductionStr);
-            case TENSOR_DTYPE_FLOAT: return GetFloat32BestKernel(tensor1dtype, reductionStr);
-            case TENSOR_DTYPE_BF16: return GetBfloat16BestKernel(tensor1dtype, reductionStr);
-            default: return nullptr;
+            case TENSOR_DTYPE_UINT8:
+                return GetUint8BestKernel(tensor1dtype, reductionStr);
+            case TENSOR_DTYPE_INT8:
+                return GetInt8BestKernel(tensor1dtype, reductionStr);
+            case TENSOR_DTYPE_INT32:
+                return GetInt32BestKernel(tensor1dtype, reductionStr);
+            case TENSOR_DTYPE_FLOAT16:
+                return GetFloat16BestKernel(tensor1dtype, reductionStr);
+            case TENSOR_DTYPE_FLOAT:
+                return GetFloat32BestKernel(tensor1dtype, reductionStr);
+            case TENSOR_DTYPE_BF16:
+                return GetBfloat16BestKernel(tensor1dtype, reductionStr);
+            default:
+                return nullptr;
         }
     }
 

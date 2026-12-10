@@ -1,12 +1,12 @@
 /*
-* Copyright (c) Huawei Technologies Co., Ltd. 2025. All rights reserved.
-* This program is free software, you can redistribute it and/or modify it under the terms and conditions of
-* CANN Open Software License Agreement Version 2.0 (the "License").
-* Please refer to the License for details. You may not use this file except in compliance with the License.
-* THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
-* INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
-* See LICENSE in the root of the software repository for the full text of the License.
-*/
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 #include <algorithm>
 #include <numeric>
 #include "mki/utils/assert/assert.h"
@@ -30,16 +30,15 @@ const int32_t NUM576 = 576;
 const float SPLITKV_RATION = 0.8;
 const int32_t DEFAULT_HEADDIM = 192;
 
-Status GetMLANdInfo(const LaunchParam &launchParam, RINGMLAInfo &mmInfo,
-                    OpParam::RINGMLA &param)
+Status GetMLANdInfo(const LaunchParam &launchParam, RINGMLAInfo &mmInfo, OpParam::RINGMLA &param)
 {
     auto kcacheShape = launchParam.GetInTensor(DIM_2).desc.dims;
     auto KDims = kcacheShape.size();
     auto tableShape = launchParam.GetInTensor(DIM_4).desc.dims;
     mmInfo.kNz = (kcacheShape.at(KDims - 1) == NUM16 || kcacheShape.at(KDims - 1) == NUM32) ? 1 : 0;
     if (mmInfo.kNz) {
-        mmInfo.embeddingSize = static_cast<int32_t>(kcacheShape.at(DIM_3)) *
-                            static_cast<int32_t>(kcacheShape.at(DIM_1));
+        mmInfo.embeddingSize =
+            static_cast<int32_t>(kcacheShape.at(DIM_3)) * static_cast<int32_t>(kcacheShape.at(DIM_1));
         mmInfo.blockSize = static_cast<int32_t>(kcacheShape.at(DIM_2));
     } else {
         mmInfo.embeddingSize = static_cast<int32_t>(kcacheShape.at(DIM_3));
@@ -110,7 +109,7 @@ Status RINGMLATiling(const LaunchParam &launchParam, KernelInfo &kernelInfo)
 
     RINGMLAInfo mmInfo;
     GetTilingKeyTypeBase(mmInfo, qTensor, qRopeTensor);
-    Status ret1  = GetRINGMLAInfo(launchParam, mmInfo, param);
+    Status ret1 = GetRINGMLAInfo(launchParam, mmInfo, param);
     uint32_t blockDim = PlatformInfo::Instance().GetCoreNum(CoreType::CORE_TYPE_CUBE);
     uint32_t *tilingParam = reinterpret_cast<uint32_t *>(kernelInfo.GetTilingHostAddr());
     uint64_t tilingSize = kernelInfo.GetTilingSize();
@@ -127,15 +126,14 @@ Status RINGMLATiling(const LaunchParam &launchParam, KernelInfo &kernelInfo)
         uint64_t sWorkSpaceSize = mmInfo.mtpTp1Flag ? basicWorkSpaceFloat * 2 : basicWorkSpaceFloat;
         uint64_t pWorkSpaceSize = basicWorkSpaceInt8;
         uint64_t oTempWorkSpcaceSize = basicWorkSpaceInt8 * 2;
-        kernelInfo.GetScratchSizes() = {sWorkSpaceSize, sWorkSpaceSize, pWorkSpaceSize,
-                                        oTempWorkSpcaceSize, basicWorkSpaceFloat};
+        kernelInfo.GetScratchSizes() = {sWorkSpaceSize, sWorkSpaceSize, pWorkSpaceSize, oTempWorkSpcaceSize,
+                                        basicWorkSpaceFloat};
     } else {
         uint64_t sWorkSpaceSize = mmInfo.mtpTp1Flag ? basicWorkSpaceFloat * 4 : basicWorkSpaceFloat * 2;
         uint64_t pWorkSpaceSize = mmInfo.mtpTp1Flag ? basicWorkSpaceHalf * 4 : basicWorkSpaceHalf * 2;
         uint64_t oTempWorkSpcaceSize = mmInfo.mtpTp1Flag ? basicWorkSpaceFloat * 4 : basicWorkSpaceFloat * 2;
         uint64_t goWorkSpcaceSize = mmInfo.mtpTp1Flag ? basicWorkSpaceFloat * 2 : basicWorkSpaceFloat;
-        kernelInfo.GetScratchSizes() = {sWorkSpaceSize, NUM512, pWorkSpaceSize, oTempWorkSpcaceSize,
-                                        goWorkSpcaceSize};
+        kernelInfo.GetScratchSizes() = {sWorkSpaceSize, NUM512, pWorkSpaceSize, oTempWorkSpcaceSize, goWorkSpcaceSize};
     }
     Status ret2 = GenTilingKey(mmInfo, kernelInfo, param);
     OP_TILING_CHECK_STATUS_RETURN(ret2);
@@ -161,8 +159,7 @@ inline Status PrefillPreCheck(OpParam::RINGMLA &param)
     return Status::OkStatus();
 }
 
-Status GetAlibiMaskInfo(RINGMLAInfo &mmInfo, OpParam::RINGMLA &param, const Tensor &tensorMask,
-                        int32_t maxSeq)
+Status GetAlibiMaskInfo(RINGMLAInfo &mmInfo, OpParam::RINGMLA &param, const Tensor &tensorMask, int32_t maxSeq)
 {
     auto maskShape = tensorMask.desc.dims;
     auto maskDim = maskShape.size();
@@ -184,8 +181,7 @@ Status GetAlibiMaskInfo(RINGMLAInfo &mmInfo, OpParam::RINGMLA &param, const Tens
     return Status::OkStatus();
 }
 
-inline Status GetPrefiillMaskInfo(RINGMLAInfo &mmInfo, OpParam::RINGMLA &param,
-                                  const Tensor &tensorMask)
+inline Status GetPrefiillMaskInfo(RINGMLAInfo &mmInfo, OpParam::RINGMLA &param, const Tensor &tensorMask)
 {
     auto &tensorAlibiCoeff = mmInfo.tensors.alibiCoeff;
     auto maskShape = tensorMask.desc.dims;
@@ -235,9 +231,9 @@ inline Status MLAPrefillPostCheck(RINGMLAInfo &mmInfo, OpParam::RINGMLA &param)
     MKI_CHECK(mmInfo.isTriuMask == 0 || mmInfo.isTriuMask == 1, "param isTriuMask is invalid",
               return Status::FailStatus(ERROR_INVALID_VALUE));
     MKI_CHECK(mmInfo.embeddingSize <= MAX_EMBEDDING && mmInfo.embeddingSize > 0, "headdimQ is invalid",
-                return Status::FailStatus(ERROR_INVALID_VALUE));
+              return Status::FailStatus(ERROR_INVALID_VALUE));
     MKI_CHECK(mmInfo.embeddingSizeV <= MAX_EMBEDDING && mmInfo.embeddingSizeV > 0, "headdimV is invalid",
-                return Status::FailStatus(ERROR_INVALID_VALUE));
+              return Status::FailStatus(ERROR_INVALID_VALUE));
     return Status::OkStatus();
 }
 
@@ -246,11 +242,10 @@ inline void PrefillLog(RINGMLAInfo &mmInfo, OpParam::RINGMLA &param)
     MKI_LOG(INFO) << "batch is: " << mmInfo.batch << " kvMaxSeq is: " << mmInfo.maxKvSeqLen
                   << " maskMaxSeq is: " << mmInfo.maxSeqLen << " head is: " << mmInfo.numHeads
                   << " qSeq  is: " << *(mmInfo.qSeqLen) << " kvSeq is: " << *(mmInfo.kvSeqLen)
-                  << " tor is : " << mmInfo.tor
-                  << " kv_head is: " << mmInfo.kvHeads << " embed is: " << mmInfo.embeddingSize
-                  << " maskStrid is: " << mmInfo.maskStride << " headStride is: " << mmInfo.headStride << " isTriuMask "
-                  << mmInfo.isTriuMask << " mask type is " << mmInfo.maskType <<  " longseq is " << mmInfo.isLongSeq
-                  << "isRing is" << mmInfo.isRing;
+                  << " tor is : " << mmInfo.tor << " kv_head is: " << mmInfo.kvHeads
+                  << " embed is: " << mmInfo.embeddingSize << " maskStrid is: " << mmInfo.maskStride
+                  << " headStride is: " << mmInfo.headStride << " isTriuMask " << mmInfo.isTriuMask << " mask type is "
+                  << mmInfo.maskType << " longseq is " << mmInfo.isLongSeq << "isRing is" << mmInfo.isRing;
 }
 
 void MLAPrefillFillInfo(RINGMLAInfo &mmInfo, OpParam::RINGMLA &param, size_t batch, int32_t embed)

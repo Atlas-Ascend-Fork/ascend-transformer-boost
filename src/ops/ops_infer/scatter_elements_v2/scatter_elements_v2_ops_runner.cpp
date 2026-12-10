@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Huawei Technologies Co., Ltd. 2025. All rights reserved.
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -13,7 +13,7 @@
 #include "atb/utils/tensor_util.h"
 #include "atb/utils/operation_register.h"
 #include "atb/utils/param_compare.h"
- 
+
 namespace atb {
 ScatterElementsV2OpsRunner::ScatterElementsV2OpsRunner(const infer::ScatterElementsV2Param &param)
     : OpsRunner("ScatterElementsV2OpsRunner"), param_(param)
@@ -23,14 +23,15 @@ ScatterElementsV2OpsRunner::ScatterElementsV2OpsRunner(const infer::ScatterEleme
     Mki::Tensor &inputTensor = kernelGraph_.inTensors.at(0);
     Mki::Tensor &indiceTensor = kernelGraph_.inTensors.at(1);
     Mki::Tensor &updateTensor = kernelGraph_.inTensors.at(2);
- 
+
     // 原地写算子，无须创建outTensors
     kernelGraph_.outTensors.resize(0);
- 
+
     kernelGraph_.nodes.resize(1);
     auto &scatterElementsV2Node = kernelGraph_.nodes[0];
 
-    AsdOps::OpParam::ScatterElementsV2::ReductionType reduction = AsdOps::OpParam::ScatterElementsV2::ReductionType::NONE;
+    AsdOps::OpParam::ScatterElementsV2::ReductionType reduction =
+        AsdOps::OpParam::ScatterElementsV2::ReductionType::NONE;
     if (param_.reduction == atb::infer::ScatterElementsV2Param::ReductionType::NONE) {
         reduction = AsdOps::OpParam::ScatterElementsV2::ReductionType::NONE;
     } else if (param_.reduction == atb::infer::ScatterElementsV2Param::ReductionType::ADD) {
@@ -38,16 +39,16 @@ ScatterElementsV2OpsRunner::ScatterElementsV2OpsRunner(const infer::ScatterEleme
     } else {
         MKI_LOG(ERROR) << "reduction only support none or add";
     }
- 
+
     AsdOps::OpParam::ScatterElementsV2 scatterElementsV2NodeParam = {reduction, param_.axis};
- 
+
     scatterElementsV2Node.opDesc = {0, "ScatterElementsV2Operation", scatterElementsV2NodeParam};
     scatterElementsV2Node.inTensors = {&inputTensor, &indiceTensor, &updateTensor};
- 
+
     // 原地写算子，无须创建outTensors指向输入tensor
     scatterElementsV2Node.outTensors = {&inputTensor};
 }
- 
+
 ScatterElementsV2OpsRunner::~ScatterElementsV2OpsRunner() {}
 
 REG_RUNNER_TYPE(ScatterElementsV2OpsRunner);

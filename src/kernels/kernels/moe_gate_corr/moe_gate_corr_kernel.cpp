@@ -1,12 +1,12 @@
 /*
-* Copyright (c) Huawei Technologies Co., Ltd. 2025. All rights reserved.
-* This program is free software, you can redistribute it and/or modify it under the terms and conditions of
-* CANN Open Software License Agreement Version 2.0 (the "License").
-* Please refer to the License for details. You may not use this file except in compliance with the License.
-* THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
-* INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
-* See LICENSE in the root of the software repository for the full text of the License.
-*/
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 
 #include <mki/base/kernel_base.h>
 #include <mki_loader/op_register.h>
@@ -29,8 +29,8 @@ public:
     {
         MKI_CHECK(launchParam.GetInTensorCount() == 2, "inTensor count invalid", return false);
         MKI_CHECK(launchParam.GetOutTensorCount() == 1, "outTensor count invalid", return false);
-        MKI_CHECK(launchParam.GetParam().Type() == typeid(OpParam::MoeGateCorr),
-            "check param type failed!", return false);
+        MKI_CHECK(launchParam.GetParam().Type() == typeid(OpParam::MoeGateCorr), "check param type failed!",
+                  return false);
 
         auto opParam = AnyCast<OpParam::MoeGateCorr>(launchParam.GetParam());
         MKI_CHECK((!opParam.transposeA) && (opParam.transposeB), "transpose invalid", return false);

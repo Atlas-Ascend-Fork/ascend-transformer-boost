@@ -1,3 +1,12 @@
+/*
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 #ifndef ACLNN_OPERATION_BASE_H
 #define ACLNN_OPERATION_BASE_H
 
@@ -9,10 +18,9 @@
 #include "atb/infer_op_params.h"
 
 // 对atb::tensor的一层封装
-struct AclnnTensor
-{
+struct AclnnTensor {
 public:
-    atb::Tensor atbTensor; 
+    atb::Tensor atbTensor;
     aclTensor *tensor = nullptr;
     int tensorIdx = -1; // aclTensor在aclExecutor中的index
     bool needUpdateTensorDataPtr = false;
@@ -20,8 +28,7 @@ public:
 };
 
 // 保持与atb的算子的统一接口调用
-class AclnnBaseOperation : public atb::Operation
-{
+class AclnnBaseOperation : public atb::Operation {
 public:
     explicit AclnnBaseOperation(const std::string &opName);
     ~AclnnBaseOperation() override;
@@ -55,4 +62,3 @@ public:
 };
 
 #endif
-

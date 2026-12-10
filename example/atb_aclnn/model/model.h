@@ -1,3 +1,12 @@
+/*
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 #ifndef MODEL_H
 #define MODEL_H
 
@@ -9,15 +18,13 @@
 #include "atb/infer_op_params.h"
 #include "utils/log.h"
 
-enum class TensorType
-{
+enum class TensorType {
     INTERNAL_TENSOR = 0,
     NOT_INTERNAL_TENSOR,
 };
 
 // 图节点，每个Node表示一个Operation或者GraphOperation
-struct Node
-{
+struct Node {
     // Node对应的operation或者graphOperation。
     atb::Operation *operation_ = nullptr;
 
@@ -38,12 +45,10 @@ struct Node
 };
 
 // 所有的Node组成一个完整的图。
-class Model
-{
+class Model {
 public:
     // 描述该模型的输入
-    enum InTensorId : int
-    { // 定义各TensorID
+    enum InTensorId : int { // 定义各TensorID
         IN_TENSOR_A = 0,
         IN_TENSOR_B,
         IN_TENSOR_C,
@@ -51,8 +56,7 @@ public:
         Mode_INPUT_SIZE,
     };
 
-    enum OutTensorId : int
-    {
+    enum OutTensorId : int {
         GLUE_OUT = 0,
         Mode_OUTPUT_SIZE,
     };
@@ -106,8 +110,8 @@ private:
     void CreateWorkspaceBuffer(int nodeId, int workspaceSizeNeeded);
 
     // 模型图的shape推导函数
-    atb::Status InferShape(
-        const atb::SVector<atb::TensorDesc> &inTensorDescs, atb::SVector<atb::TensorDesc> &outTensorDescs);
+    atb::Status InferShape(const atb::SVector<atb::TensorDesc> &inTensorDescs,
+                           atb::SVector<atb::TensorDesc> &outTensorDescs);
 
     std::string modelName_;
     uint32_t deviceId_ = 1;
@@ -120,4 +124,3 @@ private:
 };
 
 #endif
-

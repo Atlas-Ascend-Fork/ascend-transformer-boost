@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Huawei Technologies Co., Ltd. 2025. All rights reserved.
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -26,7 +26,7 @@ Status DecodeUpdateTiling(const LaunchParam &launchParam, KernelInfo &kernelInfo
     DecodeUpdateTilingData *tilingDataPointer =
         reinterpret_cast<AsdOps::DecodeUpdateTilingData *>(kernelInfo.GetTilingHostAddr());
     MKI_CHECK(tilingDataPointer != nullptr, "tilingDataPtr should not be empty",
-                 return Status::FailStatus(ERROR_INVALID_VALUE, "tilingDataPtr should not be empty"));
+              return Status::FailStatus(ERROR_INVALID_VALUE, "tilingDataPtr should not be empty"));
     if (launchParam.GetParam().Type() != typeid(OpParam::FaUpdate)) {
         return Status::FailStatus(
             ERROR_ATTR_INVALID_TYPE,
@@ -42,7 +42,7 @@ Status DecodeUpdateTiling(const LaunchParam &launchParam, KernelInfo &kernelInfo
     MKI_LOG(INFO) << "b*s*hc totalLength is " << totalLength;
     MKI_LOG(INFO) << "sp is " << sp;
     MKI_LOG(INFO) << "hd is " << hd;
-    
+
     //  tiling计算过程
     uint32_t blockDims = 0;
     uint32_t coreNum = PlatformInfo::Instance().GetCoreNum(CoreType::CORE_TYPE_VECTOR);
@@ -50,16 +50,16 @@ Status DecodeUpdateTiling(const LaunchParam &launchParam, KernelInfo &kernelInfo
     tilingDataPointer->formerNum = static_cast<uint32_t>(totalLength % blockDims);
     tilingDataPointer->tailNum = static_cast<uint32_t>(blockDims - tilingDataPointer->formerNum);
     tilingDataPointer->tailLength = static_cast<uint32_t>(totalLength / blockDims);
-    tilingDataPointer->formerLength = static_cast<uint32_t>(
-    tilingDataPointer->formerNum == 0 ? 0 : tilingDataPointer->tailLength + 1);
+    tilingDataPointer->formerLength =
+        static_cast<uint32_t>(tilingDataPointer->formerNum == 0 ? 0 : tilingDataPointer->tailLength + 1);
     tilingDataPointer->hDim = static_cast<uint32_t>(hd);
     tilingDataPointer->sp = static_cast<uint32_t>(sp);
     tilingDataPointer->totalLength = static_cast<uint32_t>(totalLength);
     MKI_LOG(INFO) << "BlockDims is " << blockDims;
     MKI_LOG(INFO) << "formerLength is " << tilingDataPointer->formerLength; // 多干活的核心任务数
-    MKI_LOG(INFO) << "tailLength is " << tilingDataPointer->tailLength; // 每个核心的任务数
-    MKI_LOG(INFO) << "formerNum is " << tilingDataPointer->formerNum; // 多干活的核心数
-    MKI_LOG(INFO) << "tailNum is " << tilingDataPointer->tailNum; // 少干活的核心数
+    MKI_LOG(INFO) << "tailLength is " << tilingDataPointer->tailLength;     // 每个核心的任务数
+    MKI_LOG(INFO) << "formerNum is " << tilingDataPointer->formerNum;       // 多干活的核心数
+    MKI_LOG(INFO) << "tailNum is " << tilingDataPointer->tailNum;           // 少干活的核心数
     MKI_LOG(INFO) << "hDim is " << tilingDataPointer->hDim;
     MKI_LOG(INFO) << "sp is " << tilingDataPointer->sp;
     MKI_LOG(INFO) << "totalLength is " << tilingDataPointer->totalLength;

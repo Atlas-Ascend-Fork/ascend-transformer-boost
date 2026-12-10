@@ -1,12 +1,12 @@
 /*
-* Copyright (c) Huawei Technologies Co., Ltd. 2024. All rights reserved.
-* This program is free software, you can redistribute it and/or modify it under the terms and conditions of
-* CANN Open Software License Agreement Version 2.0 (the "License").
-* Please refer to the License for details. You may not use this file except in compliance with the License.
-* THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
-* INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
-* See LICENSE in the root of the software repository for the full text of the License.
-*/
+ * Copyright (c) 2024 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 #include "blockcopy_tiling.h"
 #include <limits>
 #include <mki/utils/assert/assert.h>
@@ -24,9 +24,9 @@ using namespace Mki;
 
 bool BlockCopyTilingNd(const LaunchParam &launchParam, KernelInfo &kernelInfo)
 {
-    BlockCopyTilingData *tilingDataPtr = reinterpret_cast<AtbOps::BlockCopyTilingData*>(kernelInfo.GetTilingHostAddr());
-    MKI_CHECK(tilingDataPtr != nullptr, "tilingHost should not be empty",
-              return false);
+    BlockCopyTilingData *tilingDataPtr =
+        reinterpret_cast<AtbOps::BlockCopyTilingData *>(kernelInfo.GetTilingHostAddr());
+    MKI_CHECK(tilingDataPtr != nullptr, "tilingHost should not be empty", return false);
     auto &kShape = launchParam.GetInTensor(DIM_0).desc.dims;
     auto &vShape = launchParam.GetInTensor(DIM_1).desc.dims;
     // 910B kv shape [#B, B, head, DIM]
@@ -43,18 +43,16 @@ bool BlockCopyTilingNd(const LaunchParam &launchParam, KernelInfo &kernelInfo)
     tilingDataPtr->headSizeK = headSizeK;
     tilingDataPtr->headSizeV = headSizeV;
     uint64_t maxVal = static_cast<uint64_t>(std::numeric_limits<int64_t>::max());
-    MKI_CHECK(numHead <= maxVal / blockSize,
-          "blockSize * numHead exceeds uint64_t limit", return false);
+    MKI_CHECK(numHead <= maxVal / blockSize, "blockSize * numHead exceeds uint64_t limit", return false);
     uint64_t tmp = static_cast<uint64_t>(blockSize) * static_cast<uint64_t>(numHead);
-    MKI_CHECK(headSizeK <= maxVal / tmp,
-          "blockSize * numHead * headSizeK exceeds uint64_t limit", return false);
+    MKI_CHECK(headSizeK <= maxVal / tmp, "blockSize * numHead * headSizeK exceeds uint64_t limit", return false);
     return true;
 }
 bool BlockCopyTilingNz(const LaunchParam &launchParam, KernelInfo &kernelInfo)
 {
-    BlockCopyTilingData *tilingDataPtr = reinterpret_cast<AtbOps::BlockCopyTilingData*>(kernelInfo.GetTilingHostAddr());
-    MKI_CHECK(tilingDataPtr != nullptr, "tilingHost should not be empty",
-              return false);
+    BlockCopyTilingData *tilingDataPtr =
+        reinterpret_cast<AtbOps::BlockCopyTilingData *>(kernelInfo.GetTilingHostAddr());
+    MKI_CHECK(tilingDataPtr != nullptr, "tilingHost should not be empty", return false);
     auto &kShape = launchParam.GetInTensor(DIM_0).desc.dims;
     auto &vShape = launchParam.GetInTensor(DIM_1).desc.dims;
     // nz：无法获取头和头大小；numhead弃置，改用headSizeV来保存大小
@@ -73,11 +71,9 @@ bool BlockCopyTilingNz(const LaunchParam &launchParam, KernelInfo &kernelInfo)
     tilingDataPtr->headSizeK = headSizeK;
     tilingDataPtr->headSizeV = headSizeV;
     uint64_t maxVal = static_cast<uint64_t>(std::numeric_limits<int64_t>::max());
-    MKI_CHECK(numHead <= maxVal / blockSize,
-          "blockSize * numHead exceeds uint64_t limit", return false);
+    MKI_CHECK(numHead <= maxVal / blockSize, "blockSize * numHead exceeds uint64_t limit", return false);
     uint64_t tmp = static_cast<uint64_t>(blockSize) * static_cast<uint64_t>(numHead);
-    MKI_CHECK(headSizeK <= maxVal / tmp,
-          "blockSize * numHead * headSizeK exceeds uint64_t limit", return false);
+    MKI_CHECK(headSizeK <= maxVal / tmp, "blockSize * numHead * headSizeK exceeds uint64_t limit", return false);
     return true;
 }
 
@@ -86,9 +82,9 @@ bool BlockCopyTilingCheck310P(const LaunchParam &launchParam, KernelInfo &kernel
     TensorDType inDtype = launchParam.GetInTensor(0).desc.dtype;
     uint32_t typeByte = static_cast<uint32_t>(GetTensorElementSize(inDtype));
     MKI_CHECK(typeByte > 0, "typeByte is invalid", return false);
-    BlockCopyTilingData *tilingDataPtr = reinterpret_cast<AtbOps::BlockCopyTilingData*>(kernelInfo.GetTilingHostAddr());
-    MKI_CHECK(tilingDataPtr != nullptr, "tilingHost should not be empty",
-              return false);
+    BlockCopyTilingData *tilingDataPtr =
+        reinterpret_cast<AtbOps::BlockCopyTilingData *>(kernelInfo.GetTilingHostAddr());
+    MKI_CHECK(tilingDataPtr != nullptr, "tilingHost should not be empty", return false);
     auto headDim = tilingDataPtr->blockSize * tilingDataPtr->numHead;
     auto totalKCacheItems = tilingDataPtr->headSizeK * headDim;
     auto totalVCacheItems = tilingDataPtr->headSizeV * headDim;
@@ -125,16 +121,17 @@ Status BlockCopyTiling(const LaunchParam &launchParam, KernelInfo &kernelInfo)
     }
 
     MKI_CHECK(launchParam.GetParam().Type() == typeid(OpParam::BlockCopy), "OpParam is invalid",
-        return Status::FailStatus(ERROR_INFERSHAPE_ERROR));
+              return Status::FailStatus(ERROR_INFERSHAPE_ERROR));
     MKI_CHECK(sourceCount > 0, "sourceCount is invalid", return Status::FailStatus(ERROR_INVALID_VALUE));
     MKI_CHECK(destinationCount > 0, "destinationCount is invalid", return Status::FailStatus(ERROR_INVALID_VALUE));
     MKI_CHECK(blockCount > 0, "blockCount is invalid", return Status::FailStatus(ERROR_INVALID_VALUE));
     MKI_CHECK(sourceCount == cumSumCount, "src&cum's shape must be same ",
-        return Status::FailStatus(ERROR_INVALID_VALUE));
+              return Status::FailStatus(ERROR_INVALID_VALUE));
 
-    BlockCopyTilingData *tilingDataPtr = reinterpret_cast<AtbOps::BlockCopyTilingData*>(kernelInfo.GetTilingHostAddr());
+    BlockCopyTilingData *tilingDataPtr =
+        reinterpret_cast<AtbOps::BlockCopyTilingData *>(kernelInfo.GetTilingHostAddr());
     MKI_CHECK(tilingDataPtr != nullptr, "tilingHost should not be empty",
-        return Status::FailStatus(ERROR_INVALID_VALUE, "tilingHost should not be empty"));
+              return Status::FailStatus(ERROR_INVALID_VALUE, "tilingHost should not be empty"));
 
     tilingDataPtr->blockCount = blockCount;
     tilingDataPtr->sourceCount = sourceCount;

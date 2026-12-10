@@ -1,19 +1,26 @@
+/*
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 #ifndef ACLNN_GELU_OPERATION_H
 #define ACLNN_GELU_OPERATION_H
 
 #include "aclnn/aclnn_operation_base.h"
 
-struct AclnnGeluParam
-{
+struct AclnnGeluParam {
     int64_t geluApproximate = -1; // gelu_v2计算的入参，指定高斯近似算法，0: "none", 1: "tanh" , -1: 不使用gelu_v2
 };
 
-class GeluOperation : public AclnnBaseOperation
-{
+class GeluOperation : public AclnnBaseOperation {
 public:
     GeluOperation(const std::string &name, AclnnGeluParam param);
-    atb::Status InferShape(
-        const atb::SVector<atb::TensorDesc> &inTensorDesc, atb::SVector<atb::TensorDesc> &outTensorDesc) const override;
+    atb::Status InferShape(const atb::SVector<atb::TensorDesc> &inTensorDesc,
+                           atb::SVector<atb::TensorDesc> &outTensorDesc) const override;
     uint32_t GetInputNum() const override;
     uint32_t GetOutputNum() const override;
 
@@ -30,4 +37,3 @@ private:
 };
 
 #endif
-

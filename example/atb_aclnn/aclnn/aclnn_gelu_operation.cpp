@@ -1,3 +1,12 @@
+/*
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 #include "aclnn_gelu_operation.h"
 #include "acl/acl.h"
 #include "aclnnop/aclnn_gelu.h"
@@ -10,11 +19,10 @@ const int DIM1 = 1;
 const int DIM2 = 2;
 const int DIM3 = 3;
 
-GeluOperation::GeluOperation(const std::string &name, AclnnGeluParam param) : AclnnBaseOperation(name), param_(param)
-{}
+GeluOperation::GeluOperation(const std::string &name, AclnnGeluParam param) : AclnnBaseOperation(name), param_(param) {}
 
-atb::Status GeluOperation::InferShape(
-    const atb::SVector<atb::TensorDesc> &inTensorDesc, atb::SVector<atb::TensorDesc> &outTensorDesc) const
+atb::Status GeluOperation::InferShape(const atb::SVector<atb::TensorDesc> &inTensorDesc,
+                                      atb::SVector<atb::TensorDesc> &outTensorDesc) const
 {
     LOG_INFO(opName_ + " InferShape start");
     outTensorDesc.at(0).format = inTensorDesc.at(0).format;
@@ -45,12 +53,12 @@ atb::Status GeluOperation::InferShape(
 
 uint32_t GeluOperation::GetInputNum() const
 {
-    return 1;  // gelu入参个数
+    return 1; // gelu入参个数
 }
 
 uint32_t GeluOperation::GetOutputNum() const
 {
-    return 1;  // gelu出参个数
+    return 1; // gelu出参个数
 }
 
 // 重写父类方法, 创建输入输出tensor，并存入VariantPack
@@ -106,7 +114,7 @@ atb::Status GeluOperation::CreateAclnnOutTensor(const atb::VariantPack &variantP
 atb::SVector<int64_t> GetCopyTensorStride(atb::Dims &tensorDims)
 {
     atb::SVector<int64_t> tmpStrides(tensorDims.dimNum, 1);
-    if (tensorDims.dimNum > 8) {  // 8: tensor最大维度数量
+    if (tensorDims.dimNum > 8) { // 8: tensor最大维度数量
         LOG_ERROR("tensor's dimNum is larger than 8, GetCopyTensorStride failed.");
         return tmpStrides;
     }
@@ -125,15 +133,9 @@ std::shared_ptr<AclnnTensor> GeluOperation::CreateAclnnTensor(atb::Tensor atbTen
     aclnnTensor->strides = GetCopyTensorStride(atbTensor.desc.shape);
 
     // 创建Aclnn tensor
-    aclnnTensor->tensor = aclCreateTensor(atbTensor.desc.shape.dims,
-        atbTensor.desc.shape.dimNum,
-        atbTensor.desc.dtype,
-        aclnnTensor->strides.data(),
-        0,
-        atbTensor.desc.format,
-        atbTensor.desc.shape.dims,
-        atbTensor.desc.shape.dimNum,
-        atbTensor.deviceData);
+    aclnnTensor->tensor = aclCreateTensor(atbTensor.desc.shape.dims, atbTensor.desc.shape.dimNum, atbTensor.desc.dtype,
+                                          aclnnTensor->strides.data(), 0, atbTensor.desc.format,
+                                          atbTensor.desc.shape.dims, atbTensor.desc.shape.dimNum, atbTensor.deviceData);
     return aclnnTensor;
 }
 
@@ -144,18 +146,16 @@ atb::Status GeluOperation::SetAclnnWorkspaceExecutor()
     LOG_INFO(opName_ + " SetAclnnWorkspaceExecutor start");
     if (param_.geluApproximate == -1) {
         auto ret = aclnnGeluGetWorkspaceSize(aclInTensors_.at(0)->tensor,  // self
-            aclOutTensors_.at(0)->tensor,                                  // out
-            &workspaceSize_,
-            &aclExecutor_);
+                                             aclOutTensors_.at(0)->tensor, // out
+                                             &workspaceSize_, &aclExecutor_);
         CHECK_RET(ret, opName_ + " aclnnGeluGetWorkspaceSize failed, ret: " + std::to_string(ret));
         LOG_INFO(opName_ + " SetAclnnWorkspaceExecutor end, workspaceSize_: " + std::to_string(workspaceSize_));
         return ret;
     }
     auto ret = aclnnGeluV2GetWorkspaceSize(aclInTensors_.at(0)->tensor,  // x
-        param_.geluApproximate,                                          // approximate
-        aclOutTensors_.at(0)->tensor,                                    // y
-        &workspaceSize_,
-        &aclExecutor_);
+                                           param_.geluApproximate,       // approximate
+                                           aclOutTensors_.at(0)->tensor, // y
+                                           &workspaceSize_, &aclExecutor_);
     CHECK_RET(ret, opName_ + " aclnnGeluV2GetWorkspaceSize failed, ret: " + std::to_string(ret));
     LOG_INFO(opName_ + " SetAclnnWorkspaceExecutor end, workspaceSize_: " + std::to_string(workspaceSize_));
     return ret;
@@ -177,4 +177,3 @@ atb::Status GeluOperation::ExecuteAclnnOp(uint8_t *workspace, aclrtStream &strea
     LOG_INFO(opName_ + " ExecuteAclnnOp end");
     return ret;
 }
-

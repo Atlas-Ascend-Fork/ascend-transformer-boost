@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Huawei Technologies Co., Ltd. 2025. All rights reserved.
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -11,13 +11,13 @@
 #define SCATTER_ELEMENTS_V2_OPS_RUNNER_H
 #include "atb/runner/ops_runner.h"
 #include "atb/infer_op_params.h"
- 
+
 namespace atb {
 class ScatterElementsV2OpsRunner : public OpsRunner {
 public:
     explicit ScatterElementsV2OpsRunner(const infer::ScatterElementsV2Param &param);
     ~ScatterElementsV2OpsRunner() override;
- 
+
 private:
     infer::ScatterElementsV2Param param_;
 };

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Huawei Technologies Co., Ltd. 2025. All rights reserved.
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -46,7 +46,7 @@ Status ScatterElementsV2CommonTiling(const std::string &kernelName, const Launch
                       .AddInput(tensorDesc1.dtype, tensorDesc1.format, tensorDesc1.dims)        // 添加输入张量 1
                       .AddInput(tensorDesc2.dtype, tensorDesc2.format, tensorDesc2.dims)        // 添加输入张量 2
                       .AddOutput(tensorDescOut.dtype, tensorDescOut.format, tensorDescOut.dims) // 添加输出张量
-                      .AddAttrInt(param.axis)               // 添加 ScatterElementsV2 的 axis 属性
+                      .AddAttrInt(param.axis)            // 添加 ScatterElementsV2 的 axis 属性
                       .AddAttrStr(reductionStr.c_str()); // 添加 ScatterElementsV2 的 reduction 属性
 
     // 获取 tiling 结果并返回状态

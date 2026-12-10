@@ -1,16 +1,25 @@
+/*
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 #include <atb/types.h>
 #include <acl/acl.h>
 #include "utils/log.h"
 #include "utils/utils.h"
 #include "memorypool.h"
 
-constexpr size_t POOL_SIZE = 104857600;  // 预分配内存大小 100 MiB，大小可按实际需求决定
+constexpr size_t POOL_SIZE = 104857600; // 预分配内存大小 100 MiB，大小可按实际需求决定
 
 MemoryPool::MemoryPool(size_t poolSize = POOL_SIZE)
 {
     // 调用acl接口预分配内存
     CHECK_RET(aclrtMalloc(&baseMemPtr_, poolSize, ACL_MEM_MALLOC_HUGE_FIRST),
-        "malloc huge size memrory " + std::to_string(poolSize) + " bytes fail");
+              "malloc huge size memrory " + std::to_string(poolSize) + " bytes fail");
     curMemPtr_ = baseMemPtr_;
     remainSize_ = poolSize;
 }
@@ -33,7 +42,7 @@ void MemoryPool::AllocateBlock(uint32_t size, int &blockId)
 {
     std::unique_lock<std::mutex> lock(blockMutex_);
 
-    size_t alignSize = ((size + 31) & ~31) + 32;  // 分配的空间需要32字节对齐后再加32字节
+    size_t alignSize = ((size + 31) & ~31) + 32; // 分配的空间需要32字节对齐后再加32字节
 
     // 寻找是否有足够大小的空闲内存块
     for (auto it = freeBlocks_.begin(); it != freeBlocks_.end(); it++) {
@@ -49,7 +58,7 @@ void MemoryPool::AllocateBlock(uint32_t size, int &blockId)
     // 没有找到符合的内存块，需要从剩余的内存空间中创建新内存块
     if (remainSize_ > alignSize) {
         blockId = GenerateBlocksId();
-        uint64_t curMemPtrAlign = (reinterpret_cast<uint64_t>(curMemPtr_) + 63) & ~63;  // 内存地址需要64字节对齐
+        uint64_t curMemPtrAlign = (reinterpret_cast<uint64_t>(curMemPtr_) + 63) & ~63; // 内存地址需要64字节对齐
         remainSize_ -= (curMemPtrAlign - reinterpret_cast<uint64_t>(curMemPtr_));
         curMemPtr_ = reinterpret_cast<void *>(curMemPtrAlign);
 
@@ -102,4 +111,3 @@ void MemoryPool::GetBlockPtr(int blockId, void *&addr)
         LOG_ERROR("Get block address error, block id " + std::to_string(blockId));
     }
 }
-

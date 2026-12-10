@@ -1,12 +1,12 @@
 /*
-* Copyright (c) Huawei Technologies Co., Ltd. 2025. All rights reserved.
-* This program is free software, you can redistribute it and/or modify it under the terms and conditions of
-* CANN Open Software License Agreement Version 2.0 (the "License").
-* Please refer to the License for details. You may not use this file except in compliance with the License.
-* THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
-* INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
-* See LICENSE in the root of the software repository for the full text of the License.
-*/
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 #include <numeric>
 #include <mki/kernel_info.h>
 #include <mki/base/kernel_base.h>
@@ -27,8 +27,7 @@ using namespace Mki;
 constexpr uint32_t TILINGMIN = 512;
 class MLAKernel : public KernelBase {
 public:
-    explicit MLAKernel(const std::string &kernelName, const BinHandle *handle)
-        : KernelBase(kernelName, handle)
+    explicit MLAKernel(const std::string &kernelName, const BinHandle *handle) : KernelBase(kernelName, handle)
     {
         launchBufferSize_ = Utils::RoundUp((TILING_PARA_SIZE + TILING_HEAD_SIZE) * sizeof(uint32_t), TILINGMIN);
     }
@@ -49,11 +48,12 @@ public:
 
     uint64_t GetTilingSize(const LaunchParam &launchParam) const override
     {
-        MKI_CHECK(launchParam.GetParam().Type() == typeid(OpParam::MLA),
-            "multi latent attention: param type invalid", return false);
+        MKI_CHECK(launchParam.GetParam().Type() == typeid(OpParam::MLA), "multi latent attention: param type invalid",
+                  return false);
         auto param = AnyCast<OpParam::MLA>(launchParam.GetParam());
         auto batch = param.kvSeqLen.size();
-        auto maxQSeqlen = param.qSeqLen.data() != nullptr ? *std::max_element(param.qSeqLen.begin(), param.qSeqLen.end()) : 1;
+        auto maxQSeqlen =
+            param.qSeqLen.data() != nullptr ? *std::max_element(param.qSeqLen.begin(), param.qSeqLen.end()) : 1;
         auto mtpTp1Flag = ((param.headSize == M_LIMIT) ||
                            (launchParam.GetInTensor(DIM_0).desc.dtype == TENSOR_DTYPE_INT8 && maxQSeqlen > 1));
         if (mtpTp1Flag) {
@@ -62,9 +62,9 @@ public:
                                    static_cast<uint64_t>(std::accumulate(
                                        param.qSeqLen.data(), param.qSeqLen.data() + batch, static_cast<int32_t>(0)));
             uint32_t blockDim = PlatformInfo::Instance().GetCoreNum(CoreType::CORE_TYPE_CUBE);
-            uint64_t bufferSize =
-                Utils::RoundUp(launchBufferSize_ + TILING_PARA_SIZE_TP1 * (taskNum - 1) * sizeof(uint32_t) +
-                TILING_PARA_SIZE_TP1 * blockDim * blockDim * sizeof(uint32_t) + blockDim * 2 * sizeof(uint32_t),
+            uint64_t bufferSize = Utils::RoundUp(
+                launchBufferSize_ + TILING_PARA_SIZE_TP1 * (taskNum - 1) * sizeof(uint32_t) +
+                    TILING_PARA_SIZE_TP1 * blockDim * blockDim * sizeof(uint32_t) + blockDim * 2 * sizeof(uint32_t),
                 TILINGMIN);
             return bufferSize;
         }
@@ -76,27 +76,25 @@ public:
 
 class MLAPrefillKernel : public KernelBase {
 public:
-    explicit MLAPrefillKernel(const std::string &kernelName, const BinHandle *handle)
-        : KernelBase(kernelName, handle)
+    explicit MLAPrefillKernel(const std::string &kernelName, const BinHandle *handle) : KernelBase(kernelName, handle)
     {
-        launchBufferSize_ = Utils::RoundUp((TILING_PARA_SIZE_PREFILL + TILING_HEAD_SIZE_PREFILL) * 
-                            sizeof(uint32_t), TILINGMIN);
+        launchBufferSize_ =
+            Utils::RoundUp((TILING_PARA_SIZE_PREFILL + TILING_HEAD_SIZE_PREFILL) * sizeof(uint32_t), TILINGMIN);
     }
 
     bool CanSupport(const LaunchParam &launchParam) const override
     {
         auto param = AnyCast<OpParam::MLA>(launchParam.GetParam());
-        MKI_CHECK(launchParam.GetInTensor(0).desc.dims.size() == 3 ||
-                            launchParam.GetInTensor(0).desc.dims.size() == 2,
-                        "input 0 dim num invalid", return false);
+        MKI_CHECK(launchParam.GetInTensor(0).desc.dims.size() == 3 || launchParam.GetInTensor(0).desc.dims.size() == 2,
+                  "input 0 dim num invalid", return false);
         MKI_LOG(INFO) << "launchParam.GetOutTensorCount(): " << launchParam.GetOutTensorCount();
         return true;
     }
 
     uint64_t GetTilingSize(const LaunchParam &launchParam) const override
     {
-        MKI_CHECK(launchParam.GetParam().Type() == typeid(OpParam::MLA),
-            "paged attention: param type invalid", return false);
+        MKI_CHECK(launchParam.GetParam().Type() == typeid(OpParam::MLA), "paged attention: param type invalid",
+                  return false);
         auto param = AnyCast<OpParam::MLA>(launchParam.GetParam());
         auto batch = param.qSeqLen.size();
         MKI_CHECK(batch > 0 && batch <= ND_BATCH_LIMIT, "batch is invalid", return 0);
@@ -128,4 +126,3 @@ REG_KERNEL_BASE(MLAPrefillKernel);
 REG_KERNEL_BASE(MLAPrefillBF16Kernel);
 
 } // namespace AtbOps
-

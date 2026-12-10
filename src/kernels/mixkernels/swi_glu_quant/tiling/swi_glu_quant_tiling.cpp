@@ -1,12 +1,12 @@
 /*
-* Copyright (c) Huawei Technologies Co., Ltd. 2025. All rights reserved.
-* This program is free software, you can redistribute it and/or modify it under the terms and conditions of
-* CANN Open Software License Agreement Version 2.0 (the "License").
-* Please refer to the License for details. You may not use this file except in compliance with the License.
-* THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
-* INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
-* See LICENSE in the root of the software repository for the full text of the License.
-*/
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 
 #include <mki/utils/log/log.h>
 #include <mki/utils/platform/platform_info.h>
@@ -30,7 +30,7 @@ static constexpr int TILING_KEY_BF16_QUANT_MODE = 206; // Tiling key for BF16 qu
 static constexpr int TILING_KEY_FP16_QUANT_MODE = 106; // Tiling key for FP16 quantization mode
 static constexpr int TILING_KEY_FP32_QUANT_MODE = 306; // Tiling key for FP32 quantization mode
 
-namespace AtbOps  {
+namespace AtbOps {
 using namespace Mki;
 void SetTilingData(SwiGluQuantTilingData &tilingData)
 {
@@ -39,7 +39,7 @@ void SetTilingData(SwiGluQuantTilingData &tilingData)
     tilingData.basicColLen = tilingData.optBaseColLen;
     tilingData.realCoreNum = tilingData.coreNumUsed;
 }
-bool CalTilingData(SwiGluQuantTilingData& tilingData)
+bool CalTilingData(SwiGluQuantTilingData &tilingData)
 {
     uint32_t rowLen = tilingData.rowLen;
     tilingData.coreNumUsed = Max(Min(tilingData.totalCore, rowLen), ONE);
@@ -98,8 +98,8 @@ Status SwiGluQuantTiling(const LaunchParam &launchParam, KernelInfo &kernelInfo)
     SetTilingData(*tilingData);
     SwigluQuantTilingKeyChose(launchParam, kernelInfo);
     kernelInfo.SetBlockDim(tilingData->coreNumUsed);
-    
+
     PrintSwiQuantTiling(*tilingData);
     return Status::OkStatus();
 }
-}
+} // namespace AtbOps

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Huawei Technologies Co., Ltd. 2025.
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -96,7 +96,8 @@ private:
             gmOffset_ = perCoreCopyCount_ * blockIdx_ + tailCoreCopyCount_;
         }
         blockCount_ = tiling_data->blockCount;
-        blockSizeinElement_ = static_cast<uint64_t>(tiling_data->blockSize) * tiling_data->numHead * tiling_data->headSizeK;
+        blockSizeinElement_ =
+            static_cast<uint64_t>(tiling_data->blockSize) * tiling_data->numHead * tiling_data->headSizeK;
         sourceCount_ = tiling_data->sourceCount;
         destinationCount_ = tiling_data->destinationCount;
         typeByte_ = tiling_data->typeByte;

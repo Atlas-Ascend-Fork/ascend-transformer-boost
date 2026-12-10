@@ -1,12 +1,12 @@
 /*
-* Copyright (c) Huawei Technologies Co., Ltd. 2025. All rights reserved.
-* This program is free software, you can redistribute it and/or modify it under the terms and conditions of
-* CANN Open Software License Agreement Version 2.0 (the "License").
-* Please refer to the License for details. You may not use this file except in compliance with the License.
-* THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
-* INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
-* See LICENSE in the root of the software repository for the full text of the License.
-*/
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 
 #include "kernel_operator.h"
 
@@ -18,23 +18,19 @@ constexpr int32_t BUF_NUM_LOCATE_INFO = 2;
 constexpr int32_t UB_TMP_BUF_SIZE = 148 * 1024;
 constexpr uint16_t DATA_COPY_MAX_BLKCNT = 4095;
 
-template <typename T>
-class PagedCacheLoadNz {
+template <typename T> class PagedCacheLoadNz {
 public:
     __aicore__ inline PagedCacheLoadNz(){};
-    __aicore__ inline void Init(__gm__ uint8_t * __restrict__ keyCacheInGm,
-                                __gm__ uint8_t * __restrict__ valueCacheInGm,
-                                __gm__ uint8_t * __restrict__ blockTablesInGm,
-                                __gm__ uint8_t * __restrict__ contextLensInGm,
-                                __gm__ uint8_t * __restrict__ seqStartsInGm,
-                                __gm__ uint8_t * __restrict__ keyOutGm,
-                                __gm__ uint8_t * __restrict__ valueOutGm,
-                                __gm__ uint8_t * __restrict__ tilingParaGm);
+    __aicore__ inline void Init(__gm__ uint8_t *__restrict__ keyCacheInGm, __gm__ uint8_t *__restrict__ valueCacheInGm,
+                                __gm__ uint8_t *__restrict__ blockTablesInGm,
+                                __gm__ uint8_t *__restrict__ contextLensInGm,
+                                __gm__ uint8_t *__restrict__ seqStartsInGm, __gm__ uint8_t *__restrict__ keyOutGm,
+                                __gm__ uint8_t *__restrict__ valueOutGm, __gm__ uint8_t *__restrict__ tilingParaGm);
     __aicore__ inline void Process();
-    __aicore__ inline void ParseTilingData(__gm__ uint8_t * __restrict__ tilingGm);
+    __aicore__ inline void ParseTilingData(__gm__ uint8_t *__restrict__ tilingGm);
     __aicore__ inline void CopyLocateInfoIn(int32_t tokenId);
-    __aicore__ inline void RestoreDataFromCache(int32_t blkTabValue, int32_t blockOffset,
-                                    int32_t numRsltProc, int32_t ctxtId, bool isKeyValue);
+    __aicore__ inline void RestoreDataFromCache(int32_t blkTabValue, int32_t blockOffset, int32_t numRsltProc,
+                                                int32_t ctxtId, bool isKeyValue);
 
 private:
     AscendC::TPipe pipe;
@@ -74,15 +70,11 @@ private:
 };
 
 template <typename T>
-__aicore__ inline void PagedCacheLoadNz<T>::Init(
-    __gm__ uint8_t * __restrict__ keyCacheInGm,
-    __gm__ uint8_t * __restrict__ valueCacheInGm,
-    __gm__ uint8_t * __restrict__ blockTablesInGm,
-    __gm__ uint8_t * __restrict__ contextLensInGm,
-    __gm__ uint8_t * __restrict__ seqStartsInGm,
-    __gm__ uint8_t * __restrict__ keyOutGm,
-    __gm__ uint8_t * __restrict__ valueOutGm,
-    __gm__ uint8_t * __restrict__ tilingParaGm)
+__aicore__ inline void
+PagedCacheLoadNz<T>::Init(__gm__ uint8_t *__restrict__ keyCacheInGm, __gm__ uint8_t *__restrict__ valueCacheInGm,
+                          __gm__ uint8_t *__restrict__ blockTablesInGm, __gm__ uint8_t *__restrict__ contextLensInGm,
+                          __gm__ uint8_t *__restrict__ seqStartsInGm, __gm__ uint8_t *__restrict__ keyOutGm,
+                          __gm__ uint8_t *__restrict__ valueOutGm, __gm__ uint8_t *__restrict__ tilingParaGm)
 {
     ParseTilingData(tilingParaGm);
 
@@ -97,11 +89,11 @@ __aicore__ inline void PagedCacheLoadNz<T>::Init(
     this->outValueGM.SetGlobalBuffer((__gm__ T *)valueOutGm);
 
     this->pipe.InitBuffer(this->locateInfoBuf, UB_LOCATE_INFO_SIZE); // 40kb, save context len and block table
-    this->pipe.InitBuffer(this->tmpBuf, UB_TMP_BUF_SIZE); // ensure the size of one token less than 148kb
+    this->pipe.InitBuffer(this->tmpBuf, UB_TMP_BUF_SIZE);            // ensure the size of one token less than 148kb
 
     // max number of context len per copy
-    this->maxNumTokens = (UB_LOCATE_INFO_SIZE - BUF_NUM_LOCATE_INFO * BLOCK_SIZE)
-                                    / sizeof(int32_t) / (this->numblkTabCol + 1);
+    this->maxNumTokens =
+        (UB_LOCATE_INFO_SIZE - BUF_NUM_LOCATE_INFO * BLOCK_SIZE) / sizeof(int32_t) / (this->numblkTabCol + 1);
 
     int32_t maxBlkNumTokensRnd = (this->maxNumTokens * sizeof(int32_t) - 1) / BLOCK_SIZE + 1;
     int32_t maxNumTokensRnd = maxBlkNumTokensRnd * BLOCK_SIZE / sizeof(int32_t);
@@ -110,12 +102,10 @@ __aicore__ inline void PagedCacheLoadNz<T>::Init(
     this->contextLenTensor = locateInfoTensor[0];
     this->blockTableTensor = locateInfoTensor[maxNumTokensRnd];
     this->tmpTensor = tmpBuf.Get<T>();
-
 }
 
 
-template <typename T>
-__aicore__ inline void PagedCacheLoadNz<T>::ParseTilingData(__gm__ uint8_t * __restrict__ tilingGm)
+template <typename T> __aicore__ inline void PagedCacheLoadNz<T>::ParseTilingData(__gm__ uint8_t *__restrict__ tilingGm)
 {
     auto tilingBuf = reinterpret_cast<__gm__ uint8_t *>(tilingGm);
 
@@ -140,34 +130,29 @@ __aicore__ inline void PagedCacheLoadNz<T>::ParseTilingData(__gm__ uint8_t * __r
 }
 
 
-template <typename T>
-__aicore__ inline void PagedCacheLoadNz<T>::CopyLocateInfoIn(int32_t tokenId)
+template <typename T> __aicore__ inline void PagedCacheLoadNz<T>::CopyLocateInfoIn(int32_t tokenId)
 {
     int64_t copyNum = this->numTokens - tokenId;
     if (copyNum > this->maxNumTokens) {
         copyNum = this->maxNumTokens;
     }
 
-    uint16_t ctxtLenBlkNum = (copyNum * sizeof(int32_t) - 1) / BLOCK_SIZE + 1; // block number
+    uint16_t ctxtLenBlkNum = (copyNum * sizeof(int32_t) - 1) / BLOCK_SIZE + 1;                     // block number
     uint16_t blkTabBlkNum = (copyNum * this->numblkTabCol * sizeof(int32_t) - 1) / BLOCK_SIZE + 1; // block number
 
     AscendC::DataCopyParams ctxtLenCopyParams = {1, ctxtLenBlkNum, 0, 0};
     AscendC::DataCopyParams blkTabCopyParams = {1, blkTabBlkNum, 0, 0};
 
     DataCopy(this->contextLenTensor, this->inContextLenGM[static_cast<uint64_t>(tokenId)], ctxtLenCopyParams);
-    DataCopy(this->blockTableTensor, this->inBlockTableGM[static_cast<uint64_t>(tokenId
-                                            * this->numblkTabCol)], blkTabCopyParams);
+    DataCopy(this->blockTableTensor, this->inBlockTableGM[static_cast<uint64_t>(tokenId * this->numblkTabCol)],
+             blkTabCopyParams);
     AscendC::PipeBarrier<PIPE_ALL>();
 }
 
 
 template <typename T>
-__aicore__ inline void PagedCacheLoadNz<T>::RestoreDataFromCache(
-    int32_t blkTabValue,
-    int32_t blockOffset,
-    int32_t numRsltProc,
-    int32_t ctxtId,
-    bool isKeyValue)
+__aicore__ inline void PagedCacheLoadNz<T>::RestoreDataFromCache(int32_t blkTabValue, int32_t blockOffset,
+                                                                 int32_t numRsltProc, int32_t ctxtId, bool isKeyValue)
 {
     // default is key
     AscendC::GlobalTensor<T> inCacheGM = this->inKeyCacheGM;
@@ -180,12 +165,11 @@ __aicore__ inline void PagedCacheLoadNz<T>::RestoreDataFromCache(
         outGM = this->outValueGM;
         tokenSize = this->tokenSizeV;
         typeByte = this->typeByteV;
-
     }
     this->eleNumPerBlk = BLOCK_SIZE / typeByte;
     uint64_t start = (numRsltProc + ctxtId) * tokenSize * typeByte / sizeof(int8_t); // use int8 as T commonly
-    uint64_t cacheStart = (blkTabValue * this->blockSize * tokenSize + blockOffset
-                        * this->eleNumPerBlk) * typeByte / sizeof(int8_t); // use int8 as T commonly
+    uint64_t cacheStart = (blkTabValue * this->blockSize * tokenSize + blockOffset * this->eleNumPerBlk) * typeByte /
+                          sizeof(int8_t); // use int8 as T commonly
 
     uint16_t inBlkCnt = tokenSize / this->eleNumPerBlk; // max number is 4095
     uint16_t inBlkLen = 1;
@@ -199,12 +183,11 @@ __aicore__ inline void PagedCacheLoadNz<T>::RestoreDataFromCache(
         uint32_t localOffset = DATA_COPY_MAX_BLKCNT * BLOCK_SIZE / sizeof(int8_t);
         uint64_t globalOffset = DATA_COPY_MAX_BLKCNT * this->blockSize * BLOCK_SIZE / sizeof(int8_t);
 
-        DataCopy(this->tmpTensor, inCacheGM[cacheStart],
-                {DATA_COPY_MAX_BLKCNT, inBlkLen, inSrcStride, inDstStride});
+        DataCopy(this->tmpTensor, inCacheGM[cacheStart], {DATA_COPY_MAX_BLKCNT, inBlkLen, inSrcStride, inDstStride});
 
         uint16_t leftBlkCnt = inBlkCnt - DATA_COPY_MAX_BLKCNT;
         DataCopy(this->tmpTensor[localOffset], inCacheGM[cacheStart + globalOffset],
-                {leftBlkCnt, inBlkLen, inSrcStride, inDstStride});
+                 {leftBlkCnt, inBlkLen, inSrcStride, inDstStride});
     } else {
         DataCopy(this->tmpTensor, inCacheGM[cacheStart], copyInParams);
     }
@@ -218,15 +201,15 @@ __aicore__ inline void PagedCacheLoadNz<T>::RestoreDataFromCache(
 }
 
 
-template <typename T>
-__aicore__ inline void PagedCacheLoadNz<T>::Process()
+template <typename T> __aicore__ inline void PagedCacheLoadNz<T>::Process()
 {
-    int32_t vecIdx = AscendC::GetBlockIdx(); // current vector core id
+    int32_t vecIdx = AscendC::GetBlockIdx();  // current vector core id
     int32_t coreNum = AscendC::GetBlockNum(); // total vector core number
 
     int32_t numRsltProc = 0;
     int32_t ctxtStart = 0;
-    if (this->cuSeqLens) ctxtStart = this->contextLenTensor.GetValue(0);
+    if (this->cuSeqLens)
+        ctxtStart = this->contextLenTensor.GetValue(0);
 
     for (int32_t tokenId = 0; tokenId < this->numTokens; tokenId++) {
         int32_t localtokenId = tokenId % this->maxNumTokens;
@@ -249,12 +232,12 @@ __aicore__ inline void PagedCacheLoadNz<T>::Process()
         uint32_t localBlkTabId = 0;
         int32_t blkTabValue = 0;
         for (int32_t ctxtId = 0; ctxtId < ctxtLenValue; ctxtId++) {
-
             // need to change block id when block offset is equal to zero
             int32_t blkOffset = ctxtId % this->blockSize;
             if (blkOffset == 0) {
                 localBlkTabId = localtokenId * this->numblkTabCol + ctxtId / this->blockSize;
-                if (this->hasSeqStarts) localBlkTabId += this->inSeqStartsGM.GetValue(localtokenId);
+                if (this->hasSeqStarts)
+                    localBlkTabId += this->inSeqStartsGM.GetValue(localtokenId);
                 blkTabValue = this->blockTableTensor.GetValue(localBlkTabId);
             }
 
@@ -270,23 +253,18 @@ __aicore__ inline void PagedCacheLoadNz<T>::Process()
         numRsltProc += ctxtLenValue;
     }
 }
-}
+} // namespace PagedCacheLoad
 
 
-extern "C" __global__ __aicore__ void paged_cache_load_nz(
-    __gm__ uint8_t * __restrict__ keyCacheInGm,
-    __gm__ uint8_t * __restrict__ valueCacheInGm,
-    __gm__ uint8_t * __restrict__ blockTablesInGm,
-    __gm__ uint8_t * __restrict__ contextLensInGm,
-    __gm__ uint8_t * __restrict__ keyInGm,
-    __gm__ uint8_t * __restrict__ valueInGm,
-    __gm__ uint8_t * __restrict__ seqStartsInGm,
-    __gm__ uint8_t * __restrict__ keyOutGm,
-    __gm__ uint8_t * __restrict__ valueOutGm,
-    __gm__ uint8_t * __restrict__ tilingParaGm)
+extern "C" __global__ __aicore__ void
+paged_cache_load_nz(__gm__ uint8_t *__restrict__ keyCacheInGm, __gm__ uint8_t *__restrict__ valueCacheInGm,
+                    __gm__ uint8_t *__restrict__ blockTablesInGm, __gm__ uint8_t *__restrict__ contextLensInGm,
+                    __gm__ uint8_t *__restrict__ keyInGm, __gm__ uint8_t *__restrict__ valueInGm,
+                    __gm__ uint8_t *__restrict__ seqStartsInGm, __gm__ uint8_t *__restrict__ keyOutGm,
+                    __gm__ uint8_t *__restrict__ valueOutGm, __gm__ uint8_t *__restrict__ tilingParaGm)
 {
     PagedCacheLoad::PagedCacheLoadNz<int8_t> op;
-    op.Init(keyCacheInGm, valueCacheInGm, blockTablesInGm,
-             contextLensInGm, seqStartsInGm, keyOutGm, valueOutGm, tilingParaGm);
+    op.Init(keyCacheInGm, valueCacheInGm, blockTablesInGm, contextLensInGm, seqStartsInGm, keyOutGm, valueOutGm,
+            tilingParaGm);
     op.Process();
 }

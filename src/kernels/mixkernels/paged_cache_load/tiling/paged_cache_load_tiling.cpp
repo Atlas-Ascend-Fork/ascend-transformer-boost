@@ -1,12 +1,12 @@
 /*
-* Copyright (c) Huawei Technologies Co., Ltd. 2025. All rights reserved.
-* This program is free software, you can redistribute it and/or modify it under the terms and conditions of
-* CANN Open Software License Agreement Version 2.0 (the "License").
-* Please refer to the License for details. You may not use this file except in compliance with the License.
-* THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
-* INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
-* See LICENSE in the root of the software repository for the full text of the License.
-*/
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 #include <climits>
 #include <mki/launch_param.h>
 #include <mki/kernel_info.h>
@@ -40,14 +40,14 @@ bool CommonPagedCacheLoadTiling(const LaunchParam &launchParam, KernelInfo &kern
             break;
         case OpParam::PagedCacheLoad::PAGED_CACHE_LOAD_ND:
             blockSize = static_cast<int32_t>(kCacheShape.at(DIM_1));
-            tokenSizeK = static_cast<int32_t>(kShape.at(DIM_1)*kShape.at(DIM_2));
-            tokenSizeV = static_cast<int32_t>(vShape.at(DIM_1)*vShape.at(DIM_2));
+            tokenSizeK = static_cast<int32_t>(kShape.at(DIM_1) * kShape.at(DIM_2));
+            tokenSizeV = static_cast<int32_t>(vShape.at(DIM_1) * vShape.at(DIM_2));
             break;
         default:
             return false;
     }
 
-    int32_t numTokens = static_cast<int32_t>(blockTablesShape.at(DIM_0)); // block tables row
+    int32_t numTokens = static_cast<int32_t>(blockTablesShape.at(DIM_0));    // block tables row
     int32_t numblkTabCol = static_cast<int32_t>(blockTablesShape.at(DIM_1)); // block tables column
 
     TensorDType inDtypeK = launchParam.GetInTensor(DIM_0).desc.dtype;
@@ -63,12 +63,12 @@ bool CommonPagedCacheLoadTiling(const LaunchParam &launchParam, KernelInfo &kern
     MKI_CHECK(typeByteK > 0 && typeByteK <= INT_MAX, "typeByteK is invalid", return false);
     MKI_CHECK(typeByteV > 0 && typeByteV <= INT_MAX, "typeByteV is invalid", return false);
     MKI_CHECK(tokenSizeK <= INT_MAX / blockSize / static_cast<int32_t>(typeByteK),
-        "tokenSizeK * blockSize is too large", return false);
+              "tokenSizeK * blockSize is too large", return false);
     MKI_CHECK(tokenSizeV <= INT_MAX / blockSize / static_cast<int32_t>(typeByteV),
-        "tokenSizeV * blockSize is too large", return false);
+              "tokenSizeV * blockSize is too large", return false);
 
     PagedCacheLoadTilingData *tilingDataPtr =
-            reinterpret_cast<PagedCacheLoadTilingData *>(kernelInfo.GetTilingHostAddr());
+        reinterpret_cast<PagedCacheLoadTilingData *>(kernelInfo.GetTilingHostAddr());
 
     tilingDataPtr->blockSize = blockSize;
     tilingDataPtr->numTokens = numTokens;
@@ -80,10 +80,10 @@ bool CommonPagedCacheLoadTiling(const LaunchParam &launchParam, KernelInfo &kern
     tilingDataPtr->cuSeqLens = param.cuSeqLens;
     tilingDataPtr->typeByteV = static_cast<int32_t>(typeByteV);
 
-    MKI_LOG(INFO) << "blockSize: " << tilingDataPtr->blockSize << ", numTokens: " <<
-        tilingDataPtr->numTokens << ", numblkTabCol: " << tilingDataPtr->numblkTabCol <<
-        ", tokenSizeK: " << tilingDataPtr->tokenSizeK << ", tokenSizeV: " <<
-        tilingDataPtr->tokenSizeV << ", typeByteK: " << tilingDataPtr->typeByteK << ", typeByteV: " << tilingDataPtr->typeByteV;
+    MKI_LOG(INFO) << "blockSize: " << tilingDataPtr->blockSize << ", numTokens: " << tilingDataPtr->numTokens
+                  << ", numblkTabCol: " << tilingDataPtr->numblkTabCol << ", tokenSizeK: " << tilingDataPtr->tokenSizeK
+                  << ", tokenSizeV: " << tilingDataPtr->tokenSizeV << ", typeByteK: " << tilingDataPtr->typeByteK
+                  << ", typeByteV: " << tilingDataPtr->typeByteV;
 
     return true;
 }
@@ -111,11 +111,11 @@ uint32_t PagedCacheLoadGetBlockDim(const LaunchParam &launchParam)
 Status PagedCacheLoadTiling(const LaunchParam &launchParam, KernelInfo &kernelInfo)
 {
     PagedCacheLoadTilingData *tilingDataPtr =
-            reinterpret_cast<PagedCacheLoadTilingData *>(kernelInfo.GetTilingHostAddr());
+        reinterpret_cast<PagedCacheLoadTilingData *>(kernelInfo.GetTilingHostAddr());
     MKI_CHECK(tilingDataPtr != nullptr, "tilingHost should not be empty",
-        return Status::FailStatus(ERROR_INVALID_VALUE, "tilingHost should not be empty"));
+              return Status::FailStatus(ERROR_INVALID_VALUE, "tilingHost should not be empty"));
     MKI_CHECK(CommonPagedCacheLoadTiling(launchParam, kernelInfo), "value is invalid",
-        return Status::FailStatus(ERROR_INVALID_VALUE));
+              return Status::FailStatus(ERROR_INVALID_VALUE));
     kernelInfo.SetBlockDim(PagedCacheLoadGetBlockDim(launchParam));
     return Status::OkStatus();
 }

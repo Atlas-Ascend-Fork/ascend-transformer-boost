@@ -1,3 +1,12 @@
+/*
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 #include <acl/acl.h>
 #include "utils/log.h"
 #include "utils/utils.h"
@@ -6,8 +15,7 @@
 // 全局MemoryManager实例
 static MemoryManager g_memoryManager;
 
-MemoryManager::MemoryManager()
-{}
+MemoryManager::MemoryManager() {}
 
 void MemoryManager::CreateMemoryPool(size_t poolSize)
 {
@@ -16,7 +24,6 @@ void MemoryManager::CreateMemoryPool(size_t poolSize)
     // 获取全部Device的数量
     CHECK_RET(aclrtGetDeviceCount(&deviceCount), "get devicecount fail");
     for (size_t i = 0; i < deviceCount; i++) {
-
         // 指定操作的Device
         aclrtSetDevice(i);
 
@@ -61,4 +68,3 @@ MemoryManager &GetMemoryManager()
 {
     return g_memoryManager;
 }
-

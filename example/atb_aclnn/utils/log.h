@@ -1,3 +1,12 @@
+/*
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 #ifndef LOG_H
 #define LOG_H
 
@@ -10,8 +19,7 @@
 #include <mutex>
 
 // 定义日志级别
-enum class LogLevel
-{
+enum class LogLevel {
     DEBUG,
     INFO,
     WARNING,
@@ -25,15 +33,13 @@ const char *logLevelToString(LogLevel level);
 std::string getCurrentTime();
 
 // 日志类
-class Logger
-{
+class Logger {
 public:
     // 构造函数
     Logger(const std::string &filename, LogLevel minLevel = LogLevel::INFO) : minLogLevel(minLevel)
     {
         logFile.open(filename, std::ios::out | std::ios::app);
-        if (!logFile.is_open())
-        {
+        if (!logFile.is_open()) {
             std::cerr << "Failed to open log file: " << filename << std::endl;
         }
     }
@@ -41,8 +47,7 @@ public:
     // 析构函数
     ~Logger()
     {
-        if (logFile.is_open())
-        {
+        if (logFile.is_open()) {
             logFile.close();
         }
     }
@@ -54,20 +59,17 @@ public:
     }
 
     // 打印日志
-    template <typename... Args>
-    void log(LogLevel level, const char *file, int line, const char *format, Args... args)
+    template <typename... Args> void log(LogLevel level, const char *file, int line, const char *format, Args... args)
     {
         std::lock_guard<std::mutex> lock(mutex);
-        if (level >= minLogLevel)
-        {
+        if (level >= minLogLevel) {
             std::stringstream ss;
             ss << "[" << getCurrentTime() << "] [" << logLevelToString(level) << "] [" << file << ":" << line << "] ";
             (ss << ... << args);
 
             std::string logMessage = ss.str();
             std::cout << logMessage << std::endl;
-            if (logFile.is_open())
-            {
+            if (logFile.is_open()) {
                 logFile << logMessage << std::endl;
             }
         }
@@ -92,4 +94,3 @@ static Logger g_logger("app.log", LogLevel::DEBUG);
 #define LOG_ERROR(...) LOG_HELPER(LogLevel::ERROR, ##__VA_ARGS__)
 
 #endif
-

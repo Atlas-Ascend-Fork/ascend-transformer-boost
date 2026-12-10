@@ -1,12 +1,12 @@
 /*
-* Copyright (c) Huawei Technologies Co., Ltd. 2025. All rights reserved.
-* This program is free software, you can redistribute it and/or modify it under the terms and conditions of
-* CANN Open Software License Agreement Version 2.0 (the "License").
-* Please refer to the License for details. You may not use this file except in compliance with the License.
-* THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
-* INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
-* See LICENSE in the root of the software repository for the full text of the License.
-*/
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 #include <mki/base/operation_base.h>
 #include <mki/utils/log/log.h>
 #include <mki/utils/const/op_const.h>
@@ -24,8 +24,8 @@ public:
     Kernel *GetBestKernel(const LaunchParam &launchParam) const override
     {
         MKI_CHECK(IsConsistent(launchParam), "Failed to check consistent", return nullptr);
-        MKI_CHECK(launchParam.GetParam().Type() == typeid(OpParam::PagedCacheLoad),
-            "OpParam is invalid", return nullptr);
+        MKI_CHECK(launchParam.GetParam().Type() == typeid(OpParam::PagedCacheLoad), "OpParam is invalid",
+                  return nullptr);
         auto param = AnyCast<OpParam::PagedCacheLoad>(launchParam.GetParam());
         switch (param.type) {
             case OpParam::PagedCacheLoad::PAGED_CACHE_LOAD_NZ:
@@ -92,10 +92,10 @@ public:
         auto param = AnyCast<OpParam::PagedCacheLoad>(launchParam.GetParam());
         if (!param.cuSeqLens) {
             MKI_CHECK(blockTables.desc.dims[DIM_0] == contextLens.desc.dims[DIM_0],
-                "contextLens's dim_0 must be same as blockTables's dim_0", return false);
+                      "contextLens's dim_0 must be same as blockTables's dim_0", return false);
         } else {
-            MKI_CHECK((blockTables.desc.dims[DIM_0]+1) == contextLens.desc.dims[DIM_0],
-                "contextLens's dim_0 must be same as blockTables's dim_0+1", return false);
+            MKI_CHECK((blockTables.desc.dims[DIM_0] + 1) == contextLens.desc.dims[DIM_0],
+                      "contextLens's dim_0 must be same as blockTables's dim_0+1", return false);
         }
         if (param.hasSeqStarts) {
             auto &seqStarts = launchParam.GetInTensor(DIM_6);
@@ -103,7 +103,7 @@ public:
             MKI_CHECK(seqStarts.desc.dtype == TENSOR_DTYPE_INT32, "seqStarts should be int32", return false);
             MKI_CHECK(seqStarts.desc.dims.size() == DIM_1, "seqStarts's dim num should be " << DIM_1, return false);
             MKI_CHECK(blockTables.desc.dims[DIM_0] == seqStarts.desc.dims[DIM_0],
-                "seqStarts's dim_0 must be same as blockTables's dim_0", return false);
+                      "seqStarts's dim_0 must be same as blockTables's dim_0", return false);
         }
 
         return true;
@@ -119,15 +119,15 @@ public:
 
         auto inDtype = keyCache.desc.dtype;
         MKI_CHECK((inDtype == TENSOR_DTYPE_FLOAT16 || inDtype == TENSOR_DTYPE_BF16 || inDtype == TENSOR_DTYPE_INT8),
-            "K&V&KCache&VCache should be either int8 OR float16 OR bfloat16",
-            return Status::FailStatus(ERROR_INFERSHAPE_ERROR));
+                  "K&V&KCache&VCache should be either int8 OR float16 OR bfloat16",
+                  return Status::FailStatus(ERROR_INFERSHAPE_ERROR));
 
         MKI_CHECK(keyCache.desc.dims.size() == DIM_4 && valueCache.desc.dims.size() == DIM_4,
-            "KCache&VCache's dim num should be " << DIM_4, return Status::FailStatus(ERROR_INFERSHAPE_ERROR));
+                  "KCache&VCache's dim num should be " << DIM_4, return Status::FailStatus(ERROR_INFERSHAPE_ERROR));
         auto numBlocks = keyCache.desc.dims[DIM_0];
         auto blockSize = keyCache.desc.dims[DIM_1];
         MKI_CHECK(valueCache.desc.dims[DIM_0] == numBlocks && valueCache.desc.dims[DIM_1] == blockSize,
-            "dim_0, dim_1 of KCache/VCache should be same", return Status::FailStatus(ERROR_INFERSHAPE_ERROR));
+                  "dim_0, dim_1 of KCache/VCache should be same", return Status::FailStatus(ERROR_INFERSHAPE_ERROR));
 
         auto numHeads = keyCache.desc.dims[DIM_2];
         auto headSizeK = keyCache.desc.dims[DIM_3];
@@ -142,17 +142,19 @@ public:
                       0,
                   "dim_2*dim_3 of VCache should be 32B aligned", return Status::FailStatus(ERROR_INFERSHAPE_ERROR));
 
-        MKI_CHECK(key.desc.dims.size() == DIM_3 && value.desc.dims.size() == DIM_3,
-            "K&V's dim num should be " << DIM_3, return Status::FailStatus(ERROR_INFERSHAPE_ERROR));
-        MKI_CHECK(key.desc.dtype == inDtype && value.desc.dtype == inDtype,
-            "K&V's dtype must be same as KCache&VCache", return Status::FailStatus(ERROR_INFERSHAPE_ERROR));
-        MKI_CHECK(key.desc.dims[DIM_0] == value.desc.dims[DIM_0],
-            "K&V's dim_0 must be same", return Status::FailStatus(ERROR_INFERSHAPE_ERROR));
+        MKI_CHECK(key.desc.dims.size() == DIM_3 && value.desc.dims.size() == DIM_3, "K&V's dim num should be " << DIM_3,
+                  return Status::FailStatus(ERROR_INFERSHAPE_ERROR));
+        MKI_CHECK(key.desc.dtype == inDtype && value.desc.dtype == inDtype, "K&V's dtype must be same as KCache&VCache",
+                  return Status::FailStatus(ERROR_INFERSHAPE_ERROR));
+        MKI_CHECK(key.desc.dims[DIM_0] == value.desc.dims[DIM_0], "K&V's dim_0 must be same",
+                  return Status::FailStatus(ERROR_INFERSHAPE_ERROR));
 
-        MKI_CHECK(key.desc.dims[DIM_1] == keyCache.desc.dims[DIM_2] && key.desc.dims[DIM_2] == keyCache.desc.dims[DIM_3],
-            "dim_1/2 of K must be same as dim_2/3 of KCache", return Status::FailStatus(ERROR_INFERSHAPE_ERROR));
-        MKI_CHECK(value.desc.dims[DIM_1] == valueCache.desc.dims[DIM_2] && value.desc.dims[DIM_2] == valueCache.desc.dims[DIM_3],
-            "dim_1/2 of V must be same as dim_2/3 of VCache", return Status::FailStatus(ERROR_INFERSHAPE_ERROR));
+        MKI_CHECK(key.desc.dims[DIM_1] == keyCache.desc.dims[DIM_2] &&
+                      key.desc.dims[DIM_2] == keyCache.desc.dims[DIM_3],
+                  "dim_1/2 of K must be same as dim_2/3 of KCache", return Status::FailStatus(ERROR_INFERSHAPE_ERROR));
+        MKI_CHECK(value.desc.dims[DIM_1] == valueCache.desc.dims[DIM_2] &&
+                      value.desc.dims[DIM_2] == valueCache.desc.dims[DIM_3],
+                  "dim_1/2 of V must be same as dim_2/3 of VCache", return Status::FailStatus(ERROR_INFERSHAPE_ERROR));
 
         return Status::OkStatus();
     }
@@ -168,45 +170,45 @@ public:
         auto inDtypeK = keyCache.desc.dtype;
         auto inDtypeV = valueCache.desc.dtype;
         MKI_CHECK((inDtypeK == TENSOR_DTYPE_FLOAT16 || inDtypeK == TENSOR_DTYPE_BF16 || inDtypeK == TENSOR_DTYPE_INT8),
-            "K&V&KCache&VCache should be either int8 OR float16 OR bfloat16",
-            return Status::FailStatus(ERROR_INFERSHAPE_ERROR));
+                  "K&V&KCache&VCache should be either int8 OR float16 OR bfloat16",
+                  return Status::FailStatus(ERROR_INFERSHAPE_ERROR));
         MKI_CHECK((inDtypeV == TENSOR_DTYPE_FLOAT16 || inDtypeV == TENSOR_DTYPE_BF16 || inDtypeV == TENSOR_DTYPE_INT8),
-            "K&V&KCache&VCache should be either int8 OR float16 OR bfloat16",
-            return Status::FailStatus(ERROR_INFERSHAPE_ERROR));
+                  "K&V&KCache&VCache should be either int8 OR float16 OR bfloat16",
+                  return Status::FailStatus(ERROR_INFERSHAPE_ERROR));
 
         MKI_CHECK(keyCache.desc.dims.size() == DIM_4 && valueCache.desc.dims.size() == DIM_4,
-            "KCache&VCache's dim num should be " << DIM_4, return Status::FailStatus(ERROR_INFERSHAPE_ERROR));
+                  "KCache&VCache's dim num should be " << DIM_4, return Status::FailStatus(ERROR_INFERSHAPE_ERROR));
         auto numBlocks = keyCache.desc.dims[DIM_0];
         auto blockSize = keyCache.desc.dims[DIM_2];
         MKI_CHECK(valueCache.desc.dims[DIM_0] == numBlocks && valueCache.desc.dims[DIM_2] == blockSize,
-            "dim_0, dim_2 of KCache/VCache should be same", return Status::FailStatus(ERROR_INFERSHAPE_ERROR));
+                  "dim_0, dim_2 of KCache/VCache should be same", return Status::FailStatus(ERROR_INFERSHAPE_ERROR));
 
-        MKI_CHECK(key.desc.dims.size() == DIM_2 && value.desc.dims.size() == DIM_2,
-            "K&V's dim num should be " << DIM_2, return Status::FailStatus(ERROR_INFERSHAPE_ERROR));
+        MKI_CHECK(key.desc.dims.size() == DIM_2 && value.desc.dims.size() == DIM_2, "K&V's dim num should be " << DIM_2,
+                  return Status::FailStatus(ERROR_INFERSHAPE_ERROR));
         MKI_CHECK(key.desc.dtype == inDtypeK && value.desc.dtype == inDtypeV,
-            "K&V's dtype must be same as KCache&VCache", return Status::FailStatus(ERROR_INFERSHAPE_ERROR));
-        MKI_CHECK(key.desc.dims[DIM_0] == value.desc.dims[DIM_0],
-            "K&V's dim_0 must be same", return Status::FailStatus(ERROR_INFERSHAPE_ERROR));
+                  "K&V's dtype must be same as KCache&VCache", return Status::FailStatus(ERROR_INFERSHAPE_ERROR));
+        MKI_CHECK(key.desc.dims[DIM_0] == value.desc.dims[DIM_0], "K&V's dim_0 must be same",
+                  return Status::FailStatus(ERROR_INFERSHAPE_ERROR));
 
         uint32_t eleNumAlignedK = (inDtypeK == TENSOR_DTYPE_FLOAT16 || inDtypeK == TENSOR_DTYPE_BF16) ? 16 : 32;
         uint32_t eleNumAlignedV = (inDtypeV == TENSOR_DTYPE_FLOAT16 || inDtypeV == TENSOR_DTYPE_BF16) ? 16 : 32;
-        MKI_CHECK(keyCache.desc.dims[DIM_3] == eleNumAlignedK && valueCache.desc.dims[DIM_3] == eleNumAlignedV
-            && key.desc.dims[DIM_1] == keyCache.desc.dims[DIM_1] * eleNumAlignedK
-            && value.desc.dims[DIM_1] == valueCache.desc.dims[DIM_1] * eleNumAlignedV,
-            "NZ format tensor dim should be aligned to eleNumAligned",
-            return Status::FailStatus(ERROR_INFERSHAPE_ERROR));
+        MKI_CHECK(keyCache.desc.dims[DIM_3] == eleNumAlignedK && valueCache.desc.dims[DIM_3] == eleNumAlignedV &&
+                      key.desc.dims[DIM_1] == keyCache.desc.dims[DIM_1] * eleNumAlignedK &&
+                      value.desc.dims[DIM_1] == valueCache.desc.dims[DIM_1] * eleNumAlignedV,
+                  "NZ format tensor dim should be aligned to eleNumAligned",
+                  return Status::FailStatus(ERROR_INFERSHAPE_ERROR));
 
         return Status::OkStatus();
     }
 
     Status InferShapeImpl(const LaunchParam &launchParam, SVector<Tensor> &outTensors) const override
     {
-        MKI_CHECK(launchParam.GetParam().Type() == typeid(OpParam::PagedCacheLoad),
-            "OpParam is invalid", return Status::FailStatus(ERROR_INFERSHAPE_ERROR));
+        MKI_CHECK(launchParam.GetParam().Type() == typeid(OpParam::PagedCacheLoad), "OpParam is invalid",
+                  return Status::FailStatus(ERROR_INFERSHAPE_ERROR));
 
         // check common part
         MKI_CHECK(CheckCommonPagedCacheLoad(launchParam), "Failed to check common launch param",
-            return Status::FailStatus(ERROR_INFERSHAPE_ERROR));
+                  return Status::FailStatus(ERROR_INFERSHAPE_ERROR));
 
         // generate output
         auto &tensorKeyIn = launchParam.GetInTensor(DIM_4);
@@ -223,7 +225,7 @@ public:
                 return CheckPagedCacheLoadNd(launchParam);
             default:
                 return Status::FailStatus(ERROR_ATTR_INVALID_TYPE,
-                    "Failed to check reshape param, type of specificParam is invalid");
+                                          "Failed to check reshape param, type of specificParam is invalid");
         }
         return Status::OkStatus();
     }

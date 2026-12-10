@@ -1,12 +1,12 @@
 /*
-* Copyright (c) Huawei Technologies Co., Ltd. 2025. All rights reserved.
-* This program is free software, you can redistribute it and/or modify it under the terms and conditions of
-* CANN Open Software License Agreement Version 2.0 (the "License").
-* Please refer to the License for details. You may not use this file except in compliance with the License.
-* THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
-* INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
-* See LICENSE in the root of the software repository for the full text of the License.
-*/
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 
 #ifndef MOE_GATE_CORR_H
 #define MOE_GATE_CORR_H
@@ -30,21 +30,10 @@
 
 using namespace AsdOps;
 
-template <
-    class L1TileShape_,
-    class L0TileShape_,
-    class LayoutA,
-    class LayoutB,
-    class LayoutC,
-    class ElementInput,
-    class ElementOutput
->
-inline __aicore__ void MoeGateCorr(
-    GemmCoord problemShape,
-    GM_ADDR gmA, LayoutA layoutA,
-    GM_ADDR gmB, LayoutB layoutB,
-    GM_ADDR gmC, LayoutC layoutC
-)
+template <class L1TileShape_, class L0TileShape_, class LayoutA, class LayoutB, class LayoutC, class ElementInput,
+          class ElementOutput>
+inline __aicore__ void MoeGateCorr(GemmCoord problemShape, GM_ADDR gmA, LayoutA layoutA, GM_ADDR gmB, LayoutB layoutB,
+                                   GM_ADDR gmC, LayoutC layoutC)
 {
     constexpr uint32_t preloadStages = 1;
     constexpr uint32_t l1Stages = 2;
@@ -53,11 +42,8 @@ inline __aicore__ void MoeGateCorr(
     constexpr uint32_t l0CStages = 1;
     constexpr bool enableUnitFlag = true;
     constexpr bool enableShuffleK = true;
-    using DispatchPolicy = Gemm::MmadAtlasA2PreloadAsyncWithCallback<
-        preloadStages,
-        l1Stages, l0AStages, l0BStages, l0CStages,
-        enableUnitFlag, enableShuffleK
-    >;
+    using DispatchPolicy = Gemm::MmadAtlasA2PreloadAsyncWithCallback<preloadStages, l1Stages, l0AStages, l0BStages,
+                                                                     l0CStages, enableUnitFlag, enableShuffleK>;
     using L1TileShape = L1TileShape_;
     using L0TileShape = L0TileShape_;
 
@@ -90,4 +76,4 @@ inline __aicore__ MoeGateCorrTilingData GetTilingData(GM_ADDR tiling)
     return tilingData;
 }
 
-#endif  // MOE_GATE_CORR_H
+#endif // MOE_GATE_CORR_H

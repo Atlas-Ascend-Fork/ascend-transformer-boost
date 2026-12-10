@@ -1,3 +1,12 @@
+/*
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 #define USE_MEMPOOL
 
 #include "model/model.h"
@@ -116,8 +125,8 @@ void Model::CreateModelOutput()
     LOG_INFO("CreateModelOutput end");
 }
 
-atb::Status Model::InferShape(
-    const atb::SVector<atb::TensorDesc> &inTensorDescs, atb::SVector<atb::TensorDesc> &outTensorDescs)
+atb::Status Model::InferShape(const atb::SVector<atb::TensorDesc> &inTensorDescs,
+                              atb::SVector<atb::TensorDesc> &outTensorDescs)
 {
     // 输出的shape和输入是相同的。取第一个的输入即可
     outTensorDescs.at(0) = modelInTensors_.at(0).desc;
@@ -222,7 +231,7 @@ void Model::CreateWorkspaceBuffer(int nodeId, int workspaceSizeNeeded)
 void Model::FreeResource()
 {
     LOG_INFO("FreeResource start");
-    auto status = aclrtDestroyStream(modelStream_);  // 销毁stream
+    auto status = aclrtDestroyStream(modelStream_); // 销毁stream
     CHECK_RET(status, "aclrtDestroyStream failed");
 
     // 释放operation
@@ -233,7 +242,7 @@ void Model::FreeResource()
 #endif
     }
 
-    status = atb::DestroyContext(modeContext_);  // 销毁context
+    status = atb::DestroyContext(modeContext_); // 销毁context
     CHECK_RET(status, "aclrtDestroyStream failed");
 
     // 销毁输入tensor
@@ -251,7 +260,7 @@ void Model::FreeResource()
         aclrtFree(internalTensors_.at(i).deviceData);
     }
 
-    aclrtResetDevice(deviceId_);  // 重置deviceId
+    aclrtResetDevice(deviceId_); // 重置deviceId
     LOG_INFO("FreeResource end");
 }
 
@@ -262,4 +271,3 @@ void Model::WaitFinish()
     auto ret = aclrtSynchronizeStream(modelStream_);
     CHECK_RET(ret, "sync error!");
 }
-

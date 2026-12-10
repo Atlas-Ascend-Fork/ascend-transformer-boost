@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Huawei Technologies Co., Ltd. 2024. All rights reserved.
+ * Copyright (c) 2024 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -23,12 +23,17 @@ constexpr uint32_t CONST_128 = 128;
 constexpr uint32_t CONST_256 = 256;
 constexpr uint32_t L0C_SIZE = 128 * 1024;
 
-template <typename T = uint32_t> inline T Max(const T a, const T b) { return a > b ? a : b; }
+template <typename T = uint32_t> inline T Max(const T a, const T b)
+{
+    return a > b ? a : b;
+}
 
-template <typename T = uint32_t> inline T Min(const T a, const T b) { return a < b ? a : b; }
+template <typename T = uint32_t> inline T Min(const T a, const T b)
+{
+    return a < b ? a : b;
+}
 
-struct MatMulInfoNd : public MatMulInfoCommon {
-};
+struct MatMulInfoNd : public MatMulInfoCommon {};
 
 struct OpShapeNd {
     uint32_t batchSize{0};
@@ -58,5 +63,5 @@ struct PpTilingDataNd {
 };
 
 Status PpTilingNd(const LaunchParam &launchParam, KernelInfo &kernelInfo);
-}
+} // namespace AsdOps
 #endif // PP_MATMUL_ND_TILING_H

@@ -1,8 +1,16 @@
+/*
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 #include "aclnn/aclnn_operation_base.h"
 #include "utils/log.h"
 
-AclnnBaseOperation::AclnnBaseOperation(const std::string &opName) : opName_(opName)
-{}
+AclnnBaseOperation::AclnnBaseOperation(const std::string &opName) : opName_(opName) {}
 
 AclnnBaseOperation::~AclnnBaseOperation()
 {
@@ -14,8 +22,8 @@ std::string AclnnBaseOperation::GetName() const
     return opName_;
 }
 
-atb::Status AclnnBaseOperation::Setup(
-    const atb::VariantPack &variantPack, uint64_t &workspaceSize, atb::Context *context)
+atb::Status AclnnBaseOperation::Setup(const atb::VariantPack &variantPack, uint64_t &workspaceSize,
+                                      atb::Context *context)
 {
     LOG_INFO(opName_ + " setup start");
 
@@ -29,8 +37,8 @@ atb::Status AclnnBaseOperation::Setup(
     // 调用子类，获取Executor和Workspace
     ret = SetAclnnWorkspaceExecutor();
     if (ret != 0) {
-        LOG_ERROR(
-            opName_ + " call CreateAclnnVaSetAclnnWorkspaceExecutorriantPack fail, error: " + std::to_string(ret));
+        LOG_ERROR(opName_ +
+                  " call CreateAclnnVaSetAclnnWorkspaceExecutorriantPack fail, error: " + std::to_string(ret));
         return atb::ERROR_INVALID_PARAM;
     }
     // 返回计算出的workspaceSize
@@ -39,8 +47,8 @@ atb::Status AclnnBaseOperation::Setup(
     return ret;
 }
 
-atb::Status AclnnBaseOperation::Execute(
-    const atb::VariantPack &variantPack, uint8_t *workspace, uint64_t workspaceSize, atb::Context *context)
+atb::Status AclnnBaseOperation::Execute(const atb::VariantPack &variantPack, uint8_t *workspace, uint64_t workspaceSize,
+                                        atb::Context *context)
 {
     LOG_INFO(opName_ + " execute start");
     if (!context) {
@@ -82,14 +90,12 @@ atb::Status AclnnBaseOperation::UpdateAclnnVariantPack(const atb::VariantPack &v
             continue;
         }
         aclInTensors_[i]->atbTensor = variantPack.inTensors.at(i);
-        ret = aclSetInputTensorAddr(aclExecutor_,
-            aclInTensors_[i]->tensorIdx,
-            aclInTensors_[i]->tensor,
-            aclInTensors_[i]->atbTensor.deviceData);
+        ret = aclSetInputTensorAddr(aclExecutor_, aclInTensors_[i]->tensorIdx, aclInTensors_[i]->tensor,
+                                    aclInTensors_[i]->atbTensor.deviceData);
 
         if (ret != 0) {
-            LOG_ERROR(
-                "inTensor " + std::to_string(i) + " call UpdateAclTensorDataPtr fail, error: " + std::to_string(ret));
+            LOG_ERROR("inTensor " + std::to_string(i) +
+                      " call UpdateAclTensorDataPtr fail, error: " + std::to_string(ret));
             return atb::ERROR_CANN_ERROR;
         }
     }
@@ -101,17 +107,14 @@ atb::Status AclnnBaseOperation::UpdateAclnnVariantPack(const atb::VariantPack &v
             continue;
         }
         aclOutTensors_[i]->atbTensor = variantPack.outTensors.at(i);
-        ret = aclSetOutputTensorAddr(aclExecutor_,
-            aclOutTensors_[i]->tensorIdx,
-            aclOutTensors_[i]->tensor,
-            aclOutTensors_[i]->atbTensor.deviceData);
+        ret = aclSetOutputTensorAddr(aclExecutor_, aclOutTensors_[i]->tensorIdx, aclOutTensors_[i]->tensor,
+                                     aclOutTensors_[i]->atbTensor.deviceData);
 
         if (ret != 0) {
-            LOG_ERROR(
-                "outTensor " + std::to_string(i) + " call UpdateAclTensorDataPtr fail, error: " + std::to_string(ret));
+            LOG_ERROR("outTensor " + std::to_string(i) +
+                      " call UpdateAclTensorDataPtr fail, error: " + std::to_string(ret));
             return atb::ERROR_CANN_ERROR;
         }
     }
     return atb::NO_ERROR;
 }
-

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Huawei Technologies Co., Ltd. 2024-2025. All rights reserved.
+ * Copyright (c) 2024-2025 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -27,8 +27,7 @@ namespace py = pybind11;
 using namespace atb;
 using namespace atb::infer;
 
-template <typename Container, typename MethodType>
-void AddElements(Container &container, MethodType &method)
+template <typename Container, typename MethodType> void AddElements(Container &container, MethodType &method)
 {
     for (const auto &element : container) {
         method.push_back(element);
@@ -39,8 +38,8 @@ PYBIND11_MODULE(_C, m)
 {
     m.doc() = "Python bindings for torch_atb";
 
-    m.def("set_buffer_size", static_cast<void(*)(uint64_t)>(&TorchAtb::MemoryManager::SetBufferSize),
-          py::arg("bytes"), "Set default workspace buffer size (bytes)");
+    m.def("set_buffer_size", static_cast<void (*)(uint64_t)>(&TorchAtb::MemoryManager::SetBufferSize), py::arg("bytes"),
+          "Set default workspace buffer size (bytes)");
 
     py::class_<TorchAtb::ProfStats>(m, "Prof")
         .def_static("get_prof_stats", &TorchAtb::ProfStats::GetProfStats, py::return_value_policy::reference)
@@ -100,7 +99,7 @@ PYBIND11_MODULE(_C, m)
         .def_readonly("inTensorIds", &TorchAtb::GraphNode::inTensorIds)
         .def_readonly("outTensorIds", &TorchAtb::GraphNode::outTensorIds)
         .def_readonly("operation", &TorchAtb::GraphNode::operation);
-        
+
     py::class_<TorchAtb::GraphBuilder>(m, "Builder")
         .def(py::init<const std::string &>())
         .def("add_input", &TorchAtb::GraphBuilder::AddInput)
@@ -273,10 +272,8 @@ PYBIND11_MODULE(_C, m)
 
     py::class_<LayerNormParam::NormParam>(layerNorm, "NormParam")
         .def(py::init<QuantType, float, int32_t, int32_t, DynamicQuantType>(),
-             py::arg("quant_type") = QuantType::QUANT_UNQUANT,
-             py::arg("epsilon") = 1e-5,
-             py::arg("begin_norm_axis") = 0,
-             py::arg("begin_params_axis") = 0,
+             py::arg("quant_type") = QuantType::QUANT_UNQUANT, py::arg("epsilon") = 1e-5,
+             py::arg("begin_norm_axis") = 0, py::arg("begin_params_axis") = 0,
              py::arg("dynamic_quant_type") = DynamicQuantType::DYNAMIC_QUANT_UNDEFINED)
         .def_readwrite("quant_type", &LayerNormParam::NormParam::quantType)
         .def_readwrite("epsilon", &LayerNormParam::NormParam::epsilon)
@@ -285,22 +282,16 @@ PYBIND11_MODULE(_C, m)
         .def_readwrite("dynamic_quant_type", &LayerNormParam::NormParam::dynamicQuantType);
 
     py::class_<LayerNormParam::PreNormParam>(layerNorm, "PreNormParam")
-        .def(py::init<QuantType, float, uint64_t, float>(),
-             py::arg("quant_type") = QuantType::QUANT_UNQUANT,
-             py::arg("epsilon") = 1e-5,
-             py::arg("op_mode") = 0,
-             py::arg("zoom_scale_value") = 1.0f)
+        .def(py::init<QuantType, float, uint64_t, float>(), py::arg("quant_type") = QuantType::QUANT_UNQUANT,
+             py::arg("epsilon") = 1e-5, py::arg("op_mode") = 0, py::arg("zoom_scale_value") = 1.0f)
         .def_readwrite("quant_type", &LayerNormParam::PreNormParam::quantType)
         .def_readwrite("epsilon", &LayerNormParam::PreNormParam::epsilon)
         .def_readwrite("op_mode", &LayerNormParam::PreNormParam::opMode)
         .def_readwrite("zoom_scale_value", &LayerNormParam::PreNormParam::zoomScaleValue);
 
     py::class_<LayerNormParam::PostNormParam>(layerNorm, "PostNormParam")
-        .def(py::init<QuantType, float, uint64_t, float>(),
-             py::arg("quant_type") = QuantType::QUANT_UNQUANT,
-             py::arg("epsilon") = 1e-5,
-             py::arg("op_mode") = 0,
-             py::arg("zoom_scale_value") = 1.0f)
+        .def(py::init<QuantType, float, uint64_t, float>(), py::arg("quant_type") = QuantType::QUANT_UNQUANT,
+             py::arg("epsilon") = 1e-5, py::arg("op_mode") = 0, py::arg("zoom_scale_value") = 1.0f)
         .def_readwrite("quant_type", &LayerNormParam::PostNormParam::quantType)
         .def_readwrite("epsilon", &LayerNormParam::PostNormParam::epsilon)
         .def_readwrite("op_mode", &LayerNormParam::PostNormParam::opMode)
@@ -345,24 +336,20 @@ PYBIND11_MODULE(_C, m)
         .value("ELEWISE_TANH", ElewiseParam::ElewiseType::ELEWISE_TANH);
 
     py::class_<ElewiseParam::QuantParam>(elewise, "QuantParam")
-        .def(py::init<float, bool, int>(),
-             py::arg("input_scale") = 1.0f,
-             py::arg("asymmetric") = false,
+        .def(py::init<float, bool, int>(), py::arg("input_scale") = 1.0f, py::arg("asymmetric") = false,
              py::arg("input_offset") = 0)
         .def_readwrite("input_scale", &ElewiseParam::QuantParam::inputScale)
         .def_readwrite("asymmetric", &ElewiseParam::QuantParam::asymmetric)
         .def_readwrite("input_offset", &ElewiseParam::QuantParam::inputOffset);
 
     py::class_<ElewiseParam::MulsParam>(elewise, "MulsParam")
-        .def(py::init<float>(),
-             py::arg("var_attr") = 0.0f)
+        .def(py::init<float>(), py::arg("var_attr") = 0.0f)
         .def_readwrite("var_attr", &ElewiseParam::MulsParam::varAttr);
 
     elewise
         .def(py::init<ElewiseParam::ElewiseType, ElewiseParam::QuantParam, ElewiseParam::MulsParam, aclDataType>(),
              py::arg("elewise_type") = ElewiseParam::ElewiseType::ELEWISE_UNDEFINED,
-             py::arg("quant_param") = ElewiseParam::QuantParam(),
-             py::arg("muls_param") = ElewiseParam::MulsParam(),
+             py::arg("quant_param") = ElewiseParam::QuantParam(), py::arg("muls_param") = ElewiseParam::MulsParam(),
              py::arg("out_tensor_type") = aclDataType::ACL_DT_UNDEFINED)
         .def_readwrite("elewise_type", &ElewiseParam::elewiseType)
         .def_readwrite("quant_param", &ElewiseParam::quantParam)
@@ -382,11 +369,8 @@ PYBIND11_MODULE(_C, m)
 
     linear
         .def(py::init<bool, bool, bool, aclDataType, bool, LinearParam::MatmulType, LinearParam::QuantMode>(),
-             py::arg("transpose_a") = false,
-             py::arg("transpose_b") = true,
-             py::arg("has_bias") = true,
-             py::arg("out_data_type") = aclDataType::ACL_DT_UNDEFINED,
-             py::arg("en_accum") = false,
+             py::arg("transpose_a") = false, py::arg("transpose_b") = true, py::arg("has_bias") = true,
+             py::arg("out_data_type") = aclDataType::ACL_DT_UNDEFINED, py::arg("en_accum") = false,
              py::arg("matmul_type") = LinearParam::MatmulType::MATMUL_UNDEFINED,
              py::arg("quant_mode") = LinearParam::QuantMode::QUANT_UNDEFINED)
         .def_readwrite("transpose_a", &LinearParam::transposeA)
@@ -403,7 +387,7 @@ PYBIND11_MODULE(_C, m)
                  SoftmaxParam param;
                  AddElements(axes, param.axes);
                  return param;
-                 }),
+             }),
              py::arg("axes") = py::list())
         .def_readwrite("axes", &SoftmaxParam::axes)
         .def_property(
@@ -464,7 +448,7 @@ PYBIND11_MODULE(_C, m)
         .value("TYPE_DEQUANT_FUSION", SelfAttentionParam::TYPE_DEQUANT_FUSION)
         .value("TYPE_QUANT_QKV_OFFLINE", SelfAttentionParam::TYPE_QUANT_QKV_OFFLINE)
         .value("TYPE_QUANT_QKV_ONLINE", SelfAttentionParam::TYPE_QUANT_QKV_ONLINE);
-    
+
     py::enum_<SelfAttentionParam::CacheType>(selfAttention, "CacheType")
         .value("CACHE_TYPE_NORM", SelfAttentionParam::CACHE_TYPE_NORM)
         .value("CACHE_TYPE_SWA", SelfAttentionParam::CACHE_TYPE_SWA);
@@ -475,25 +459,17 @@ PYBIND11_MODULE(_C, m)
                       float, float, SelfAttentionParam::MaskType, SelfAttentionParam::KvCacheCfg,
                       SelfAttentionParam::ScaleType, InputLayout, uint32_t, SelfAttentionParam::CacheType, uint32_t>(),
              py::arg("quant_type") = SelfAttentionParam::QuantType::TYPE_QUANT_UNQUANT,
-             py::arg("out_data_type") = aclDataType::ACL_DT_UNDEFINED,
-             py::arg("head_num") = 0,
-             py::arg("kv_head_num") = 0,
-             py::arg("q_scale") = 1,
-             py::arg("qk_scale") = 1,
-             py::arg("batch_run_status_enable") = false,
-             py::arg("is_triu_mask") = 0,
+             py::arg("out_data_type") = aclDataType::ACL_DT_UNDEFINED, py::arg("head_num") = 0,
+             py::arg("kv_head_num") = 0, py::arg("q_scale") = 1, py::arg("qk_scale") = 1,
+             py::arg("batch_run_status_enable") = false, py::arg("is_triu_mask") = 0,
              py::arg("calc_type") = SelfAttentionParam::CalcType::UNDEFINED,
              py::arg("kernel_type") = SelfAttentionParam::KernelType::KERNELTYPE_DEFAULT,
-             py::arg("clamp_type") = SelfAttentionParam::ClampType::CLAMP_TYPE_UNDEFINED,
-             py::arg("clamp_min") = 0,
-             py::arg("clamp_max") = 0,
-             py::arg("mask_type") = SelfAttentionParam::MaskType::MASK_TYPE_UNDEFINED,
+             py::arg("clamp_type") = SelfAttentionParam::ClampType::CLAMP_TYPE_UNDEFINED, py::arg("clamp_min") = 0,
+             py::arg("clamp_max") = 0, py::arg("mask_type") = SelfAttentionParam::MaskType::MASK_TYPE_UNDEFINED,
              py::arg("kvcache_cfg") = SelfAttentionParam::KvCacheCfg::K_CACHE_V_CACHE,
              py::arg("scale_type") = SelfAttentionParam::ScaleType::SCALE_TYPE_TOR,
-             py::arg("input_layout") = InputLayout::TYPE_BSND,
-             py::arg("mla_v_head_size") = 0,
-             py::arg("cache_type") = SelfAttentionParam::CacheType::CACHE_TYPE_NORM,
-             py::arg("window_size") = 0)
+             py::arg("input_layout") = InputLayout::TYPE_BSND, py::arg("mla_v_head_size") = 0,
+             py::arg("cache_type") = SelfAttentionParam::CacheType::CACHE_TYPE_NORM, py::arg("window_size") = 0)
         .def_readwrite("quant_type", &SelfAttentionParam::quantType)
         .def_readwrite("out_data_type", &SelfAttentionParam::outDataType)
         .def_readwrite("head_num", &SelfAttentionParam::headNum)
@@ -550,14 +526,11 @@ PYBIND11_MODULE(_C, m)
         .def(py::init<int32_t, float, int32_t, PagedAttentionParam::MaskType, bool, PagedAttentionParam::QuantType,
                       aclDataType, bool, PagedAttentionParam::CompressType, PagedAttentionParam::CalcType,
                       PagedAttentionParam::ScaleType, InputLayout>(),
-             py::arg("head_num") = 0,
-             py::arg("qk_scale") = 1.0,
-             py::arg("kv_head_num") = 0,
+             py::arg("head_num") = 0, py::arg("qk_scale") = 1.0, py::arg("kv_head_num") = 0,
              py::arg("mask_type") = PagedAttentionParam::MaskType::UNDEFINED,
              py::arg("batch_run_status_enable") = false,
              py::arg("quant_type") = PagedAttentionParam::QuantType::TYPE_QUANT_UNQUANT,
-             py::arg("out_data_type") = aclDataType::ACL_DT_UNDEFINED,
-             py::arg("has_quant_offset") = false,
+             py::arg("out_data_type") = aclDataType::ACL_DT_UNDEFINED, py::arg("has_quant_offset") = false,
              py::arg("compress_type") = PagedAttentionParam::CompressType::COMPRESS_TYPE_UNDEFINED,
              py::arg("calc_type") = PagedAttentionParam::CalcType::CALC_TYPE_UNDEFINED,
              py::arg("scale_type") = PagedAttentionParam::ScaleType::SCALE_TYPE_TOR,
@@ -578,9 +551,7 @@ PYBIND11_MODULE(_C, m)
              [](const PagedAttentionParam &param) { return "PagedAttentionParam: " + OpParamToJson(param).dump(); });
 
     py::class_<RopeParam>(m, "RopeParam")
-        .def(py::init<int32_t, int32_t>(),
-             py::arg("rotary_coeff") = 4,
-             py::arg("cos_format") = 0)
+        .def(py::init<int32_t, int32_t>(), py::arg("rotary_coeff") = 4, py::arg("cos_format") = 0)
         .def_readwrite("rotary_coeff", &RopeParam::rotaryCoeff)
         .def_readwrite("cos_format", &RopeParam::cosFormat)
         .def("__repr__", [](const RopeParam &param) { return "RopeParam: " + OpParamToJson(param).dump(); });
@@ -592,10 +563,8 @@ PYBIND11_MODULE(_C, m)
                  param.splitNum = splitNum;
                  AddElements(splitSizes, param.splitSizes);
                  return param;
-                 }),
-             py::arg("split_dim") = 0,
-             py::arg("split_num") = 2,
-             py::arg("split_sizes") = py::list())
+             }),
+             py::arg("split_dim") = 0, py::arg("split_num") = 2, py::arg("split_sizes") = py::list())
         .def_readwrite("split_dim", &SplitParam::splitDim)
         .def_readwrite("split_num", &SplitParam::splitNum)
         .def_property(
@@ -615,25 +584,21 @@ PYBIND11_MODULE(_C, m)
         .def("__repr__", [](const SplitParam &param) { return "SplitParam: " + OpParamToJson(param).dump(); });
 
     py::class_<GatherParam>(m, "GatherParam")
-        .def(py::init<int64_t, int64_t>(),
-             py::arg("axis") = 0,
-             py::arg("batch_dims") = 0)
+        .def(py::init<int64_t, int64_t>(), py::arg("axis") = 0, py::arg("batch_dims") = 0)
         .def_readwrite("axis", &GatherParam::axis)
         .def_readwrite("batch_dims", &GatherParam::batchDims)
         .def("__repr__", [](const GatherParam &param) { return "GatherParam: " + OpParamToJson(param).dump(); });
 
     py::class_<ActivationParam> activation(m, "ActivationParam");
-        
+
     py::enum_<ActivationParam::GeLUMode>(activation, "GeLUMode")
         .value("TANH_MODE", ActivationParam::TANH_MODE)
         .value("NONE_MODE", ActivationParam::NONE_MODE);
 
     activation
         .def(py::init<ActivationType, float, int32_t, ActivationParam::GeLUMode>(),
-             py::arg("activation_type") = ActivationType::ACTIVATION_UNDEFINED,
-             py::arg("scale") = 1.0f,
-             py::arg("dim") = -1,
-             py::arg("gelu_mode") = ActivationParam::GeLUMode::TANH_MODE)
+             py::arg("activation_type") = ActivationType::ACTIVATION_UNDEFINED, py::arg("scale") = 1.0f,
+             py::arg("dim") = -1, py::arg("gelu_mode") = ActivationParam::GeLUMode::TANH_MODE)
         .def_readwrite("activation_type", &ActivationParam::activationType)
         .def_readwrite("scale", &ActivationParam::scale)
         .def_readwrite("dim", &ActivationParam::dim)
@@ -660,10 +625,8 @@ PYBIND11_MODULE(_C, m)
     py::class_<RmsNormParam::NormParam>(rmsNorm, "NormParam")
         .def(py::init<QuantType, float, double, bool, RmsNormParam::PrecisionMode, RmsNormParam::ModelType,
                       DynamicQuantType>(),
-             py::arg("quant_type") = QuantType::QUANT_UNQUANT,
-             py::arg("epsilon") = 1e-5,
-             py::arg("layer_norm_eps") = 1e-5,
-             py::arg("rstd") = false,
+             py::arg("quant_type") = QuantType::QUANT_UNQUANT, py::arg("epsilon") = 1e-5,
+             py::arg("layer_norm_eps") = 1e-5, py::arg("rstd") = false,
              py::arg("precision_mode") = RmsNormParam::PrecisionMode::HIGH_PRECISION_MODE,
              py::arg("model_type") = RmsNormParam::ModelType::LLAMA_MODEL,
              py::arg("dynamic_quant_type") = DynamicQuantType::DYNAMIC_QUANT_UNDEFINED)
@@ -676,19 +639,15 @@ PYBIND11_MODULE(_C, m)
         .def_readwrite("dynamic_quant_type", &RmsNormParam::NormParam::dynamicQuantType);
 
     py::class_<RmsNormParam::PreNormParam>(rmsNorm, "PreNormParam")
-        .def(py::init<QuantType, float, bool>(),
-             py::arg("quant_type") = QuantType::QUANT_UNQUANT,
-             py::arg("epsilon") = 1e-5,
-             py::arg("has_bias") = false)
+        .def(py::init<QuantType, float, bool>(), py::arg("quant_type") = QuantType::QUANT_UNQUANT,
+             py::arg("epsilon") = 1e-5, py::arg("has_bias") = false)
         .def_readwrite("quant_type", &RmsNormParam::PreNormParam::quantType)
         .def_readwrite("epsilon", &RmsNormParam::PreNormParam::epsilon)
         .def_readwrite("has_bias", &RmsNormParam::PreNormParam::hasBias);
 
     py::class_<RmsNormParam::PostNormParam>(rmsNorm, "PostNormParam")
-        .def(py::init<QuantType, float, bool>(),
-             py::arg("quant_type") = QuantType::QUANT_UNQUANT,
-             py::arg("epsilon") = 1e-5,
-             py::arg("has_bias") = false)
+        .def(py::init<QuantType, float, bool>(), py::arg("quant_type") = QuantType::QUANT_UNQUANT,
+             py::arg("epsilon") = 1e-5, py::arg("has_bias") = false)
         .def_readwrite("quant_type", &RmsNormParam::PostNormParam::quantType)
         .def_readwrite("epsilon", &RmsNormParam::PostNormParam::epsilon)
         .def_readwrite("has_bias", &RmsNormParam::PostNormParam::hasBias);
@@ -707,15 +666,10 @@ PYBIND11_MODULE(_C, m)
         .def("__repr__", [](const RmsNormParam &param) { return "RmsNormParam: " + OpParamToJson(param).dump(); });
 
     py::class_<AllGatherParam>(m, "AllGatherParam")
-        .def(py::init<int, int, int, std::string, HcclComm, CommMode, std::string, std::string>(),
-             py::arg("rank") = 0,
-             py::arg("rank_size") = 0,
-             py::arg("rank_root") = 0,
-             py::arg("backend") = "hccl",
-             py::arg("hccl_comm") = nullptr,
-             py::arg("comm_mode") = CommMode::COMM_MULTI_PROCESS,
-             py::arg("rank_table_file") = "",
-             py::arg("comm_domain") = "")
+        .def(py::init<int, int, int, std::string, HcclComm, CommMode, std::string, std::string>(), py::arg("rank") = 0,
+             py::arg("rank_size") = 0, py::arg("rank_root") = 0, py::arg("backend") = "hccl",
+             py::arg("hccl_comm") = nullptr, py::arg("comm_mode") = CommMode::COMM_MULTI_PROCESS,
+             py::arg("rank_table_file") = "", py::arg("comm_domain") = "")
         .def_readwrite("rank", &AllGatherParam::rank)
         .def_readwrite("rank_size", &AllGatherParam::rankSize)
         .def_readwrite("rank_root", &AllGatherParam::rankRoot)
@@ -727,18 +681,15 @@ PYBIND11_MODULE(_C, m)
         .def("__repr__", [](const AllGatherParam &param) { return "AllGatherParam: " + OpParamToJson(param).dump(); });
 
     py::class_<AsStridedParam>(m, "AsStridedParam")
-        .def(py::init([](const std::vector<int64_t> &size,
-                         const std::vector<int64_t> &stride,
+        .def(py::init([](const std::vector<int64_t> &size, const std::vector<int64_t> &stride,
                          const std::vector<int64_t> &offset) {
-                AsStridedParam param;
-                AddElements(size, param.size);
-                AddElements(stride, param.stride);
-                AddElements(offset, param.offset);
-                return param;
-                }),
-             py::arg("size") = py::list(),
-             py::arg("stride") = py::list(),
-             py::arg("offset") = py::list())
+                 AsStridedParam param;
+                 AddElements(size, param.size);
+                 AddElements(stride, param.stride);
+                 AddElements(offset, param.offset);
+                 return param;
+             }),
+             py::arg("size") = py::list(), py::arg("stride") = py::list(), py::arg("offset") = py::list())
         .def_readwrite("size", &AsStridedParam::size)
         .def_readwrite("stride", &AsStridedParam::stride)
         .def_readwrite("offset", &AsStridedParam::offset)
@@ -793,10 +744,8 @@ PYBIND11_MODULE(_C, m)
                  param.exclusive = exclusive;
                  param.reverse = reverse;
                  return param;
-                 }),
-             py::arg("axes") = py::list(),
-             py::arg("exclusive") = false,
-             py::arg("reverse") = false)
+             }),
+             py::arg("axes") = py::list(), py::arg("exclusive") = false, py::arg("reverse") = false)
         .def_readwrite("axes", &CumsumParam::axes)
         .def_readwrite("exclusive", &CumsumParam::exclusive)
         .def_readwrite("reverse", &CumsumParam::reverse)
@@ -817,24 +766,20 @@ PYBIND11_MODULE(_C, m)
         .def("__repr__", [](const CumsumParam &param) { return "CumsumParam: " + OpParamToJson(param).dump(); });
 
     py::class_<DynamicNTKParam>(m, "DynamicNTKParam")
-        .def(py::init<aclDataType>(),
-             py::arg("out_data_type") = aclDataType::ACL_DT_UNDEFINED)
+        .def(py::init<aclDataType>(), py::arg("out_data_type") = aclDataType::ACL_DT_UNDEFINED)
         .def_readwrite("out_data_type", &DynamicNTKParam::outDataType)
         .def("__repr__",
              [](const DynamicNTKParam &param) { return "DynamicNTKParam: " + OpParamToJson(param).dump(); });
 
     py::class_<MultinomialParam>(m, "MultinomialParam")
-        .def(py::init<uint32_t, uint32_t>(),
-             py::arg("num_samples") = 1,
-             py::arg("rand_seed") = 0)
+        .def(py::init<uint32_t, uint32_t>(), py::arg("num_samples") = 1, py::arg("rand_seed") = 0)
         .def_readwrite("num_samples", &MultinomialParam::numSamples)
         .def_readwrite("rand_seed", &MultinomialParam::randSeed)
         .def("__repr__",
              [](const MultinomialParam &param) { return "MultinomialParam: " + OpParamToJson(param).dump(); });
 
     py::class_<ConcatParam>(m, "ConcatParam")
-        .def(py::init<int>(),
-             py::arg("concat_dim") = 0)
+        .def(py::init<int>(), py::arg("concat_dim") = 0)
         .def_readwrite("concat_dim", &ConcatParam::concatDim)
         .def("__repr__", [](const ConcatParam &param) { return "ConcatParam: " + OpParamToJson(param).dump(); });
 
@@ -844,9 +789,8 @@ PYBIND11_MODULE(_C, m)
                  AddElements(offsets, param.offsets);
                  AddElements(size, param.size);
                  return param;
-                 }),
-             py::arg("offsets") = py::list(),
-             py::arg("size") = py::list())
+             }),
+             py::arg("offsets") = py::list(), py::arg("size") = py::list())
         .def_readwrite("offsets", &SliceParam::offsets)
         .def_readwrite("size", &SliceParam::size)
         .def_property(
@@ -884,7 +828,7 @@ PYBIND11_MODULE(_C, m)
                  TransposeParam param;
                  AddElements(perm, param.perm);
                  return param;
-                 }),
+             }),
              py::arg("perm") = py::list())
         .def_readwrite("perm", &TransposeParam::perm)
         .def_property(
@@ -906,16 +850,14 @@ PYBIND11_MODULE(_C, m)
     py::class_<GatingParam>(m, "GatingParam")
         .def(py::init([](int32_t topkExpertNum, int32_t cumSumNum, bool cumSumInt64,
                          const std::vector<int32_t> &deviceExpert) {
-                GatingParam param;
-                param.topkExpertNum = topkExpertNum;
-                param.cumSumNum = cumSumNum;
-                param.cumSumInt64 = cumSumInt64;
-                AddElements(deviceExpert, param.deviceExpert);
-                return param;
-                }),
-             py::arg("topk_expert_num") = 1,
-             py::arg("cum_sum_num") = 0,
-             py::arg("cum_sum_int64") = false,
+                 GatingParam param;
+                 param.topkExpertNum = topkExpertNum;
+                 param.cumSumNum = cumSumNum;
+                 param.cumSumInt64 = cumSumInt64;
+                 AddElements(deviceExpert, param.deviceExpert);
+                 return param;
+             }),
+             py::arg("topk_expert_num") = 1, py::arg("cum_sum_num") = 0, py::arg("cum_sum_int64") = false,
              py::arg("device_expert") = py::list())
         .def_readwrite("topk_expert_num", &GatingParam::topkExpertNum)
         .def_readwrite("cum_sum_num", &GatingParam::cumSumNum)
@@ -950,10 +892,8 @@ PYBIND11_MODULE(_C, m)
                  AddElements(value, param.value);
                  AddElements(outDim, param.outDim);
                  return param;
-                 }),
-             py::arg("with_mask") = true,
-             py::arg("value") = py::list(),
-             py::arg("out_dim") = py::list())
+             }),
+             py::arg("with_mask") = true, py::arg("value") = py::list(), py::arg("out_dim") = py::list())
         .def_readwrite("with_mask", &FillParam::withMask)
         .def_readwrite("value", &FillParam::value)
         .def_readwrite("out_dim", &FillParam::outDim)
@@ -989,16 +929,9 @@ PYBIND11_MODULE(_C, m)
 
     py::class_<RazorFusionAttentionParam>(m, "RazorFusionAttentionParam")
         .def(py::init<int32_t, int32_t, float, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t>(),
-             py::arg("head_num") = 1,
-             py::arg("kv_head_num") = 1,
-             py::arg("qk_scale") = 1,
-             py::arg("razor_len") = 0,
-             py::arg("pre_tokens") = 0,
-             py::arg("next_tokens") = 0,
-             py::arg("tile_q") = 0,
-             py::arg("tile_kv") = 0,
-             py::arg("text_q_len") = 0,
-             py::arg("text_kv_len") = 0)
+             py::arg("head_num") = 1, py::arg("kv_head_num") = 1, py::arg("qk_scale") = 1, py::arg("razor_len") = 0,
+             py::arg("pre_tokens") = 0, py::arg("next_tokens") = 0, py::arg("tile_q") = 0, py::arg("tile_kv") = 0,
+             py::arg("text_q_len") = 0, py::arg("text_kv_len") = 0)
         .def_readwrite("head_num", &RazorFusionAttentionParam::headNum)
         .def_readwrite("kv_head_num", &RazorFusionAttentionParam::kvHeadNum)
         .def_readwrite("qk_scale", &RazorFusionAttentionParam::qkScale)
@@ -1009,10 +942,9 @@ PYBIND11_MODULE(_C, m)
         .def_readwrite("tile_kv", &RazorFusionAttentionParam::tileKv)
         .def_readwrite("text_q_len", &RazorFusionAttentionParam::textQLen)
         .def_readwrite("text_kv_len", &RazorFusionAttentionParam::textKvLen)
-        .def("__repr__",
-             [](const RazorFusionAttentionParam &param) {
-                 return "RazorFusionAttentionParam: " + OpParamToJson(param).dump();
-             });
+        .def("__repr__", [](const RazorFusionAttentionParam &param) {
+            return "RazorFusionAttentionParam: " + OpParamToJson(param).dump();
+        });
 
     py::class_<AllReduceParam> allReduce(m, "AllReduceParam");
 
@@ -1026,16 +958,10 @@ PYBIND11_MODULE(_C, m)
     allReduce
         .def(py::init<int, int, int, std::string, std::string, HcclComm, CommMode, std::string, std::string,
                       AllReduceParam::QuantType, aclDataType>(),
-             py::arg("rank") = 0,
-             py::arg("rank_size") = 0,
-             py::arg("rank_root") = 0,
-             py::arg("all_reduce_type") = "sum",
-             py::arg("backend") = "hccl",
-             py::arg("hccl_comm") = nullptr,
-             py::arg("comm_mode") = CommMode::COMM_MULTI_PROCESS,
-             py::arg("rank_table_file") = "",
-             py::arg("comm_domain") = "",
-             py::arg("quant_type") = AllReduceParam::QuantType::QUANT_TYPE_UNQUANT,
+             py::arg("rank") = 0, py::arg("rank_size") = 0, py::arg("rank_root") = 0,
+             py::arg("all_reduce_type") = "sum", py::arg("backend") = "hccl", py::arg("hccl_comm") = nullptr,
+             py::arg("comm_mode") = CommMode::COMM_MULTI_PROCESS, py::arg("rank_table_file") = "",
+             py::arg("comm_domain") = "", py::arg("quant_type") = AllReduceParam::QuantType::QUANT_TYPE_UNQUANT,
              py::arg("out_data_type") = aclDataType::ACL_DT_UNDEFINED)
         .def_readwrite("rank", &AllReduceParam::rank)
         .def_readwrite("rank_size", &AllReduceParam::rankSize)
@@ -1049,17 +975,12 @@ PYBIND11_MODULE(_C, m)
         .def_readwrite("quant_type", &AllReduceParam::quantType)
         .def_readwrite("out_data_type", &AllReduceParam::outDataType)
         .def("__repr__", [](const AllReduceParam &param) { return "AllReduceParam: " + OpParamToJson(param).dump(); });
-    
+
     py::class_<BroadcastParam>(m, "BroadcastParam")
-        .def(py::init<int, int, int, HcclComm, CommMode, std::string, std::string, std::string>(),
-             py::arg("rank") = 0,
-             py::arg("rank_size") = 0,
-             py::arg("rank_root") = 0,
-             py::arg("hccl_comm") = nullptr,
-             py::arg("comm_mode") = CommMode::COMM_MULTI_PROCESS,
-             py::arg("backend") = "hccl",
-             py::arg("rank_table_file") = "",
-             py::arg("comm_domain") = "")
+        .def(py::init<int, int, int, HcclComm, CommMode, std::string, std::string, std::string>(), py::arg("rank") = 0,
+             py::arg("rank_size") = 0, py::arg("rank_root") = 0, py::arg("hccl_comm") = nullptr,
+             py::arg("comm_mode") = CommMode::COMM_MULTI_PROCESS, py::arg("backend") = "hccl",
+             py::arg("rank_table_file") = "", py::arg("comm_domain") = "")
         .def_readwrite("rank", &BroadcastParam::rank)
         .def_readwrite("rank_size", &BroadcastParam::rankSize)
         .def_readwrite("rank_root", &BroadcastParam::rankRoot)
@@ -1068,20 +989,13 @@ PYBIND11_MODULE(_C, m)
         .def_readwrite("backend", &BroadcastParam::backend)
         .def_readwrite("rank_table_file", &BroadcastParam::rankTableFile)
         .def_readwrite("comm_domain", &BroadcastParam::commDomain)
-        .def("__repr__",
-             [](const BroadcastParam &param) { return "BroadcastParam: " + OpParamToJson(param).dump(); });
+        .def("__repr__", [](const BroadcastParam &param) { return "BroadcastParam: " + OpParamToJson(param).dump(); });
 
     py::class_<ReduceScatterParam>(m, "ReduceScatterParam")
         .def(py::init<int, int, int, std::string, HcclComm, CommMode, std::string, std::string, std::string>(),
-             py::arg("rank") = 0,
-             py::arg("rank_size") = 0,
-             py::arg("rank_root") = 0,
-             py::arg("reduce_type") = "sum",
-             py::arg("hccl_comm") = nullptr,
-             py::arg("comm_mode") = CommMode::COMM_MULTI_PROCESS,
-             py::arg("backend") = "lccl",
-             py::arg("rank_table_file") = "",
-             py::arg("comm_domain") = "")
+             py::arg("rank") = 0, py::arg("rank_size") = 0, py::arg("rank_root") = 0, py::arg("reduce_type") = "sum",
+             py::arg("hccl_comm") = nullptr, py::arg("comm_mode") = CommMode::COMM_MULTI_PROCESS,
+             py::arg("backend") = "lccl", py::arg("rank_table_file") = "", py::arg("comm_domain") = "")
         .def_readwrite("rank", &ReduceScatterParam::rank)
         .def_readwrite("rank_size", &ReduceScatterParam::rankSize)
         .def_readwrite("rank_root", &ReduceScatterParam::rankRoot)
@@ -1099,33 +1013,26 @@ PYBIND11_MODULE(_C, m)
                          const std::vector<int64_t> &sdispls, std::int64_t recvCount, std::string reduceType,
                          HcclComm hcclComm, CommMode commMode, std::string backend, std::string rankTableFile,
                          std::string commDomain) {
-                ReduceScatterVParam param;
-                param.rank = rank;
-                param.rankSize = rankSize;
-                param.rankRoot = rankRoot;
-                AddElements(sendCounts, param.sendCounts);
-                AddElements(sdispls, param.sdispls);
-                param.recvCount = recvCount;
-                param.reduceType = reduceType;
-                param.hcclComm = hcclComm;
-                param.commMode = commMode;
-                param.backend = backend;
-                param.rankTableFile = rankTableFile;
-                param.commDomain = commDomain;
-                return param;
-                }),
-             py::arg("rank") = 0,
-             py::arg("rank_size") = 0,
-             py::arg("rank_root") = 0,
-             py::arg("send_counts") = py::list(),
-             py::arg("sdispls") = py::list(),
-             py::arg("recv_count") = 0,
-             py::arg("reduce_type") = "sum",
-             py::arg("hccl_comm") = nullptr,
-             py::arg("comm_mode") = CommMode::COMM_MULTI_PROCESS,
-             py::arg("backend") = "hccl",
-             py::arg("rank_table_file") = "",
-             py::arg("comm_domain") = "")
+                 ReduceScatterVParam param;
+                 param.rank = rank;
+                 param.rankSize = rankSize;
+                 param.rankRoot = rankRoot;
+                 AddElements(sendCounts, param.sendCounts);
+                 AddElements(sdispls, param.sdispls);
+                 param.recvCount = recvCount;
+                 param.reduceType = reduceType;
+                 param.hcclComm = hcclComm;
+                 param.commMode = commMode;
+                 param.backend = backend;
+                 param.rankTableFile = rankTableFile;
+                 param.commDomain = commDomain;
+                 return param;
+             }),
+             py::arg("rank") = 0, py::arg("rank_size") = 0, py::arg("rank_root") = 0,
+             py::arg("send_counts") = py::list(), py::arg("sdispls") = py::list(), py::arg("recv_count") = 0,
+             py::arg("reduce_type") = "sum", py::arg("hccl_comm") = nullptr,
+             py::arg("comm_mode") = CommMode::COMM_MULTI_PROCESS, py::arg("backend") = "hccl",
+             py::arg("rank_table_file") = "", py::arg("comm_domain") = "")
         .def_readwrite("rank", &ReduceScatterVParam::rank)
         .def_readwrite("rank_size", &ReduceScatterVParam::rankSize)
         .def_readwrite("rank_root", &ReduceScatterVParam::rankRoot)
@@ -1146,9 +1053,9 @@ PYBIND11_MODULE(_C, m)
     py::enum_<FaUpdateParam::FaUpdateType>(faUpdate, "FaUpdateType")
         .value("DECODE_UPDATE", FaUpdateParam::FaUpdateType::DECODE_UPDATE);
 
-    faUpdate.def(py::init<FaUpdateParam::FaUpdateType, uint32_t>(),
-                 py::arg("fa_update_type") = FaUpdateParam::FaUpdateType::DECODE_UPDATE,
-                 py::arg("sp") = 1)
+    faUpdate
+        .def(py::init<FaUpdateParam::FaUpdateType, uint32_t>(),
+             py::arg("fa_update_type") = FaUpdateParam::FaUpdateType::DECODE_UPDATE, py::arg("sp") = 1)
         .def_readwrite("fa_update_type", &FaUpdateParam::faUpdateType)
         .def_readwrite("sp", &FaUpdateParam::sp)
         .def("__repr__", [](const FaUpdateParam &param) { return "FaUpdateParam: " + OpParamToJson(param).dump(); });
@@ -1174,18 +1081,14 @@ PYBIND11_MODULE(_C, m)
         .value("QUANT_TYPE_MAX", LinearParallelParam::QuantType::QUANT_TYPE_MAX);
 
     py::class_<LinearParallelParam::TwoDimTPInfo>(linearParallel, "TwoDimTPInfo")
-        .def(py::init<uint16_t, uint16_t, uint8_t>(),
-             py::arg("ag_dim") = 0,
-             py::arg("rs_dim") = 0,
+        .def(py::init<uint16_t, uint16_t, uint8_t>(), py::arg("ag_dim") = 0, py::arg("rs_dim") = 0,
              py::arg("inner_dim_is_ag") = 1)
         .def_readwrite("ag_dim", &LinearParallelParam::TwoDimTPInfo::agDim)
         .def_readwrite("rs_dim", &LinearParallelParam::TwoDimTPInfo::rsDim)
         .def_readwrite("inner_dim_is_ag", &LinearParallelParam::TwoDimTPInfo::innerDimIsAg);
 
     py::class_<LinearParallelParam::MoeInfo>(linearParallel, "MoeInfo")
-        .def(py::init<int16_t, int8_t, int8_t>(),
-             py::arg("localExpertNums") = 0,
-             py::arg("epSize") = 0,
+        .def(py::init<int16_t, int8_t, int8_t>(), py::arg("localExpertNums") = 0, py::arg("epSize") = 0,
              py::arg("tpSize") = 0)
         .def_readwrite("localExpertNums", &LinearParallelParam::MoeInfo::localExpertNums)
         .def_readwrite("epSize", &LinearParallelParam::MoeInfo::epSize)
@@ -1195,22 +1098,14 @@ PYBIND11_MODULE(_C, m)
         .def(py::init<bool, int, int, int, bool, std::string, HcclComm, CommMode, std::string,
                       LinearParallelParam::ParallelType, bool, LinearParallelParam::QuantType, int32_t, aclDataType,
                       std::string, LinearParallelParam::TwoDimTPInfo, LinearParallelParam::MoeInfo>(),
-             py::arg("trans_weight") = true,
-             py::arg("rank") = 0,
-             py::arg("rank_size") = 0,
-             py::arg("rank_root") = 0,
-             py::arg("has_residual") = false,
-             py::arg("backend") = "hccl",
-             py::arg("hccl_comm") = nullptr,
-             py::arg("comm_mode") = CommMode::COMM_MULTI_PROCESS,
-             py::arg("rank_table_file") = "",
+             py::arg("trans_weight") = true, py::arg("rank") = 0, py::arg("rank_size") = 0, py::arg("rank_root") = 0,
+             py::arg("has_residual") = false, py::arg("backend") = "hccl", py::arg("hccl_comm") = nullptr,
+             py::arg("comm_mode") = CommMode::COMM_MULTI_PROCESS, py::arg("rank_table_file") = "",
              py::arg("type") = LinearParallelParam::ParallelType::LINEAR_ALL_REDUCE,
              py::arg("keep_intermediate") = false,
              py::arg("quant_type") = LinearParallelParam::QuantType::QUANT_TYPE_UNQUANT,
-             py::arg("quant_group_size") = 0,
-             py::arg("out_data_type") = aclDataType::ACL_DT_UNDEFINED,
-             py::arg("comm_domain") = "",
-             py::arg("two_dim_TP_info") = LinearParallelParam::TwoDimTPInfo(),
+             py::arg("quant_group_size") = 0, py::arg("out_data_type") = aclDataType::ACL_DT_UNDEFINED,
+             py::arg("comm_domain") = "", py::arg("two_dim_TP_info") = LinearParallelParam::TwoDimTPInfo(),
              py::arg("moe_info") = LinearParallelParam::MoeInfo())
         .def_readwrite("trans_weight", &LinearParallelParam::transWeight)
         .def_readwrite("rank", &LinearParallelParam::rank)
@@ -1233,11 +1128,8 @@ PYBIND11_MODULE(_C, m)
              [](const LinearParallelParam &param) { return "LinearParallelParam: " + OpParamToJson(param).dump(); });
 
     py::class_<LinearSparseParam>(m, "LinearSparseParam")
-        .def(py::init<bool, bool, uint32_t, uint32_t>(),
-             py::arg("transpose_a") = false,
-             py::arg("transpose_b") = true,
-             py::arg("tiling_k") = 8,
-             py::arg("tiling_n") = 8)
+        .def(py::init<bool, bool, uint32_t, uint32_t>(), py::arg("transpose_a") = false, py::arg("transpose_b") = true,
+             py::arg("tiling_k") = 8, py::arg("tiling_n") = 8)
         .def_readwrite("transpose_a", &LinearSparseParam::transposeA)
         .def_readwrite("transpose_b", &LinearSparseParam::transposeB)
         .def_readwrite("tiling_k", &LinearSparseParam::tilingK)
@@ -1252,10 +1144,8 @@ PYBIND11_MODULE(_C, m)
         .value("MASK_TYPE_NORM", RelayAttentionParam::MaskType::MASK_TYPE_NORM);
 
     relayAttention
-        .def(py::init<int32_t, float, int32_t, RelayAttentionParam::MaskType>(),
-             py::arg("head_num") = 0,
-             py::arg("qk_scale") = 1,
-             py::arg("expected_kv_head_num") = 0,
+        .def(py::init<int32_t, float, int32_t, RelayAttentionParam::MaskType>(), py::arg("head_num") = 0,
+             py::arg("qk_scale") = 1, py::arg("expected_kv_head_num") = 0,
              py::arg("mask_type") = RelayAttentionParam::MaskType::MASK_TYPE_UNDEFINED)
         .def_readwrite("head_num", &RelayAttentionParam::headNum)
         .def_readwrite("qk_scale", &RelayAttentionParam::qkScale)
@@ -1265,7 +1155,7 @@ PYBIND11_MODULE(_C, m)
              [](const RelayAttentionParam &param) { return "RelayAttentionParam: " + OpParamToJson(param).dump(); });
 
     py::class_<TopkToppSamplingParam> topkToppSampling(m, "TopkToppSamplingParam");
- 
+
     py::enum_<TopkToppSamplingParam::TopkToppSamplingType>(topkToppSampling, "TopkToppSamplingType")
         .value("SAMPLING_UNDEFINED", TopkToppSamplingParam::TopkToppSamplingType::SAMPLING_UNDEFINED)
         .value("SINGLE_TOPK_SAMPLING", TopkToppSamplingParam::TopkToppSamplingType::SINGLE_TOPK_SAMPLING)
@@ -1278,23 +1168,21 @@ PYBIND11_MODULE(_C, m)
         .value("BATCH_TOPK_EXPONENTIAL_LOGPROBS_SAMPLING",
                TopkToppSamplingParam::TopkToppSamplingType::BATCH_TOPK_EXPONENTIAL_LOGPROBS_SAMPLING)
         .value("SAMPLING_MAX", TopkToppSamplingParam::TopkToppSamplingType::SAMPLING_MAX);
- 
+
     topkToppSampling
         .def(py::init([](TopkToppSamplingParam::TopkToppSamplingType topkToppSamplingType,
                          const std::vector<uint32_t> &randSeeds, uint32_t randSeed, uint32_t topk,
                          int32_t logProbsSize) {
-                TopkToppSamplingParam param;
-                param.topkToppSamplingType = topkToppSamplingType;
-                AddElements(randSeeds, param.randSeeds);
-                param.randSeed = randSeed;
-                param.topk = topk;
-                param.logProbsSize = logProbsSize;
-                return param;
-                }),
+                 TopkToppSamplingParam param;
+                 param.topkToppSamplingType = topkToppSamplingType;
+                 AddElements(randSeeds, param.randSeeds);
+                 param.randSeed = randSeed;
+                 param.topk = topk;
+                 param.logProbsSize = logProbsSize;
+                 return param;
+             }),
              py::arg("topk_topp_sampling_type") = TopkToppSamplingParam::TopkToppSamplingType::SINGLE_TOPK_SAMPLING,
-             py::arg("rand_seeds") = py::list(),
-             py::arg("rand_seed") = 0,
-             py::arg("topk") = 100,
+             py::arg("rand_seeds") = py::list(), py::arg("rand_seed") = 0, py::arg("topk") = 100,
              py::arg("log_probs_size") = 0)
         .def_readwrite("topk_topp_sampling_type", &TopkToppSamplingParam::topkToppSamplingType)
         .def_readwrite("rand_seeds", &TopkToppSamplingParam::randSeeds)
@@ -1307,15 +1195,9 @@ PYBIND11_MODULE(_C, m)
 
     py::class_<AllToAllParam>(m, "AllToAllParam")
         .def(py::init<int, int, int, std::string, HcclComm, CommMode, std::string, std::string, bool>(),
-             py::arg("rank") = 0,
-             py::arg("rank_size") = 0,
-             py::arg("rank_root") = 0,
-             py::arg("backend") = "hccl",
-             py::arg("hccl_comm") = nullptr,
-             py::arg("comm_mode") = CommMode::COMM_MULTI_PROCESS,
-             py::arg("rank_table_file") = "",
-             py::arg("comm_domain") = "",
-             py::arg("transpose") = false)
+             py::arg("rank") = 0, py::arg("rank_size") = 0, py::arg("rank_root") = 0, py::arg("backend") = "hccl",
+             py::arg("hccl_comm") = nullptr, py::arg("comm_mode") = CommMode::COMM_MULTI_PROCESS,
+             py::arg("rank_table_file") = "", py::arg("comm_domain") = "", py::arg("transpose") = false)
         .def_readwrite("rank", &AllToAllParam::rank)
         .def_readwrite("rank_size", &AllToAllParam::rankSize)
         .def_readwrite("rank_root", &AllToAllParam::rankRoot)

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Huawei Technologies Co., Ltd. 2024-2025. All rights reserved.
+ * Copyright (c) 2024-2025 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -12,10 +12,10 @@
 #include "atb/atb_infer.h"
 #include "graph_node.h"
 #include "operation_wrapper.h"
- 
+
 namespace TorchAtb {
 using ReshapeHandler = std::function<std::vector<int64_t>(const std::vector<int64_t> &oldShape)>;
- 
+
 class GraphBuilder {
 public:
     explicit GraphBuilder(const std::string &graphName);
@@ -56,7 +56,7 @@ public:
     GraphNode &AddNode(const std::vector<std::string> &inputs, const atb::infer::AllToAllParam &param);
     GraphNode &AddNode(const std::vector<std::string> &inputs, OperationWrapper &opWrapper);
     GraphBuilder &Reshape(const std::string &srcTensorName, const ReshapeHandler &reshapeHandler,
-                                const std::string &reshapedTensorName);
+                          const std::string &reshapedTensorName);
     void MarkOutput(const std::string &outTensor);
     void SetExecuteStreams(const std::vector<std::uintptr_t> &executeStreams);
     OperationWrapper Build();

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Huawei Technologies Co., Ltd. 2025. All rights reserved.
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -7,7 +7,7 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
- 
+
 #include <mki/base/operation_base.h>
 #include <mki_loader/op_register.h>
 #include <mki/utils/log/log.h>
@@ -31,7 +31,8 @@ public:
         switch (param.faUpdateType) {
             case OpParam::FaUpdate::DECODE_UPDATE:
                 switch (inDtype0) {
-                    case TENSOR_DTYPE_FLOAT: return GetKernelByName("DecodeUpdateKernel");
+                    case TENSOR_DTYPE_FLOAT:
+                        return GetKernelByName("DecodeUpdateKernel");
                     default:
                         MKI_LOG(ERROR) << "No supported DecodeUpdate tactic for dtype " << inDtype0;
                         return nullptr;
@@ -49,7 +50,8 @@ public:
         switch (param.faUpdateType) {
             case OpParam::FaUpdate::DECODE_UPDATE:
                 return IN_TENSOR_NUM;
-            default: return 0;
+            default:
+                return 0;
         }
     }
 
@@ -62,22 +64,24 @@ public:
 protected:
     Status InferShapeImpl(const LaunchParam &launchParam, SVector<Tensor> &outTensors) const override
     {
-        MKI_CHECK(launchParam.GetParam().Type() == typeid(OpParam::FaUpdate),
-                     "no match param type", return Status::FailStatus(ERROR_INFERSHAPE_ERROR, "OpParam is invalid"));
+        MKI_CHECK(launchParam.GetParam().Type() == typeid(OpParam::FaUpdate), "no match param type",
+                  return Status::FailStatus(ERROR_INFERSHAPE_ERROR, "OpParam is invalid"));
         auto param = AnyCast<OpParam::FaUpdate>(launchParam.GetParam());
 
         switch (param.faUpdateType) {
-            case OpParam::FaUpdate::DECODE_UPDATE: {
-                MKI_CHECK(CheckDecodeUpdateLaunchParam(launchParam), "Failed to Check DecoodeUpdateInferShape",
-                             return Status::FailStatus(ERROR_INFERSHAPE_ERROR,
-                                                       "Failed to Check DecoodeUpdateInferShape"));
-                outTensors[0].desc = launchParam.GetInTensor(1).desc;
-                const uint32_t bshc = launchParam.GetInTensor(0).desc.dims.at(1);
-                const uint32_t hd = launchParam.GetInTensor(1).desc.dims.at(2);
-                outTensors[0].desc.dims = SVector<int64_t>({bshc, hd});
-                return Status::OkStatus();
-            }
-            default: return Status::FailStatus(ERROR_INFERSHAPE_ERROR, "Unsupported FaUpdate tatic type");
+            case OpParam::FaUpdate::DECODE_UPDATE:
+                {
+                    MKI_CHECK(
+                        CheckDecodeUpdateLaunchParam(launchParam), "Failed to Check DecoodeUpdateInferShape",
+                        return Status::FailStatus(ERROR_INFERSHAPE_ERROR, "Failed to Check DecoodeUpdateInferShape"));
+                    outTensors[0].desc = launchParam.GetInTensor(1).desc;
+                    const uint32_t bshc = launchParam.GetInTensor(0).desc.dims.at(1);
+                    const uint32_t hd = launchParam.GetInTensor(1).desc.dims.at(2);
+                    outTensors[0].desc.dims = SVector<int64_t>({bshc, hd});
+                    return Status::OkStatus();
+                }
+            default:
+                return Status::FailStatus(ERROR_INFERSHAPE_ERROR, "Unsupported FaUpdate tatic type");
         }
     }
 

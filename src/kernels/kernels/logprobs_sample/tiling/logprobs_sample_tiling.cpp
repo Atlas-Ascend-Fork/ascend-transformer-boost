@@ -1,5 +1,5 @@
 /*
- * Copyright (c) Huawei Technologies Co., Ltd. 2025. All rights reserved.
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -51,8 +51,7 @@ Status LogprobsSampleTiling(const LaunchParam &launchParam, KernelInfo &kernelIn
     MKI_CHECK(tilingDataPtr != nullptr, "tilingDataPtr should not be empty",
               return Status::FailStatus(ERROR_INVALID_VALUE));
     uint32_t dimSize = launchParam.GetInTensor(INPUT_SORTED_PROBS_INDEX).desc.dims.size();
-    MKI_CHECK(dimSize >= 2, "dimSize should equal or greater than 2",
-              return Status::FailStatus(ERROR_INVALID_VALUE));
+    MKI_CHECK(dimSize >= 2, "dimSize should equal or greater than 2", return Status::FailStatus(ERROR_INVALID_VALUE));
     FillTilingParam(launchParam, *tilingDataPtr);
 
     SetWorkspaceSize(tilingDataPtr->batchSize, kernelInfo);
@@ -60,9 +59,8 @@ Status LogprobsSampleTiling(const LaunchParam &launchParam, KernelInfo &kernelIn
     bool tilingKey = launchParam.GetInTensor(INPUT_SORTED_PROBS_INDEX).desc.dtype == TENSOR_DTYPE_BF16;
     kernelInfo.SetTilingId((uint64_t)tilingKey);
 
-    MKI_LOG(INFO) << " usedCore: " << kernelInfo.GetBlockDim()
-                  << ", batchSize: " << tilingDataPtr->batchSize
-                  << ", probsSize: "<< tilingDataPtr->probsSize;
+    MKI_LOG(INFO) << " usedCore: " << kernelInfo.GetBlockDim() << ", batchSize: " << tilingDataPtr->batchSize
+                  << ", probsSize: " << tilingDataPtr->probsSize;
     return Status::OkStatus();
 }
 } // namespace AsdOps

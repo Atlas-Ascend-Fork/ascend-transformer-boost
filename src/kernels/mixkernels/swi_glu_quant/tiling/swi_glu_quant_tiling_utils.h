@@ -1,12 +1,12 @@
 /*
-* Copyright (c) Huawei Technologies Co., Ltd. 2025. All rights reserved.
-* This program is free software, you can redistribute it and/or modify it under the terms and conditions of
-* CANN Open Software License Agreement Version 2.0 (the "License").
-* Please refer to the License for details. You may not use this file except in compliance with the License.
-* THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
-* INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
-* See LICENSE in the root of the software repository for the full text of the License.
-*/
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 
 #ifndef SWI_GLU_QUANT_TILING_UTILS_H
 #define SWI_GLU_QUANT_TILING_UTILS_H
@@ -44,18 +44,33 @@ const std::string QUANT_MODE_DYNAMIC = "dynamic";
 const std::string QUANT_MODE_DYNAMIC_MSD = "dynamic_msd";
 
 
-template<typename T> T AlignUp(T num, T div) { return (div == 0) ? 0 : (num + div - 1) / div * div; }
+template <typename T> T AlignUp(T num, T div)
+{
+    return (div == 0) ? 0 : (num + div - 1) / div * div;
+}
 
-template<typename T> T AlignDown(T num, T div) { return (div == 0) ? 0 : num / div * div; }
+template <typename T> T AlignDown(T num, T div)
+{
+    return (div == 0) ? 0 : num / div * div;
+}
 
-template<typename T> T CeilDiv(T num, T div) { return div == 0 ? 0 : (num + div - 1) / div; }
+template <typename T> T CeilDiv(T num, T div)
+{
+    return div == 0 ? 0 : (num + div - 1) / div;
+}
 
-template<typename T> T Min(T num, T div) { return num < div ? num : div; }
+template <typename T> T Min(T num, T div)
+{
+    return num < div ? num : div;
+}
 
-template<typename T> T Max(T num, T div) { return num < div ? div : num; }
+template <typename T> T Max(T num, T div)
+{
+    return num < div ? div : num;
+}
 
-inline bool SetTotalShape(const Mki::SVector<int64_t> &inShape, SwiGluQuantTilingData& tilingData)
-    {
+inline bool SetTotalShape(const Mki::SVector<int64_t> &inShape, SwiGluQuantTilingData &tilingData)
+{
     int64_t shapeBefore = 1;
     int64_t shapeAfter = 1;
     int32_t dimNum = static_cast<int32_t>(inShape.size());
@@ -74,7 +89,7 @@ inline bool SetTotalShape(const Mki::SVector<int64_t> &inShape, SwiGluQuantTilin
     return true;
 }
 
-inline bool CalculateMaxUbSizePerRow(SwiGluQuantTilingData& tilingData)
+inline bool CalculateMaxUbSizePerRow(SwiGluQuantTilingData &tilingData)
 {
     uint32_t colLen = tilingData.colLen;
     uint32_t alignedColLen = AlignUp<uint32_t>(colLen, tilingData.blockNum);
@@ -97,5 +112,5 @@ bool CalTilingData(SwiGluQuantTilingData &tilingData);
 
 void SetTilingData(SwiGluQuantTilingData &tilingData);
 
-} // namespace AsdOps
+} // namespace AtbOps
 #endif // OPS_SWI_GLU_QUANT_TILING_H

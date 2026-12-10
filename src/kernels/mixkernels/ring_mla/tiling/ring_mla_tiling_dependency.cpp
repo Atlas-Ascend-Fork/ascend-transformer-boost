@@ -1,12 +1,12 @@
 /*
-* Copyright (c) Huawei Technologies Co., Ltd. 2025. All rights reserved.
-* This program is free software, you can redistribute it and/or modify it under the terms and conditions of
-* CANN Open Software License Agreement Version 2.0 (the "License").
-* Please refer to the License for details. You may not use this file except in compliance with the License.
-* THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
-* INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
-* See LICENSE in the root of the software repository for the full text of the License.
-*/
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 #include <algorithm>
 #include <array>
 #include <chrono>
@@ -99,13 +99,19 @@ const uint32_t BLOCK_DIM_MLA = 20;
 const int32_t PP_MM_NUM = 8;
 const int32_t PP_INDEX = 16;
 
-constexpr std::array<int32_t, PP_MM_NUM> PP_MM = { 16, 32, 48, 64, 80, 96, 112, 128 };
-constexpr std::array<int32_t, NUM6> QN_TILE_LIST = { 128, 64, 32, 16, 8, 1 };
+constexpr std::array<int32_t, PP_MM_NUM> PP_MM = {16, 32, 48, 64, 80, 96, 112, 128};
+constexpr std::array<int32_t, NUM6> QN_TILE_LIST = {128, 64, 32, 16, 8, 1};
 
 using IndexArr = std::array<int32_t, NUM4>;
 
-inline uint32_t GetHigh32Bit(uint64_t v) { return static_cast<uint32_t>(v >> HIGH_32BIT); }
-inline uint32_t GetLow32Bit(uint64_t v) { return static_cast<uint32_t>(v); }
+inline uint32_t GetHigh32Bit(uint64_t v)
+{
+    return static_cast<uint32_t>(v >> HIGH_32BIT);
+}
+inline uint32_t GetLow32Bit(uint64_t v)
+{
+    return static_cast<uint32_t>(v);
+}
 
 inline int32_t ConvertValueToIndexMM(int32_t val, int32_t idxBound) // 16, 7
 {
@@ -166,16 +172,16 @@ int32_t GetMaxKVseqlen(const OpParam::RINGMLA &param)
 Status GetNdMLATiling(const RINGMLAInfo &mmInfo, uint32_t &blockDim, uint32_t *tilingParam,
                       const OpParam::RINGMLA &param)
 {
-    AddrOffsets addrOffsets {};
+    AddrOffsets addrOffsets{};
 
     auto qSeqLen = param.qSeqLen;
-    int32_t maxQseqlen =  GetMaxQseqlen(param);
+    int32_t maxQseqlen = GetMaxQseqlen(param);
     MKI_CHECK(maxQseqlen > 0, "qSeqlen max value invalid, please check",
-        return AtbOps::Status::FailStatus(ERROR_INFERSHAPE_ERROR, "OpParam is invalid"));
+              return AtbOps::Status::FailStatus(ERROR_INFERSHAPE_ERROR, "OpParam is invalid"));
 
-    int32_t maxKVseqlen =  GetMaxKVseqlen(param);
+    int32_t maxKVseqlen = GetMaxKVseqlen(param);
     MKI_CHECK(maxKVseqlen > 0, "kvSeqlen max value invalid, please check",
-        return AtbOps::Status::FailStatus(ERROR_INFERSHAPE_ERROR, "OpParam is invalid"));
+              return AtbOps::Status::FailStatus(ERROR_INFERSHAPE_ERROR, "OpParam is invalid"));
 
     int32_t curQNBlockTile = GetQNBlockTile(mmInfo, maxQseqlen);
 
@@ -245,8 +251,8 @@ void GetTilingHead(const RINGMLAInfo &mmInfo, const OpParam::RINGMLA &param, uin
 {
     tilingParam[TILING_BATCH] = static_cast<uint32_t>(mmInfo.batch);
     tilingParam[TILING_HEADSIZE] = static_cast<uint32_t>(TILING_HEAD_SIZE);
-    tilingParam[TILING_PARASIZE] = mmInfo.mtpTp1Flag ? static_cast<uint32_t>(TILING_PARA_SIZE_TP1) :
-                                    static_cast<uint32_t>(TILING_PARA_SIZE);
+    tilingParam[TILING_PARASIZE] =
+        mmInfo.mtpTp1Flag ? static_cast<uint32_t>(TILING_PARA_SIZE_TP1) : static_cast<uint32_t>(TILING_PARA_SIZE);
     tilingParam[TILING_NUMHEADS] = static_cast<uint32_t>(mmInfo.numHeads);
     tilingParam[TILING_HEADDIM] = static_cast<uint32_t>(mmInfo.embeddingSize);
     tilingParam[TILING_NUMBLOKS] = static_cast<uint32_t>(mmInfo.numBlocks);
@@ -271,15 +277,15 @@ void GetTilingHead(const RINGMLAInfo &mmInfo, const OpParam::RINGMLA &param, uin
     MKI_LOG(INFO) << "TILING_TASK_NUM = " << tilingParam[TILING_TASK_NUM];
 }
 
-Status GetRINGMLATilingParam(const LaunchParam &launchParam, const RINGMLAInfo &mmInfo,
-    uint32_t &blockDim, uint32_t *tilingParam, uint64_t tilingParamSize)
+Status GetRINGMLATilingParam(const LaunchParam &launchParam, const RINGMLAInfo &mmInfo, uint32_t &blockDim,
+                             uint32_t *tilingParam, uint64_t tilingParamSize)
 {
     auto param = AnyCast<OpParam::RINGMLA>(launchParam.GetParam());
     float tor = mmInfo.tor;
     uint32_t *torPtr = reinterpret_cast<uint32_t *>(&tor);
-    uint64_t curTilingParamSize = mmInfo.mtpTp1Flag ?
-                                  (TILING_HEAD_SIZE + TILING_PARA_SIZE_TP1 * mmInfo.totalTaskNum) * sizeof(uint32_t) :
-                                  (TILING_HEAD_SIZE + TILING_PARA_SIZE * mmInfo.batch) * sizeof(uint32_t);
+    uint64_t curTilingParamSize =
+        mmInfo.mtpTp1Flag ? (TILING_HEAD_SIZE + TILING_PARA_SIZE_TP1 * mmInfo.totalTaskNum) * sizeof(uint32_t) :
+                            (TILING_HEAD_SIZE + TILING_PARA_SIZE * mmInfo.batch) * sizeof(uint32_t);
     MKI_CHECK(memset_s(tilingParam, tilingParamSize, 0, curTilingParamSize) == EOK, "init tiling failed",
               return Status::FailStatus(ERROR_INVALID_VALUE));
     if (mmInfo.mtpTp1Flag) {
@@ -292,8 +298,8 @@ Status GetRINGMLATilingParam(const LaunchParam &launchParam, const RINGMLAInfo &
     return AtbOps::Status::OkStatus();
 }
 
-void InitTilingKWithN(const RINGMLAInfo &mmInfo, int32_t &embeddingSizeAligned, int32_t &nIbd,
-    int32_t seqIdx, uint32_t *tilingParam)
+void InitTilingKWithN(const RINGMLAInfo &mmInfo, int32_t &embeddingSizeAligned, int32_t &nIbd, int32_t seqIdx,
+                      uint32_t *tilingParam)
 {
     int32_t kvSeqlen = *(mmInfo.kvSeqLen + seqIdx);
     int32_t kvSeqlenAligned = (kvSeqlen + BLOCK_SIZE - 1) / BLOCK_SIZE * BLOCK_SIZE;
@@ -303,14 +309,13 @@ void InitTilingKWithN(const RINGMLAInfo &mmInfo, int32_t &embeddingSizeAligned, 
         static_cast<uint32_t>(PP_NN[nIbd]);
 }
 
-Status CheckSeqlen(const RINGMLAInfo &mmInfo, const AddrOffsets &addrOffsets, int32_t qSeqlen,
-                   int32_t kvSeqlen, int32_t seqIdx)
+Status CheckSeqlen(const RINGMLAInfo &mmInfo, const AddrOffsets &addrOffsets, int32_t qSeqlen, int32_t kvSeqlen,
+                   int32_t seqIdx)
 {
     UNUSED_VALUE(seqIdx);
     MKI_CHECK(qSeqlen >= 0, "qSeqlen is invalid", return Status::FailStatus(ERROR_INVALID_VALUE));
     MKI_CHECK(kvSeqlen >= 0, "kvSeqlen is invalid", return Status::FailStatus(ERROR_INVALID_VALUE));
-    MKI_CHECK(addrOffsets.totalQBlkNum >= 0, "totalQBlkNum overflow",
-                 return Status::FailStatus(ERROR_INVALID_VALUE));
+    MKI_CHECK(addrOffsets.totalQBlkNum >= 0, "totalQBlkNum overflow", return Status::FailStatus(ERROR_INVALID_VALUE));
     return Status::OkStatus();
 }
 
@@ -417,14 +422,13 @@ Status PrefillTilingParam(const RINGMLAInfo &mmInfo, const uint32_t &torUptr, Ad
     }
     MKI_LOG(INFO) << "addrOffsets.totalQBlkNum :" << addrOffsets.totalQBlkNum;
     MKI_LOG(INFO) << "wcd change ntokens:" << ntokens;
-    PrefillTilingHead(mmInfo, torUptr, addrOffsets, tilingParam,
-                      kvRealHeads, ntokens);
+    PrefillTilingHead(mmInfo, torUptr, addrOffsets, tilingParam, kvRealHeads, ntokens);
     addrOffsets.block = static_cast<int64_t>(mmInfo.numHeads) * addrOffsets.totalQBlkNum;
     return Status::OkStatus();
 }
 
-Status GetRINGMLAPrefillTilingParam(const RINGMLAInfo &mmInfo, uint32_t &blockDim,
-                                    uint32_t *tilingParam, uint32_t tilingParamSize)
+Status GetRINGMLAPrefillTilingParam(const RINGMLAInfo &mmInfo, uint32_t &blockDim, uint32_t *tilingParam,
+                                    uint32_t tilingParamSize)
 {
     if (tilingParam == nullptr) {
         MKI_LOG(ERROR) << "pointer tilingParam or seq is nullptr.";
@@ -434,8 +438,7 @@ Status GetRINGMLAPrefillTilingParam(const RINGMLAInfo &mmInfo, uint32_t &blockDi
     uint64_t initSize =
         static_cast<uint64_t>((mmInfo.batch * TILING_PARA_SIZE_PREFILL + tilingHeadSize) * sizeof(uint32_t));
     uint64_t totalSize = static_cast<uint64_t>(tilingHeadSize) +
-                     static_cast<uint64_t>(mmInfo.batch) *
-                     static_cast<uint64_t>(TILING_PARA_SIZE_PREFILL);
+                         static_cast<uint64_t>(mmInfo.batch) * static_cast<uint64_t>(TILING_PARA_SIZE_PREFILL);
     auto ret = memset_s(tilingParam, tilingParamSize, 0, initSize);
     MKI_CHECK(ret == EOK, "Failed to clear the array", return Status::FailStatus(-1));
     AddrOffsets addrOffsets;
@@ -446,7 +449,7 @@ Status GetRINGMLAPrefillTilingParam(const RINGMLAInfo &mmInfo, uint32_t &blockDi
     OP_TILING_CHECK_STATUS_RETURN(ret1);
     MKI_LOG(INFO) << "tiling is";
     MKI_CHECK(static_cast<int64_t>(totalSize) <= std::numeric_limits<int32_t>::max(), "batch is too large",
-        return Status::FailStatus(ERROR_INVALID_VALUE));
+              return Status::FailStatus(ERROR_INVALID_VALUE));
 
     for (uint32_t i = 0; i < static_cast<uint32_t>(totalSize); i++) {
         if (i == (static_cast<uint32_t>(totalSize) - 1)) {
@@ -466,4 +469,4 @@ Status GetRINGMLAPrefillTilingParam(const RINGMLAInfo &mmInfo, uint32_t &blockDi
     MKI_LOG(INFO) << "blockDim is " << blockDim;
     return Status::OkStatus();
 }
-} // end paged_attention namespace
+} // namespace AtbOps

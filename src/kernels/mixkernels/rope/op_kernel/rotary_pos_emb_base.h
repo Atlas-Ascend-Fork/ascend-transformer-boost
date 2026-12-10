@@ -1,12 +1,12 @@
 /*
-* Copyright (c) Huawei Technologies Co., Ltd. 2024. All rights reserved.
-* This program is free software, you can redistribute it and/or modify it under the terms and conditions of
-* CANN Open Software License Agreement Version 2.0 (the "License").
-* Please refer to the License for details. You may not use this file except in compliance with the License.
-* THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
-* INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
-* See LICENSE in the root of the software repository for the full text of the License.
-*/
+ * Copyright (c) 2024 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 #ifndef ROTARY_POS_EMB_BASE
 #define ROTARY_POS_EMB_BASE
 
@@ -15,8 +15,8 @@
 #include "common_val.h"
 #include "kernel_operator.h"
 
-using AscendC::HardEvent;
 using AscendC::Duplicate;
+using AscendC::HardEvent;
 
 struct QkCommLargeNtokensParams {
     __aicore__ QkCommLargeNtokensParams()
@@ -27,7 +27,7 @@ struct QkCommLargeNtokensParams {
     }
 
     __aicore__ QkCommLargeNtokensParams(const uint32_t hiddenSizeTmp, const uint32_t headNumTemp,
-        const uint32_t offsetQK)
+                                        const uint32_t offsetQK)
     {
         this->hiddenSizeTmp = hiddenSizeTmp;
         this->headNumTemp = headNumTemp;
@@ -39,8 +39,7 @@ struct QkCommLargeNtokensParams {
     uint32_t offsetQK;
 };
 
-template <typename QkDtype, typename CosDtype, bool IF_COS_BROADCAST>
-class RopeBase {
+template <typename QkDtype, typename CosDtype, bool IF_COS_BROADCAST> class RopeBase {
 public:
     // QkDtype ：输入qk和输出qk的数据类型
     // CosDtype ：输入cos/sin的数据类型
@@ -51,12 +50,14 @@ public:
     {
         this->tilingData_ = tilingData;
         this->multiple_ = this->tilingData_->multiple;
-        batchSize_ = (tilingData_->cosFormat == 0) ? 0 : ((tilingData_->batch + DEFAULT_REPEAT_STRIDE - 1) /
-            DEFAULT_REPEAT_STRIDE) * DEFAULT_REPEAT_STRIDE;
-        hiddenSize_ = tilingData_->hiddenSizeK > tilingData_->hiddenSizeQ ?
-            tilingData_->hiddenSizeK : tilingData_->hiddenSizeQ;
+        batchSize_ =
+            (tilingData_->cosFormat == 0) ?
+                0 :
+                ((tilingData_->batch + DEFAULT_REPEAT_STRIDE - 1) / DEFAULT_REPEAT_STRIDE) * DEFAULT_REPEAT_STRIDE;
+        hiddenSize_ =
+            tilingData_->hiddenSizeK > tilingData_->hiddenSizeQ ? tilingData_->hiddenSizeK : tilingData_->hiddenSizeQ;
         nlCoreRun_ = (tilingData_->ntokens + tilingData_->realCore - 1) / tilingData_->realCore;
-        lCoreRun_ =  tilingData_->ntokens - (tilingData_->realCore - 1) * nlCoreRun_;
+        lCoreRun_ = tilingData_->ntokens - (tilingData_->realCore - 1) * nlCoreRun_;
         headNum_ = tilingData_->headNumK > tilingData_->headNumQ ? tilingData_->headNumK : tilingData_->headNumQ;
         realHeadDim_ = tilingData_->headDim / this->multiple_;
         rotateStride_ = realHeadDim_ / this->tilingData_->rotaryCoeff;
@@ -68,7 +69,7 @@ public:
 
     // 初始化Gm
     __aicore__ inline void RopeInitGm(__gm__ uint8_t *q, __gm__ uint8_t *k, __gm__ uint8_t *cos, __gm__ uint8_t *sin,
-        __gm__ uint8_t *seqLen, __gm__ uint8_t *outQ, __gm__ uint8_t *outK)
+                                      __gm__ uint8_t *seqLen, __gm__ uint8_t *outQ, __gm__ uint8_t *outK)
     {
         qGm_.SetGlobalBuffer((__gm__ QkDtype *)q);
         kGm_.SetGlobalBuffer((__gm__ QkDtype *)k);
@@ -84,7 +85,8 @@ public:
                                    uint32_t copyLen)
     {
 #if defined(__CCE_KT_TEST__) || (defined(__CCE_AICORE__) && __CCE_AICORE__ == 220)
-        if (g_coreType == AscendC::AIC) return;
+        if (g_coreType == AscendC::AIC)
+            return;
 #endif
         uint32_t blkSizeReal = BLK_SIZE / sizeof(T);
         if (copyLen % blkSizeReal != 0) {
@@ -98,10 +100,11 @@ public:
 
     template <typename T>
     __aicore__ inline void Copy2UbNoPipeAll(const AscendC::GlobalTensor<T> &src, const AscendC::LocalTensor<T> &dst,
-                                   uint32_t copyLen)
+                                            uint32_t copyLen)
     {
 #if defined(__CCE_KT_TEST__) || (defined(__CCE_AICORE__) && __CCE_AICORE__ == 220)
-        if (g_coreType == AscendC::AIC) return;
+        if (g_coreType == AscendC::AIC)
+            return;
 #endif
         uint32_t blkSizeReal = BLK_SIZE / sizeof(T);
         if (copyLen % blkSizeReal != 0) {
@@ -116,7 +119,8 @@ public:
                                    uint32_t hiddenSizeLen)
     {
 #if defined(__CCE_KT_TEST__) || (defined(__CCE_AICORE__) && __CCE_AICORE__ == 220)
-        if (g_coreType == AscendC::AIC) return;
+        if (g_coreType == AscendC::AIC)
+            return;
 #endif
         uint32_t blkSizeReal = BLK_SIZE / sizeof(T);
         if (hiddenSizeLen % blkSizeReal != 0) {
@@ -132,7 +136,8 @@ public:
                                         const AscendC::GlobalTensor<CosDtype> &extraGm)
     {
 #if defined(__CCE_KT_TEST__) || (defined(__CCE_AICORE__) && __CCE_AICORE__ == 220)
-        if (g_coreType == AscendC::AIC) return;
+        if (g_coreType == AscendC::AIC)
+            return;
 #endif
         // cos or sin,[maxseqlen,headsize]-->[sumseqlen,hiddensize]
         AscendC::LocalTensor<int32_t> seqLenLocal = seqLenQueue_.AllocTensor<int32_t>();
@@ -160,9 +165,9 @@ public:
         }
         seqLenQueue_.FreeTensor(seqLenLocal);
     }
-    template<typename COS_DTYPE>
+    template <typename COS_DTYPE>
     __aicore__ inline void CosFormatJudge(__gm__ uint8_t *extra, __gm__ uint8_t *sync,
-                                          AscendC::TBuf<AscendC::TPosition::VECCALC>& outQueueCO2_)
+                                          AscendC::TBuf<AscendC::TPosition::VECCALC> &outQueueCO2_)
     {
         AscendC::GlobalTensor<uint8_t> extraGm;
         extraGm.SetGlobalBuffer((__gm__ uint8_t *)extra);
@@ -175,14 +180,14 @@ public:
         this->cosGm_ = extraGmCosDtype;
         AscendC::PipeBarrier<PIPE_ALL>();
         this->ExpandCosSin(judgeUbuf_, this->sinGm_,
-            extraGmCosDtype[this->tilingData_->ntokens * this->tilingData_->headDim]);
+                           extraGmCosDtype[this->tilingData_->ntokens * this->tilingData_->headDim]);
         this->sinGm_ = extraGmCosDtype[this->tilingData_->ntokens * this->tilingData_->headDim];
-        extraGm = extraGm[this->tilingData_->ntokens * this->tilingData_->headDim *
-                            4]; // sizeof(uint8_t) * 2 = sizeof(half)
+        extraGm =
+            extraGm[this->tilingData_->ntokens * this->tilingData_->headDim * 4]; // sizeof(uint8_t) * 2 = sizeof(half)
         AscendC::PipeBarrier<PIPE_ALL>();
 
 #else
-       AscendC::GlobalTensor<int32_t> syncGm;
+        AscendC::GlobalTensor<int32_t> syncGm;
         syncGm.SetGlobalBuffer((__gm__ int32_t *)sync);
         if (block_idx == 0) {
             AscendC::PipeBarrier<PIPE_ALL>();
@@ -190,25 +195,24 @@ public:
             this->cosGm_ = extraGmCosDtype;
             AscendC::PipeBarrier<PIPE_ALL>();
             this->ExpandCosSin(judgeUbuf_, this->sinGm_,
-                extraGmCosDtype[this->tilingData_->ntokens * this->tilingData_->headDim]);
+                               extraGmCosDtype[this->tilingData_->ntokens * this->tilingData_->headDim]);
             this->sinGm_ = extraGmCosDtype[this->tilingData_->ntokens * this->tilingData_->headDim];
             AscendC::PipeBarrier<PIPE_ALL>();
         }
-        if(this->tilingData_->batch > 1)
-        {
+        if (this->tilingData_->batch > 1) {
             this->cosGm_ = extraGmCosDtype;
             this->sinGm_ = extraGmCosDtype[this->tilingData_->ntokens * this->tilingData_->headDim];
         }
-        extraGm = extraGm[this->tilingData_->ntokens * this->tilingData_->headDim *
-                            4]; // sizeof(uint8_t) * 2 = sizeof(half)
+        extraGm =
+            extraGm[this->tilingData_->ntokens * this->tilingData_->headDim * 4]; // sizeof(uint8_t) * 2 = sizeof(half)
         AscendC::LocalTensor<int32_t> syncBuf = outQueueCO2_.Get<int32_t>();
         AscendC::SyncAll(syncGm, syncBuf);
 
 #endif
     }
-    template<typename BUF_TYPE>
-    __aicore__ inline void AlignExpandNeg(const AscendC::LocalTensor<BUF_TYPE> &tempBuf,
-        uint32_t bufPos, uint32_t headNumTemp, uint32_t repeatTimeTemp)
+    template <typename BUF_TYPE>
+    __aicore__ inline void AlignExpandNeg(const AscendC::LocalTensor<BUF_TYPE> &tempBuf, uint32_t bufPos,
+                                          uint32_t headNumTemp, uint32_t repeatTimeTemp)
     {
         for (uint32_t i = 0; i < rotateStride_; ++i) {
             tempBuf.SetValue(negOne_ + i, (BUF_TYPE)-1);
@@ -224,19 +228,19 @@ public:
         uint16_t blockLen = static_cast<uint16_t>(rotateStride_ * this->multiple_ * sizeof(BUF_TYPE) / ELE_NUM_FP16);
         for (uint32_t i = 1; i < headNumTemp * tilingData_->rotaryCoeff / NUM_TWO; ++i) {
             DataCopy(tempBuf[negOne_ + rotateStride_ * this->multiple_ * NUM_TWO * i], tempBuf[negOne_],
-                {1, blockLen, 0, 0});
+                     {1, blockLen, 0, 0});
         }
     }
 
-    template<typename BUF_TYPE>
-    __aicore__ inline void UnalignedExpandNeg(const AscendC::LocalTensor<BUF_TYPE> &tempBuf,
-        uint32_t bufPos, uint32_t headNumTemp, uint32_t repeatTimeTemp)
+    template <typename BUF_TYPE>
+    __aicore__ inline void UnalignedExpandNeg(const AscendC::LocalTensor<BUF_TYPE> &tempBuf, uint32_t bufPos,
+                                              uint32_t headNumTemp, uint32_t repeatTimeTemp)
     {
         for (uint32_t i = 0; i < rotateStride_; ++i) {
             tempBuf.SetValue(negOne_ + i, (BUF_TYPE)-1);
             tempBuf.SetValue(negOne_ + i + rotateStride_, (BUF_TYPE)0);
         }
-        bool isQkDtypeAlignRotary = (rotateStride_ * NUM_TWO) *  sizeof(BUF_TYPE) % BLK_SIZE == 0;
+        bool isQkDtypeAlignRotary = (rotateStride_ * NUM_TWO) * sizeof(BUF_TYPE) % BLK_SIZE == 0;
         if (isQkDtypeAlignRotary) { // 搬运块对齐 -1 0
             AscendC::SetFlag<HardEvent::S_V>(EVENT_ID1);
             AscendC::WaitFlag<HardEvent::S_V>(EVENT_ID1);
@@ -245,8 +249,8 @@ public:
                 DataCopy(tempBuf[negOne_ + rotateStride_ * NUM_TWO * i], tempBuf[negOne_], {1, subBlockLen, 0, 0});
             }
             AscendC::PipeBarrier<PIPE_V>();
-            uint16_t blockLen = static_cast<uint16_t>(rotateStride_ * this->multiple_ * sizeof(BUF_TYPE) /
-                                                      ELE_NUM_FP16);
+            uint16_t blockLen =
+                static_cast<uint16_t>(rotateStride_ * this->multiple_ * sizeof(BUF_TYPE) / ELE_NUM_FP16);
             for (uint32_t i = 1; i < headNumTemp * tilingData_->rotaryCoeff / NUM_TWO; ++i) {
                 DataCopy(tempBuf[negOne_ + rotateStride_ * this->multiple_ * NUM_TWO * i], tempBuf[negOne_],
                          {1, blockLen, 0, 0});
@@ -267,9 +271,9 @@ public:
 
     // 构建tensor -1 -1 -1 0 0 0
     // 构建tensor 0 0 0 1 1 1
-    template<typename BUF_TYPE>
-    __aicore__ inline void ExpandNeg(const AscendC::LocalTensor<BUF_TYPE> &tempBuf,
-        uint32_t bufPos, uint32_t headNumTemp, uint32_t repeatTimeTemp)
+    template <typename BUF_TYPE>
+    __aicore__ inline void ExpandNeg(const AscendC::LocalTensor<BUF_TYPE> &tempBuf, uint32_t bufPos,
+                                     uint32_t headNumTemp, uint32_t repeatTimeTemp)
     {
         if (realHeadDim_ != tilingData_->rotaryCoeff) {
             if (alignRotary_ == 0) { // 旋转步长32B对齐 -1 1
@@ -281,8 +285,8 @@ public:
             int32_t calcCount = repeatSize_ * repeatTimeTemp;
             AscendC::Duplicate<BUF_TYPE>(tempBuf[negOne_], (BUF_TYPE)-1.0, calcCount);
             uint64_t mask[2] = {(uint64_t)0xaaaaaaaaaaaaaaaa, (uint64_t)0xaaaaaaaaaaaaaaaa};
-            AscendC::Duplicate<BUF_TYPE>(tempBuf[negOne_], (BUF_TYPE)0.0, mask,
-                                         (uint8_t)repeatTimeTemp, 1, DEFAULT_REPEAT_STRIDE);
+            AscendC::Duplicate<BUF_TYPE>(tempBuf[negOne_], (BUF_TYPE)0.0, mask, (uint8_t)repeatTimeTemp, 1,
+                                         DEFAULT_REPEAT_STRIDE);
             AscendC::ResetMask();
             AscendC::PipeBarrier<PIPE_V>();
             AscendC::Adds<BUF_TYPE>(tempBuf[bufPos], tempBuf[negOne_], (BUF_TYPE)1, calcCount);
@@ -290,8 +294,8 @@ public:
     }
 
     // 从(tilingData_->headDim)->(heads*tilingData_->headDim)
-    __aicore__ inline void CosSinCommonBroardcast(const AscendC::GlobalTensor<CosDtype> &extraGm,
-        uint32_t z, const AscendC::LocalTensor<CosDtype> &tempBuf, uint32_t calcLen)
+    __aicore__ inline void CosSinCommonBroardcast(const AscendC::GlobalTensor<CosDtype> &extraGm, uint32_t z,
+                                                  const AscendC::LocalTensor<CosDtype> &tempBuf, uint32_t calcLen)
     {
         // 永远的先拷一次
         uint32_t cosOffset = blockIdx_ * nlCoreRun_ * tilingData_->headDim + z * tilingData_->headDim;
@@ -412,8 +416,8 @@ public:
 
     template <typename BUF_TYPE>
     __aicore__ inline void QkCommBF16(const AscendC::GlobalTensor<BUF_TYPE> &src,
-                                  const AscendC::GlobalTensor<uint8_t> &extraGm1, uint32_t hiddenSizeTmp,
-                                  const AscendC::LocalTensor<BUF_TYPE> &tempBuf, uint32_t headNumTemp)
+                                      const AscendC::GlobalTensor<uint8_t> &extraGm1, uint32_t hiddenSizeTmp,
+                                      const AscendC::LocalTensor<BUF_TYPE> &tempBuf, uint32_t headNumTemp)
     {
         uint16_t hiddenSizeBlk = static_cast<uint16_t>(hiddenSizeTmp / ELE_NUM_FP16);
         AscendC::SetFlag<HardEvent::S_MTE2>(EVENT_ID1);
@@ -449,10 +453,9 @@ public:
 
     // qk 大ntokens场景的公用函数
     template <typename BUF_TYPE>
-    __aicore__ inline void QkCommLargeNtokens(const AscendC::GlobalTensor<BUF_TYPE> &src,
-                                            const AscendC::GlobalTensor<uint8_t> &extraGm1,
-                                            const AscendC::LocalTensor<BUF_TYPE> &tempBuf,
-                                            QkCommLargeNtokensParams qkParams)
+    __aicore__ inline void
+    QkCommLargeNtokens(const AscendC::GlobalTensor<BUF_TYPE> &src, const AscendC::GlobalTensor<uint8_t> &extraGm1,
+                       const AscendC::LocalTensor<BUF_TYPE> &tempBuf, QkCommLargeNtokensParams qkParams)
     {
         uint16_t hiddenSizeBlk = static_cast<uint16_t>(qkParams.hiddenSizeTmp / ELE_NUM_FP16);
         uint32_t realOriPos = oriPos_ + qkParams.offsetQK;
@@ -469,7 +472,7 @@ public:
                 tmpCopyParams, tmpCopyParams, tmpCopyParams};
             DataCopy(tempBuf[realRemoveBefore + rotaryStrideOffset], tempBuf[realOriPos], copyParams);
             DataCopy(tempBuf[realRemoveBefore], tempBuf[realOriPos + rotaryStrideOffset], copyParams);
-        } else {  // 不对齐场景, multiple为1
+        } else { // 不对齐场景, multiple为1
             AscendC::SetFlag<HardEvent::MTE2_MTE3>(EVENT_ID1);
             AscendC::WaitFlag<HardEvent::MTE2_MTE3>(EVENT_ID1);
             uint32_t realPadBefore = padBefore_ + qkParams.offsetQK;
@@ -515,13 +518,14 @@ public:
     }
 
     // 主体计算逻辑
-    template<typename BUF_TYPE>
+    template <typename BUF_TYPE>
     __aicore__ inline void CalcRope(const AscendC::LocalTensor<BUF_TYPE> &tempBuf, uint32_t repeatTimes1,
-        uint32_t oriPosTemp, uint32_t removeTemp, uint32_t padTemp,
-        uint32_t posTemp, uint32_t res)
+                                    uint32_t oriPosTemp, uint32_t removeTemp, uint32_t padTemp, uint32_t posTemp,
+                                    uint32_t res)
     {
 #if defined(__CCE_KT_TEST__) || (defined(__CCE_AICORE__) && __CCE_AICORE__ == 220)
-        if (g_coreType == AscendC::AIC) return;
+        if (g_coreType == AscendC::AIC)
+            return;
 #endif
         const int32_t calcCount = repeatTimes1 * repeatSize_;
         AscendC::Mul<BUF_TYPE>(tempBuf[oriPosTemp], tempBuf[cosPad_], tempBuf[oriPosTemp], calcCount);
@@ -546,7 +550,8 @@ public:
                                          uint32_t oriPosTemp, uint32_t removeTemp, uint32_t padTemp)
     {
 #if defined(__CCE_KT_TEST__) || (defined(__CCE_AICORE__) && __CCE_AICORE__ == 220)
-        if (g_coreType == AscendC::AIC) return;
+        if (g_coreType == AscendC::AIC)
+            return;
 #endif
         const int32_t calcCount = repeatTimes1 * repeatSize_;
         AscendC::Mul<BUF_TYPE>(tempBuf[oriPosTemp], tempBuf[cosPad_], tempBuf[oriPosTemp], calcCount);
@@ -560,13 +565,12 @@ public:
         AscendC::PipeBarrier<PIPE_V>();
     }
 
-    __aicore__ inline void SliceCalculation(uint32_t sliceSizeTmp,
-        uint32_t& sliceTimeQ, uint32_t& lastSliceSizeQ,
-        uint32_t& sliceTimeK, uint32_t& lastSliceSizeK)
+    __aicore__ inline void SliceCalculation(uint32_t sliceSizeTmp, uint32_t &sliceTimeQ, uint32_t &lastSliceSizeQ,
+                                            uint32_t &sliceTimeK, uint32_t &lastSliceSizeK)
     {
         // 判断是否需要切块计算
         if (tilingData_->hiddenSizeQ > sliceSizeTmp) {
-            sliceTimeQ = (tilingData_->hiddenSizeQ + sliceSizeTmp - 1) / sliceSizeTmp; // 向上取整
+            sliceTimeQ = (tilingData_->hiddenSizeQ + sliceSizeTmp - 1) / sliceSizeTmp;   // 向上取整
             lastSliceSizeQ = tilingData_->hiddenSizeQ - (sliceTimeQ - 1) * sliceSizeTmp; // 1024
         } else {
             sliceTimeQ = 1;
@@ -594,35 +598,35 @@ public:
     AscendC::TPipe *pipe_;
     AscendC::TQue<AscendC::QuePosition::VECIN, 1> seqLenQueue_;
 
-    uint32_t cosPad_{0}; // broadcast的cos在uB中的位置
-    uint32_t sinPad_{0}; // broadcast的sin在uB中的位置
-    uint32_t negOne_{0}; // -1 -1 -1 0 0 0在uB中的位置
-    uint32_t oriPos_{0}; // q,k在uB中的位置
-    uint32_t padBefore_{0}; // 保存qk[-x : hiddensize - x]
-    uint32_t removeBefore_{0}; // 保存qk[x : hiddensize + x]
-    uint32_t repeatSize_{0}; // 一拍做几个元素
-    uint32_t maxProcessNum_{0}; // 最大处理元素个数
-    uint32_t repeatTimesQ_{0}; // q重复次数
-    uint32_t repeatTimesK_{0}; // k重复次数
-    uint32_t hiddenSizeAlign_{0}; // 对齐后的hiddensize
-    uint32_t repeatTimes_{0}; // 对齐后重复次数
-    uint32_t headNum_{0}; // 几个头
-    uint32_t hiddenSize_{0}; // hiddensizeQ,K的最大值
-    uint32_t nlCoreRun_{0}; // 非最后一个核需要跑几次
-    uint32_t lCoreRun_{0};  // 最后一个核需要跑几次
-    uint32_t batchSize_{0}; // batch向上取整
-    uint32_t rotateStride_{0}; // headdim / 旋转系数
-    uint64_t offsetExtraGm_{0}; // 使用workspace需要的offset
-    uint64_t offsetCosExtraGm_{0}; // 不对齐时，Cos需要的offset
-    uint64_t offsetSinExtraGm_{0}; // 不对齐时，Sin需要的offset
-    uint64_t offsetQKExtraGm_{0}; // 不对齐时，QK需要的offset
-    uint32_t dynamicRound_{0}; // 每个核做几轮
-    uint32_t alignHalfHeadDim_{0}; // headDim / 旋转系数 * 2 是否对齐
+    uint32_t cosPad_{0};            // broadcast的cos在uB中的位置
+    uint32_t sinPad_{0};            // broadcast的sin在uB中的位置
+    uint32_t negOne_{0};            // -1 -1 -1 0 0 0在uB中的位置
+    uint32_t oriPos_{0};            // q,k在uB中的位置
+    uint32_t padBefore_{0};         // 保存qk[-x : hiddensize - x]
+    uint32_t removeBefore_{0};      // 保存qk[x : hiddensize + x]
+    uint32_t repeatSize_{0};        // 一拍做几个元素
+    uint32_t maxProcessNum_{0};     // 最大处理元素个数
+    uint32_t repeatTimesQ_{0};      // q重复次数
+    uint32_t repeatTimesK_{0};      // k重复次数
+    uint32_t hiddenSizeAlign_{0};   // 对齐后的hiddensize
+    uint32_t repeatTimes_{0};       // 对齐后重复次数
+    uint32_t headNum_{0};           // 几个头
+    uint32_t hiddenSize_{0};        // hiddensizeQ,K的最大值
+    uint32_t nlCoreRun_{0};         // 非最后一个核需要跑几次
+    uint32_t lCoreRun_{0};          // 最后一个核需要跑几次
+    uint32_t batchSize_{0};         // batch向上取整
+    uint32_t rotateStride_{0};      // headdim / 旋转系数
+    uint64_t offsetExtraGm_{0};     // 使用workspace需要的offset
+    uint64_t offsetCosExtraGm_{0};  // 不对齐时，Cos需要的offset
+    uint64_t offsetSinExtraGm_{0};  // 不对齐时，Sin需要的offset
+    uint64_t offsetQKExtraGm_{0};   // 不对齐时，QK需要的offset
+    uint32_t dynamicRound_{0};      // 每个核做几轮
+    uint32_t alignHalfHeadDim_{0};  // headDim / 旋转系数 * 2 是否对齐
     uint32_t rotaryStrideOffset{0}; // 每次旋转长度
-    uint32_t alignRotary_; // 旋转距离是否对齐
+    uint32_t alignRotary_;          // 旋转距离是否对齐
     uint32_t syncOffset_;
     uint32_t blockIdx_;
-    uint32_t multiple_{1}; // ntokens减小，qk增大的倍率
+    uint32_t multiple_{1};    // ntokens减小，qk增大的倍率
     uint32_t realHeadDim_{0}; // 未被resize的真实headDim值
 };
 #endif

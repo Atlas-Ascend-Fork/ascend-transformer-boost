@@ -1,3 +1,12 @@
+/*
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 #ifndef UTILS_H
 #define UTILS_H
 
@@ -9,14 +18,12 @@
 #include "atb/infer_op_params.h"
 #include "utils/log.h"
 
-#define CHECK_RET(cond, str) \
-    do                       \
-    {                        \
-        if (cond)            \
-        {                    \
-            LOG_ERROR(str);  \
-            exit(0);         \
-        }                    \
+#define CHECK_RET(cond, str)                                                                                           \
+    do {                                                                                                               \
+        if (cond) {                                                                                                    \
+            LOG_ERROR(str);                                                                                            \
+            exit(0);                                                                                                   \
+        }                                                                                                              \
     } while (0)
 
 // 设置各个输入tensor的属性
@@ -37,4 +44,3 @@ void PrintOutTensorValue(atb::Tensor &outTensor);
 atb::Status CreateGraphOperation(atb::Operation **operation);
 
 #endif
-

@@ -1,12 +1,12 @@
 /*
-* Copyright (c) Huawei Technologies Co., Ltd. 2025. All rights reserved.
-* This program is free software, you can redistribute it and/or modify it under the terms and conditions of
-* CANN Open Software License Agreement Version 2.0 (the "License").
-* Please refer to the License for details. You may not use this file except in compliance with the License.
-* THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
-* INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
-* See LICENSE in the root of the software repository for the full text of the License.
-*/
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 #include <mki/base/operation_base.h>
 #include <mki/utils/log/log.h>
 #include <mki/utils/const/op_const.h>
@@ -29,8 +29,7 @@ public:
         auto &tensorQ = launchParam.GetInTensor(DIM_0);
         auto inDtype = tensorQ.desc.dtype;
         MKI_CHECK(IsConsistent(launchParam), "Failed to check consistent", return nullptr);
-        MKI_CHECK(launchParam.GetParam().Type() == typeid(OpParam::MLA),
-            "OpParam is invalid", return nullptr);
+        MKI_CHECK(launchParam.GetParam().Type() == typeid(OpParam::MLA), "OpParam is invalid", return nullptr);
         auto param = AnyCast<OpParam::MLA>(launchParam.GetParam());
         switch (param.type) {
             case OpParam::MLA::SPLIT_CACHE:
@@ -40,7 +39,7 @@ public:
                     return GetKernelByName("MLAPrefillBF16Kernel");
                 } else {
                     return inDtype == TENSOR_DTYPE_BF16 ? GetKernelByName("MLAPrefillBF16Kernel") :
-                            GetKernelByName("MLAPrefillKernel");
+                                                          GetKernelByName("MLAPrefillKernel");
                 }
             default:
                 break;
@@ -82,8 +81,8 @@ public:
 protected:
     Status InferShapeImpl(const LaunchParam &launchParam, SVector<Tensor> &outTensors) const override
     {
-        MKI_CHECK(launchParam.GetParam().Type() == typeid(OpParam::MLA),
-            "OpParam is invalid", return Status::FailStatus(ERROR_INFERSHAPE_ERROR, "OpParam is invalid"));
+        MKI_CHECK(launchParam.GetParam().Type() == typeid(OpParam::MLA), "OpParam is invalid",
+                  return Status::FailStatus(ERROR_INFERSHAPE_ERROR, "OpParam is invalid"));
         auto param = AnyCast<OpParam::MLA>(launchParam.GetParam());
         switch (param.type) {
             case OpParam::MLA::SPLIT_CACHE:
@@ -107,7 +106,7 @@ private:
     {
         auto param = AnyCast<OpParam::MLA>(launchParam.GetParam());
         MKI_CHECK(CheckMLA(launchParam), "Failed to check launch param",
-            return Status::FailStatus(ERROR_INFERSHAPE_ERROR, "Failed to check launch param"));
+                  return Status::FailStatus(ERROR_INFERSHAPE_ERROR, "Failed to check launch param"));
         auto &tensorQ = launchParam.GetInTensor(DIM_0);
         auto &tensorQRope = launchParam.GetInTensor(DIM_1);
         outTensors[DIM_0].desc = tensorQ.desc;
@@ -130,8 +129,8 @@ private:
         return Status::OkStatus();
     }
 
-    bool CheckPrefilShape(const Mki::Tensor &tensorKcache, const Mki::Tensor &tensorVcache,
-                          const Mki::Tensor &tensorQ, uint32_t batch, uint32_t kvhead) const
+    bool CheckPrefilShape(const Mki::Tensor &tensorKcache, const Mki::Tensor &tensorVcache, const Mki::Tensor &tensorQ,
+                          uint32_t batch, uint32_t kvhead) const
     {
         static const size_t KV_CACHE_DIM_NUM = 3;
         MKI_CHECK(tensorKcache.desc.dims.size() == KV_CACHE_DIM_NUM,
@@ -181,8 +180,7 @@ private:
         return target != pairs.end() && (!nz || (*target).first[DIM_3] == FP16_ALIGN_NUM);
     }
 
-    bool CheckNdMask(const Tensor &tensorMask, Tensor &q, const ShapeParam &shapePara,
-                     const OpParam::MLA &param) const
+    bool CheckNdMask(const Tensor &tensorMask, Tensor &q, const ShapeParam &shapePara, const OpParam::MLA &param) const
     {
         auto maxQ = shapePara.maxQ;
         auto maxKv = shapePara.maxKv;
@@ -245,9 +243,8 @@ private:
         auto param = AnyCast<OpParam::MLA>(launchParam.GetParam());
         auto &tensorQ = launchParam.GetInTensor(DIM_0); // Q.shape = [batch*seqlen, hiddensize]
         MKI_CHECK(tensorQ.desc.dtype == TENSOR_DTYPE_FLOAT16 || tensorQ.desc.dtype == TENSOR_DTYPE_BF16,
-                  "Input0 dtype " << GetStrWithDType(tensorQ.desc.dtype)
-                                  << " invalid, should be float16 or bfloat16",
-                                  return Status::FailStatus(ERROR_INVALID_VALUE));
+                  "Input0 dtype " << GetStrWithDType(tensorQ.desc.dtype) << " invalid, should be float16 or bfloat16",
+                  return Status::FailStatus(ERROR_INVALID_VALUE));
         auto &tensorKcache = launchParam.GetInTensor(DIM_2); // K.shape = [batch, max_seqlen, hiddensize]
         auto &tensorVcache = launchParam.GetInTensor(DIM_4); // V.shape = [batch, max_seqlen, hiddensize]
         auto kvSeqLen = param.kvSeqLen;
