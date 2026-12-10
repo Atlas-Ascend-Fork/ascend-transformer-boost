@@ -78,6 +78,14 @@ GE_FUNC_DEV_VISIBILITY GE_FUNC_HOST_VISIBILITY OpDescPtr OpDescUtils::GetOpDescF
     return nullptr;
 }
 
+GE_FUNC_DEV_VISIBILITY GE_FUNC_HOST_VISIBILITY ConstGeTensorBarePtr OpDescUtils::GetInputConstData(const Operator &oprt,
+                                                                                                   const uint32_t index)
+{
+    UNUSED_VALUE(oprt);
+    UNUSED_VALUE(index);
+    return nullptr;
+}
+
 GE_FUNC_DEV_VISIBILITY GE_FUNC_HOST_VISIBILITY ConstNodePtr NodeUtilsEx::GetNodeFromOperator(const Operator &op)
 {
     UNUSED_VALUE(op);
@@ -107,9 +115,15 @@ Operator::Operator(ge::OperatorImplPtr &&op_impl)
     UNUSED_VALUE(op_impl);
 }
 
-bool Operator::IsEmpty() const { return true; }
+bool Operator::IsEmpty() const
+{
+    return true;
+}
 
-std::string Operator::GetName() const { return ""; }
+std::string Operator::GetName() const
+{
+    return "";
+}
 
 graphStatus Operator::GetName(AscendString &name) const
 {
@@ -219,7 +233,10 @@ graphStatus Operator::GetInputConstDataOut(const char_t *dst_name, Tensor &data)
     return GRAPH_SUCCESS;
 }
 
-std::shared_ptr<const Node> Operator::GetNode() const { return nullptr; }
+std::shared_ptr<const Node> Operator::GetNode() const
+{
+    return nullptr;
+}
 
 TensorDesc Operator::GetInputDesc(const std::string &name) const
 {
@@ -238,7 +255,10 @@ void Operator::SetInferenceContext(const InferenceContextPtr &inference_context)
     UNUSED_VALUE(inference_context);
 }
 
-InferenceContextPtr Operator::GetInferenceContext() const { return nullptr; }
+InferenceContextPtr Operator::GetInferenceContext() const
+{
+    return nullptr;
+}
 
 TensorDesc Operator::GetInputDesc(uint32_t index) const
 {
@@ -383,7 +403,10 @@ graphStatus Operator::UpdateDynamicOutputDesc(const char_t *name, uint32_t index
     return GRAPH_SUCCESS;
 }
 
-graphStatus Operator::InferShapeAndType() { return GRAPH_SUCCESS; }
+graphStatus Operator::InferShapeAndType()
+{
+    return GRAPH_SUCCESS;
+}
 
 graphStatus Operator::VerifyAllAttr(bool disable_common_verifier)
 {
@@ -391,9 +414,15 @@ graphStatus Operator::VerifyAllAttr(bool disable_common_verifier)
     return GRAPH_SUCCESS;
 }
 
-GE_FUNC_HOST_VISIBILITY size_t Operator::GetInputsSize() const { return 0UL; }
+GE_FUNC_HOST_VISIBILITY size_t Operator::GetInputsSize() const
+{
+    return 0UL;
+}
 
-GE_FUNC_HOST_VISIBILITY size_t Operator::GetOutputsSize() const { return 0UL; }
+GE_FUNC_HOST_VISIBILITY size_t Operator::GetOutputsSize() const
+{
+    return 0UL;
+}
 
 const std::map<std::string, std::string> Operator::GetAllAttrNamesAndTypes() const
 {
@@ -558,9 +587,15 @@ void Operator::DataTypeRegister(const char_t *datatype_symbol, const ListTensorT
     UNUSED_VALUE(list_type_range);
 }
 
-graphStatus Operator::VerifyAll() { return GRAPH_SUCCESS; }
+graphStatus Operator::VerifyAll()
+{
+    return GRAPH_SUCCESS;
+}
 
-std::string Operator::GetOpType() const { return ""; }
+std::string Operator::GetOpType() const
+{
+    return "";
+}
 
 graphStatus Operator::GetOpType(AscendString &type) const
 {
@@ -604,7 +639,10 @@ Operator &Operator::SetInput(const char_t *dst_name, uint32_t dst_index, const g
     return *this;
 }
 
-OperatorImplPtr Operator::GetOperatorImplPtr() const { return nullptr; }
+OperatorImplPtr Operator::GetOperatorImplPtr() const
+{
+    return nullptr;
+}
 
 void Operator::BreakConnect() const {}
 
@@ -1364,4 +1402,3 @@ void GraphUtilsEx::BreakConnect(const std::map<OperatorImplPtr, NodePtr> &all_no
     UNUSED_VALUE(all_nodes_infos);
 }
 } // namespace ge
-
