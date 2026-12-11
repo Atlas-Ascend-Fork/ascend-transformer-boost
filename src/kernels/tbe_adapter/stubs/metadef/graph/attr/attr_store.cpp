@@ -93,7 +93,10 @@ void AttrStore::CopyAttrStoreAllMembers(const AttrStore &other)
     }
 }
 
-AttrStore::AttrStore(const AttrStore &other) { CopyAttrStoreAllMembers(other); }
+AttrStore::AttrStore(const AttrStore &other)
+{
+    CopyAttrStoreAllMembers(other);
+}
 
 AttrStore &AttrStore::operator=(const AttrStore &other)
 {
@@ -144,9 +147,18 @@ AttrId AttrStore::GetIdByName(const std::string &name) const noexcept
     }
     return iter->second;
 }
-void AttrStore::SetNameAndId(std::string name, const AttrId id) { names_to_id_[std::move(name)] = id; }
-bool AttrStore::Exists(const AttrId attr_id) const noexcept { return GetAnyValue(attr_id) != nullptr; }
-bool AttrStore::Exists(const std::string &name) const noexcept { return GetAnyValue(name) != nullptr; }
+void AttrStore::SetNameAndId(std::string name, const AttrId id)
+{
+    names_to_id_[std::move(name)] = id;
+}
+bool AttrStore::Exists(const AttrId attr_id) const noexcept
+{
+    return GetAnyValue(attr_id) != nullptr;
+}
+bool AttrStore::Exists(const std::string &name) const noexcept
+{
+    return GetAnyValue(name) != nullptr;
+}
 bool AttrStore::Delete(const std::string &name)
 {
     const auto iter = names_to_id_.find(name);
@@ -166,7 +178,10 @@ std::set<std::string> AttrStore::GetAllAttrNames() const
     general_attrs_.GetAllNames(names);
     return names;
 }
-std::map<std::string, AnyValue> AttrStore::GetAllAttrs() const { return GetAllAttrsWithFilter(nullptr); }
+std::map<std::string, AnyValue> AttrStore::GetAllAttrs() const
+{
+    return GetAllAttrsWithFilter(nullptr);
+}
 std::map<std::string, AnyValue> AttrStore::GetAllAttrsWithFilter(const AttrNameFilter &attr_filter) const
 {
     std::map<std::string, AnyValue> attrs;
@@ -193,7 +208,10 @@ void AttrStore::Swap(AttrStore &other)
     general_attrs_.Swap(other.general_attrs_);
 }
 
-void AttrStore::PreDefinedAttrStore::Resize(const size_t s) { attrs_.resize(s); }
+void AttrStore::PreDefinedAttrStore::Resize(const size_t s)
+{
+    attrs_.resize(s);
+}
 bool AttrStore::PreDefinedAttrStore::Exists(const AttrSubId index) const noexcept
 {
     if (index >= attrs_.size()) {
@@ -224,13 +242,22 @@ const AnyValue *AttrStore::PreDefinedAttrStore::GetAnyValue(const AttrSubId inde
     }
     return &attrs_[static_cast<size_t>(index)];
 }
-void AttrStore::PreDefinedAttrStore::Swap(AttrStore::PreDefinedAttrStore &other) { attrs_.swap(other.attrs_); }
+void AttrStore::PreDefinedAttrStore::Swap(AttrStore::PreDefinedAttrStore &other)
+{
+    attrs_.swap(other.attrs_);
+}
 bool AttrStore::CustomDefinedAttrStore::Exists(const std::string &name) const noexcept
 {
     return attrs_.count(name) > 0UL;
 }
-bool AttrStore::CustomDefinedAttrStore::Delete(const std::string &name) { return attrs_.erase(name) == 1UL; }
-AnyValue *AttrStore::CustomDefinedAttrStore::GetOrCreateAnyValue(const std::string &name) { return &attrs_[name]; }
+bool AttrStore::CustomDefinedAttrStore::Delete(const std::string &name)
+{
+    return attrs_.erase(name) == 1UL;
+}
+AnyValue *AttrStore::CustomDefinedAttrStore::GetOrCreateAnyValue(const std::string &name)
+{
+    return &attrs_[name];
+}
 AnyValue *AttrStore::CustomDefinedAttrStore::MutableAnyValue(const std::string &name) const noexcept
 {
     return const_cast<AnyValue *>(GetAnyValue(name));
@@ -266,7 +293,10 @@ void AttrStore::CustomDefinedAttrStore::GetAllAttrsWithFilter(std::map<std::stri
         names_to_attr[iter.first] = iter.second;
     }
 }
-void AttrStore::CustomDefinedAttrStore::Swap(AttrStore::CustomDefinedAttrStore &other) { attrs_.swap(other.attrs_); }
+void AttrStore::CustomDefinedAttrStore::Swap(AttrStore::CustomDefinedAttrStore &other)
+{
+    attrs_.swap(other.attrs_);
+}
 bool AttrStore::SetAnyValueByName(const std::string &name, const AnyValue &value)
 {
     const auto av = GetOrCreateAnyValue(name);
@@ -281,8 +311,14 @@ void AttrStore::Clear()
     pre_defined_attrs_.Clear();
     general_attrs_.Clear();
 }
-void AttrStore::PreDefinedAttrStore::Clear() { attrs_.clear(); }
-void AttrStore::CustomDefinedAttrStore::Clear() { attrs_.clear(); }
+void AttrStore::PreDefinedAttrStore::Clear()
+{
+    attrs_.clear();
+}
+void AttrStore::CustomDefinedAttrStore::Clear()
+{
+    attrs_.clear();
+}
 
 graphStatus AttrStore::SetAttrToOtherGroup(const std::string &attr, const AnyValue &value)
 {
@@ -309,11 +345,20 @@ bool AttrStore::CheckAttrIsExistInOtherGroup(const std::string &attr) const
     return other_attrs_.CheckAttrIsExist(attr);
 }
 
-bool AttrStore::DeleteSingleAttrsInOtherGroup(const std::string &attr) { return other_attrs_.DeleteSingleAttr(attr); }
+bool AttrStore::DeleteSingleAttrsInOtherGroup(const std::string &attr)
+{
+    return other_attrs_.DeleteSingleAttr(attr);
+}
 
-void AttrStore::DeleteAllAttrsInOtherGroup() { other_attrs_.DeleteAllAttrs(); }
+void AttrStore::DeleteAllAttrsInOtherGroup()
+{
+    other_attrs_.DeleteAllAttrs();
+}
 
-const AttrGroupsMap &AttrStore::GetAttrsGroupPtr() const { return attrs_groups_ptr_; }
+const AttrGroupsMap &AttrStore::GetAttrsGroupPtr() const
+{
+    return attrs_groups_ptr_;
+}
 
 void AttrStore::ClearAllAttrs()
 {
@@ -326,9 +371,15 @@ void AttrStore::ClearAllAttrs()
     attrs_groups_ptr_.clear();
 }
 
-void AttrStore::ClearAllAttrsInOtherAttrs() { return other_attrs_.DeleteAllAttrs(); }
+void AttrStore::ClearAllAttrsInOtherAttrs()
+{
+    return other_attrs_.DeleteAllAttrs();
+}
 
-bool AttrStore::ClearAttrInOtherAttrs(const std::string &attr_name) { return other_attrs_.DeleteSingleAttr(attr_name); }
+bool AttrStore::ClearAttrInOtherAttrs(const std::string &attr_name)
+{
+    return other_attrs_.DeleteSingleAttr(attr_name);
+}
 
 const std::unordered_set<std::string> OtherAttrs::valid_attrs_ = {"Max memory"};
 
@@ -347,7 +398,7 @@ graphStatus OtherAttrs::SetAttr(const std::string &attr, const AnyValue &value)
         return GRAPH_SUCCESS;
     }
 
-    REPORT_INNER_ERROR("E18888", "Failed to set the %s.", attr.c_str());
+    REPORT_INNER_ERROR("E19999", "Failed to set the %s.", attr.c_str());
     GELOGE(ge::GRAPH_FAILED, "Failed to set the %s.", attr.c_str());
     return GRAPH_FAILED;
 }
@@ -360,14 +411,20 @@ graphStatus OtherAttrs::GetAttr(const std::string &attr, AnyValue &value) const
         return GRAPH_SUCCESS;
     }
 
-    REPORT_INNER_ERROR("E18888", "Failed to find the %s.", attr.c_str());
+    REPORT_INNER_ERROR("E19999", "Failed to find the %s.", attr.c_str());
     GELOGE(ge::GRAPH_FAILED, "Failed to find the %s.", attr.c_str());
     return GRAPH_FAILED;
 }
 
-const std::unordered_map<std::string, AnyValue> &OtherAttrs::FastGetAllAttr() const { return keys_to_attrs_; }
+const std::unordered_map<std::string, AnyValue> &OtherAttrs::FastGetAllAttr() const
+{
+    return keys_to_attrs_;
+}
 
-std::unordered_map<std::string, AnyValue> OtherAttrs::GetAllAttr() const { return keys_to_attrs_; }
+std::unordered_map<std::string, AnyValue> OtherAttrs::GetAllAttr() const
+{
+    return keys_to_attrs_;
+}
 
 bool OtherAttrs::CheckAttrIsExist(const std::string &attr) const
 {
@@ -390,9 +447,15 @@ bool OtherAttrs::DeleteSingleAttr(const std::string &attr)
     return false;
 }
 
-void OtherAttrs::DeleteAllAttrs() { keys_to_attrs_.clear(); }
+void OtherAttrs::DeleteAllAttrs()
+{
+    keys_to_attrs_.clear();
+}
 
-void OtherAttrs::Swap(OtherAttrs &other) { keys_to_attrs_.swap(other.keys_to_attrs_); }
+void OtherAttrs::Swap(OtherAttrs &other)
+{
+    keys_to_attrs_.swap(other.keys_to_attrs_);
+}
 
 graphStatus AttrGroupSerialize::SerializeAllAttr(proto::AttrGroups &attrGroups, const AttrStore &attrStore)
 {
