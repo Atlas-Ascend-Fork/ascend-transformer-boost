@@ -7,11 +7,11 @@ English | [简体中文](./README.md)
 
 ### Introduction
 
-The Ascend Transformer Boost (ATB for short) is an efficient and reliable acceleration library designed for Transformer model training and inference based on Huawei Ascend AI processors. For details on its working mechanisms, see [ATB Acceleration Mechanisms](docs/ATB_mechanisms.md).
+The Ascend Transformer Boost (ATB for short) is an efficient and reliable acceleration library designed for Transformer model training and inference based on Huawei Ascend AI processors. For details on its working mechanisms, see [ATB Acceleration Mechanisms](docs/ATB_mechanisms_en.md).
 
 ### Software Architecture
 
-![Architecture](docs/images/架构图.png)
+![Architecture](docs/en/images/架构图.png)
 
 The preceding figure shows the ATB architecture. Its interface functions are divided into three parts:
 
@@ -142,7 +142,7 @@ After installing CANN, you can install some tools to facilitate subsequent devel
 
    You can choose your desired branch.
  - Set environment variables
-    Before compilation, you need to install NNAL (see [FAQ](docs/faq.md#run-package-usage) for installation instructions) and set the environment variable `ATB_BUILD_DEPENDENCY_PATH` according to the NNAL installation path:
+    Before compilation, you need to install NNAL (see [FAQ](docs/faq_en.md#run-package-usage) for installation instructions) and set the environment variable `ATB_BUILD_DEPENDENCY_PATH` according to the NNAL installation path:
 
     ```sh
     export ATB_BUILD_DEPENDENCY_PATH={nnal install path}/nnal/atb/latest/atb/cxx_abi_{cxx_abi_version}
@@ -159,7 +159,7 @@ After installing CANN, you can install some tools to facilitate subsequent devel
     ```
 
     Note: This build process involves two steps: 1. Pulling and building the operator library/MKI; 2. Building the ATB.
- - For more information about build commands, see [Compilation and Build](docs/compile_and_build.md).
+ - For more information about build commands, see [Compilation and Build](docs/compile_and_build_en.md).
 
 ### Call Sample
 
@@ -288,9 +288,9 @@ ATB does not recommend that you directly use the sample as the service code, and
 
 You can refer to the following documents to develop custom operators:
 
-- [Starting with a Simple Operator](docs/starting_from_a_simple_operator.md): Using the addition of a simple `Add` operator as an example, this document introduces the deliverables and development process for ATB operator development, ideal for beginners.
-- [Development Guide](docs/development_guide.md): Using a fused operator as an example, this document details the ATB operator development process and how to perform functional, precision, and performance testing on operators.
-Note: If you encounter any issues during development, refer to [ATB Logs and Debugging](docs/logging_and_debugging.md) for troubleshooting.
+- [Starting with a Simple Operator](docs/starting_from_a_simple_operator_en.md): Using the addition of a simple `Add` operator as an example, this document introduces the deliverables and development process for ATB operator development, ideal for beginners.
+- [Development Guide](docs/development_guide_en.md): Using a fused operator as an example, this document details the ATB operator development process and how to perform functional, precision, and performance testing on operators.
+Note: If you encounter any issues during development, refer to [ATB Logs and Debugging](docs/logging_and_debugging_en.md) for troubleshooting.
 
 ## 5. Contributing
 
@@ -298,17 +298,17 @@ Note: If you encounter any issues during development, refer to [ATB Logs and Deb
 2. Modify and commit code.
 3. Create a pull request (PR).
 
-For details, see [Contributing](docs/contributing.md).
+For details, see [Contributing](docs/contributing_en.md).
 
 ## 6. Learning Resources
 
-- [Compilation and Build](docs/compile_and_build.md): Description of ATB build commands.
-- [Starting with a Simple Operator](docs/starting_from_a_simple_operator.md): Using the addition of a simple `Add` operator as an example, this document introduces the deliverables and development process for ATB operator development.
-- [Development Guide](docs/development_guide.md): Using a fused operator as an example, this document details the ATB operator development process and how to perform functional, precision, and performance testing on operators.
-- [Contributing](docs/contributing.md): Describes how to contribute code.
-- [Logs and Debugging](docs/logging_and_debugging.md): Introduces ATB's log-related environment variables and debugging methods.
+- [Compilation and Build](docs/compile_and_build_en.md): Description of ATB build commands.
+- [Starting with a Simple Operator](docs/starting_from_a_simple_operator_en.md): Using the addition of a simple `Add` operator as an example, this document introduces the deliverables and development process for ATB operator development.
+- [Development Guide](docs/development_guide_en.md): Using a fused operator as an example, this document details the ATB operator development process and how to perform functional, precision, and performance testing on operators.
+- [Contributing](docs/contributing_en.md): Describes how to contribute code.
+- [Logs and Debugging](docs/logging_and_debugging_en.md): Introduces ATB's log-related environment variables and debugging methods.
 - [API Reference](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/910/index/index.html): Lists the ATB APIs and terms.
-- [FAQ](docs/faq.md): Presents common issues and solutions during ATB build, installation, and use.
+- [FAQ](docs/faq_en.md): Presents common issues and solutions during ATB build, installation, and use.
 - [Issues](https://gitcode.com/cann/ascend-transformer-boost/issues): Submit issues found.
 
 ## 7. References

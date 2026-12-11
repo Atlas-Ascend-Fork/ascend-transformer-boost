@@ -1,48 +1,47 @@
-# Developing an Add Operator for the ATB from Scratch
+# 从零开始为 ATB 库开发一个 Add 算子
 
-This tutorial aims to get you started with the ATB. It does not focus on pursuing performance but strives to enable you to get the results locally within 30 minutes.
+本教程以能跑起来为第一目标，先不追求性能极致，力求让第一次接触ATB的同学 30 min 内能在本地看到结果。
 
-You can choose to develop new operators in the `ops_customize` directory. This avoids repeatedly building the ATB itself during development, improving your development efficiency. For details, refer to [README_en](https://gitcode.com/cann/ascend-transformer-boost/blob/master/ops_customize/README.md).
+可以选择在`ops_customize`目录下开发新算子，这样可以避免在开发过程中反复编译ATB库本身，提高用户的开发效率，具体参考：[README](https://gitcode.com/cann/ascend-transformer-boost/blob/master/ops_customize/README.md)
 
-## ATB Operator Development Deliverables
+## ATB算子开发交付件
 
-The following figure shows the ATB operator development process:
+ATB的算子开发流程如图所示：
+![算子开发流程](zh/images/开发流程.png)
 
-![Operator development process](images/开发流程.png)
+### 算子功能
 
-### Operator Functionality
+两个输入张量在指定维度相加成一个输出张量。
+![AddcustomOperation](zh/images/AddcustomOperation.png)
 
-Two input tensors are added along a specified dimension to produce one output tensor.
-![AddcustomOperation](images/AddcustomOperation.png)
+### 新增文件
 
-### New Files
+- 在`src/kernels/kernels`下新增`addcustom`目录，该目录下主要存放算子实现部分的代码，文件具体内容见后文，目录结构如下：
 
-- Create the `addcustom` directory under `src/kernels/kernels`. This directory stores certain operator implementation code. The specific file contents are described later. The directory structure is as follows:
-
-    ```
+    ```text
     addcustom
-    ├── op_kernel                                // Kernel-side implementation files (including the kernel function entry and implementation files)
+    ├── op_kernel                    // kernel侧实现文件（包括核函数入口、以及实现文件）
     │   └── addcustom.cpp
-    ├── tiling                                    // New operator tiling
-    │   ├── addcustom_tiling.cpp	// Core tiling algorithm
-    │   ├── addcustom_tiling.h		// Operator tiling interface
-    │   └── tiling_data.h			// Definition of the tiling_data structure for passing between tiling and the kernel
-    ├── CMakeLists.txt	                    // CMake file for building the new operator
-    ├── addcustom_kernel.cpp           // Validation
-    └── addcustom_operation.cpp             // Shape validation
+    ├── tiling                        // 新增算子tiling
+    │   ├── addcustom_tiling.cpp    // tiling实现核心算法
+    │   ├── addcustom_tiling.h        // 算子tiling接口
+    │   └── tiling_data.h            // tiling和kernel传递结构体tiling_data的定义
+    ├── CMakeLists.txt                // 新增算子编译CMake
+    ├── addcustom_kernel.cpp        // 校验
+    └── addcustom_operation.cpp        // shape验证
     ```
 
-- Create the `addcustom` directory under `src/ops/ops_infer`. This directory stores the code for integrating the addcustom operator into the ATB framework. The specific file contents are described later. The directory structure is as follows:
+- 在`src/ops/ops_infer`下新增目录`addcustom`，该目录下主要存放addcustom算子接入ATB框架部分的代码，文件具体内容见后文，目录结构如下：
 
-    ```
+    ```text
     addcustom
-    ├── addcustom_operation.cpp          // ATB interface implementation
+    ├── addcustom_operation.cpp     // atb接口实现
     ├── addcustom_operation.h
-    ├── addcustom_ops_runner.cpp    // Operator graph
+    ├── addcustom_ops_runner.cpp    // 算子组图
     └── addcustom_ops_runner.h
     ```
 
-- Add the `src/kernels/include/asdops/params/addcustom.h` file to define the parameter structure of the `Addcustom` operation:
+- 新增`src/kernels/include/asdops/params/addcustom.h`文件定义 `Addcustom` 操作的参数结构体，内容如下：
 
     ```c++
     #ifndef ATBOPS_PARAMS_ADDCUSTOM_H
@@ -70,23 +69,23 @@ Two input tensors are added along a specified dimension to produce one output te
     #endif
     ```
 
-### Modified Files
+### 修改文件
 
-- Add the new header file `src/kernels/include/asdops/params/addcustom.h` to `src/kernels/include/asdops/params/params.h`.
+- 将新增的头文件`src/kernels/include/asdops/params/addcustom.h`加入到`src/kernels/include/asdops/params/params.h`的头文件中:
 
     ```c++
     #include "asdops/params/addcustom.h"
     ```
 
-- `src/kernels/configs/kernels/op_list.yaml` does not exist on first build. After the build, add the following content. This operation is very important as it adds the new operator information to the list. Only then will the implementation and interface of the new operator truly complete in subsequent builds.
+- `src/kernels/configs/kernels/op_list.yaml`首次编译无该文件，编译后需要增加以下内容（这一操作非常重要，将新增算子信息加入列表，后续构建才会将新增算子的实现和接口真正编译进去）：
 
-    ```
+    ```yaml
     AddcustomOperation:
         AddcustomKernel:
             ascend910b: true
      ```
 
-- Add the following content to `include/atb/infer_op_params.h`:
+- 在`include/atb/infer_op_params.h`增加以下内容：
 
     ```c++
     struct AddcustomParam {
@@ -95,8 +94,8 @@ Two input tensors are added along a specified dimension to produce one output te
     };
     ```
 
-- Add the following content to `tests/framework/c++/atb_torch/operation/operation_funcs.cpp`:
-  - Deserialize the `Addcustom` parameters described in JSON format into a C++ structure, and then use it to create or update the operator:
+- 在`tests/framework/c++/atb_torch/operation/operation_funcs.cpp`新增以下内容：
+  - 把 JSON 描述的`Addcustom`参数反序列化成C++结构体，然后用它创建或更新算子：
 
     ```c++
     static atb::Status AddcustomOperationCreate(const nlohmann::json &paramJson, atb::Operation **op)
@@ -115,15 +114,15 @@ Two input tensors are added along a specified dimension to produce one output te
     }
     ```
 
-  - Add the corresponding key-value pair to `g_funcMap` in the file.
+  - 在该文件的`g_funcMap`中增加对应键值对：
 
     ```c++
     {"AddcustomOperation", &AddcustomOperationCreate},
     ```
 
-- Add the operator description to `ops_configs/atb_ops_info.ini`.
+- `ops_configs/atb_ops_info.ini`增加算子描述：
 
-    ```
+    ```ini
     [AddcustomOperation]
     input0.name=x
     input0.dtype=int32
@@ -136,7 +135,7 @@ Two input tensors are added along a specified dimension to produce one output te
     output0.format=nd
     ```
 
-- Add the following content to `src/atb/utils/param_to_json.cpp`:
+- `src/atb/utils/param_to_json.cpp`增加如下内容：
 
     ```c++
     template <> nlohmann::json OpParamToJson(const infer::AddcustomParam &opParam)
@@ -147,22 +146,22 @@ Two input tensors are added along a specified dimension to produce one output te
     }
     ```
 
-## Environment Setup
+## 环境准备
 
-You can refer to [Environment Setup](../README_en.md#2-environment-setup) to set up the build and test environments. Once they are ready, you can begin your ATB operator development journey.
+您可参考[环境构建](../README.md#二环境构建)进行编译和测试环境搭建，环境准备好之后，就可以开始ATB的算子开发之旅。
 
-## ATB Operator Implementation
+## ATB算子实现
 
-This process involves operator implementation on the kernel and tiling on the host.
+ATB算子实现主要包括：kernel侧算子实现和host侧tiling实现。
 
-### Tiling
+### tiling开发
 
-For core concepts in tiling, such as `TilingData`, `Workspace`, `TilingKey`, and `BlockDim`, refer to the [glossary](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/850alpha001/opdevg/Ascendcopdevg/atlas_ascendc_10_00013.html).
+tiling开发的核心概念：`TilingData`、`Workspace`、`TilingKey`、`BlockDim`等，可访问[术语表-华为昇腾社区](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/910beta1/programug/Ascendcopdevg/docs/guide/%E7%BC%96%E7%A8%8B%E6%8C%87%E5%8D%97/%E6%A6%82%E5%BF%B5%E5%8E%9F%E7%90%86%E5%92%8C%E6%9C%AF%E8%AF%AD/%E6%9C%AF%E8%AF%AD%E8%A1%A8.md)查看。
 
 #### tiling_data.h
 
-File path: `src/kernels/kernels/addcustom/tiling/tiling_data.h`
-Function: Defines the structure of the block information during data tiling.
+文件路径：`src/kernels/kernels/addcustom/tiling/tiling_data.h`
+主要功能：定义数据tiling阶段分块信息的结构体。
 
 ```c++
 #ifndef ASCEND_OPS_ADDCUSTOM_TILING_DATA
@@ -172,8 +171,8 @@ Function: Defines the structure of the block information during data tiling.
 
 namespace AsdOps {
 struct AddcustomTilingData {
-    uint32_t totalLength;  // Total data length
-    uint32_t tileNum;      // Number of tiling blocks
+    uint32_t totalLength;  // 总数据长度
+    uint32_t tileNum;      // Tiling 块数
 };
 }
 #endif  // ASCEND_OPS_ADD_CUSTOM_TILING_DATA
@@ -181,8 +180,8 @@ struct AddcustomTilingData {
 
 #### addcustom_tiling.h
 
-File path: `src/kernels/kernels/addcustom/tiling/addcustom_tiling.h`
-Function: This process tiles data. Therefore, the main function is the one that implements the tiling functionality. Here is the function declaration.
+文件路径：`src/kernels/kernels/addcustom/tiling/addcustom_tiling.h`
+主要功能：tiling过程主要是完成数据的切分，因此其主体函数是实现切分功能的函数，这里则是函数声明。
 
 ```c++
 #ifndef ASCEND_OPS_ADDCUSTOM_TILING_H
@@ -202,8 +201,8 @@ Status AddcustomTiling(const LaunchParam &launchParam, KernelInfo &kernelInfo);
 
 #### addcustom_tiling.cpp
 
-File path: `src/kernels/kernels/addcustom/tiling/addcustom_tiling.cpp`
-Function: Implements the main function for tiling.
+文件路径：`src/kernels/kernels/addcustom/tiling/addcustom_tiling.cpp`
+主要功能：实现切分功能的主体函数
 
 ```c++
 #include "addcustom_tiling.h"
@@ -215,7 +214,7 @@ Function: Implements the main function for tiling.
 #include "asdops/params/addcustom.h"
 #include "tiling_data.h"
 
-// Define the minimum block length.
+// 定义最小的块长度
 constexpr uint32_t MIN_BLOCK_LENGTH = 1;
 
 namespace AsdOps {
@@ -232,15 +231,15 @@ Status AddcustomTiling(const LaunchParam &launchParam, KernelInfo &kernelInfo)
             "Failed to check addcustom param, type of specificParam is not equals to OpParam::Addcustom");
     }
 
-    // Obtain the dimension of the input tensor.
+    // 获取输入张量的维度
     const uint32_t totalLength = launchParam.GetInTensor(0).desc.dims.at(0);
     MKI_LOG(INFO) << "Total length is " << totalLength;
 
-    // Get the number of cores.
+    // 计算核心数
     uint32_t coreNum = PlatformInfo::Instance().GetCoreNum(CoreType::CORE_TYPE_VECTOR);
     MKI_LOG(INFO) << "Core number is " << coreNum;
 
-    // Get the number of blocks per core.
+    // 计算每个核心的块数
     uint32_t blockDims = std::min<uint32_t>((totalLength + MIN_BLOCK_LENGTH - 1) / MIN_BLOCK_LENGTH, coreNum);
     tilingDataPointer->tileNum = blockDims;
     tilingDataPointer->totalLength = totalLength;
@@ -255,14 +254,14 @@ Status AddcustomTiling(const LaunchParam &launchParam, KernelInfo &kernelInfo)
 } // namespace AsdOps
 ```
 
-### Kernel Development
+### kernel开发
 
-For concepts related to the kernel, such as `Compute`, `CopyIn`, and `CopyOut`, refer to the [glossary](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/850alpha001/opdevg/Ascendcopdevg/atlas_ascendc_10_00013.html).
+kernel相关的`Compute`、`CopyIn`、`CopyOut`等概念，可访问[术语表-华为昇腾社区](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/910beta1/programug/Ascendcopdevg/docs/guide/%E7%BC%96%E7%A8%8B%E6%8C%87%E5%8D%97/%E6%A6%82%E5%BF%B5%E5%8E%9F%E7%90%86%E5%92%8C%E6%9C%AF%E8%AF%AD/%E6%9C%AF%E8%AF%AD%E8%A1%A8.md)查看。
 
 #### addcustom.cpp
 
-File path: `src/kernels/kernels/addcustom/op_kernel/addcustom.cpp`
-Function: Moves and computes all data based on the tiling information.
+文件路径：`src/kernels/kernels/addcustom/op_kernel/addcustom.cpp`
+主要功能：根据tiling信息完成所有数据的搬运和计算。
 
 ```c++
 #include "kernel_operator.h"
@@ -271,7 +270,7 @@ Function: Moves and computes all data based on the tiling information.
 using namespace AscendC;
 
 static constexpr uint32_t BUFFER_NUM = 2;
-static constexpr uint32_t MAX_UB_SIZE = 188 * 1024; // Double buffer, 94 KB per buffer, 188 KB in total
+static constexpr uint32_t MAX_UB_SIZE = 188 * 1024; // double buffer, 每块94KB共188KB
 
 class Addcustom {
 public:
@@ -283,12 +282,12 @@ public:
         this->blockLength = totalLength / GetBlockNum();
         this->tileLength = blockLength / tileNum / BUFFER_NUM;
 
-        // Set the start address and total length of global variables.
+        // 设置全局变量的起始地址与总长度
         xGm.SetGlobalBuffer((__gm__ float *)x, totalLength * sizeof(float));
         yGm.SetGlobalBuffer((__gm__ float *)y, totalLength * sizeof(float));
         zGm.SetGlobalBuffer((__gm__ float *)z, totalLength * sizeof(float));
 
-        // Initialize pipes and queues.
+        // 初始化管道和队列
         pipe.InitBuffer(inQueueX, BUFFER_NUM, tileLength * sizeof(float));
         pipe.InitBuffer(inQueueY, BUFFER_NUM, tileLength * sizeof(float));
         pipe.InitBuffer(outQueueZ, BUFFER_NUM, tileLength * sizeof(float));
@@ -305,44 +304,44 @@ public:
 private:
     __aicore__ inline void CopyIn(int32_t progress)
     {
-        // Allocate local memory.
+        // 分配局部内存
         LocalTensor<float> xLocal = inQueueX.AllocTensor<float>();
         LocalTensor<float> yLocal = inQueueY.AllocTensor<float>();
 
-        // Copy data from the global memory to the local memory.
+        // 从全局内存复制数据到局部内存
         DataCopy(xLocal, xGm[progress * tileLength], tileLength * sizeof(float));
         DataCopy(yLocal, yGm[progress * tileLength], tileLength * sizeof(float));
 
-        // Enqueue the local memory.
+        // 将局部内存加入队列
         inQueueX.EnQue(xLocal);
         inQueueY.EnQue(yLocal);
     }
     __aicore__ inline void Compute(int32_t progress)
     {
-        // Dequeue the local memory.
+        // 从队列中获取局部内存
         LocalTensor<float> xLocal = inQueueX.DeQue<float>();
         LocalTensor<float> yLocal = inQueueY.DeQue<float>();
         LocalTensor<float> zLocal = outQueueZ.AllocTensor<float>();
 
-        // Perform element-wise addition.
+        // 执行逐元素相加
         Add(zLocal, xLocal, yLocal, tileLength);
 
-        // Enqueue the result into the output queue.
+        // 将结果加入输出队列
         outQueueZ.EnQue(zLocal);
 
-        // Free the input local memory.
+        // 释放输入局部内存
         inQueueX.FreeTensor(xLocal);
         inQueueY.FreeTensor(yLocal);
     }
     __aicore__ inline void CopyOut(int32_t progress)
     {
-        // Dequeue the local memory from the output queue.
+        // 从输出队列中获取局部内存
         LocalTensor<float> zLocal = outQueueZ.DeQue<float>();
 
-        // Copy the result from the local memory to the global memory.
+        // 将结果从局部内存复制到全局内存
         DataCopy(zGm[progress * tileLength], zLocal, tileLength * sizeof(float));
 
-        // Free the local memory.
+        // 释放局部内存
         outQueueZ.FreeTensor(zLocal);
     }
 
@@ -377,8 +376,8 @@ extern "C" __global__ __aicore__ void addcustom(GM_ADDR x, GM_ADDR y, GM_ADDR z,
 
 #### addcustom_kernel.cpp
 
-File path: `src/kernels/kernels/addcustom/addcustom_kernel.cpp`
-Function: Checks the inputs and outputs and performs kernel-side initialization before launching the kernel-side implementation.
+文件路径：`src/kernels/kernels/addcustom/addcustom_kernel.cpp`
+主要功能：启动kernel侧实现前，对输入和输出进行了检查，以及进行kernel侧的初始化。
 
 ```c++
 #include <mki/base/kernel_base.h>
@@ -398,7 +397,7 @@ public:
     {
     }
 
-    /* --------- Framework callback --------- */
+    /* --------- 框架回调 --------- */
     bool CanSupport(const LaunchParam &launchParam) const override
     {
         MKI_CHECK(launchParam.GetParam().Type() == typeid(OpParam::Addcustom),
@@ -414,11 +413,11 @@ public:
 
     Status InitImpl(const LaunchParam &launchParam) override
     {
-        return AddcustomTiling(launchParam, kernelInfo_);   // Reuse the above tiling function.
+        return AddcustomTiling(launchParam, kernelInfo_);   // 复用前面写的 tiling 函数
     }
 };
 
-/* ---------- Registration with the framework ---------- */
+/* ---------- 注册到框架 ---------- */
 REG_KERNEL_BASE(AddcustomKernel);
 
 }   // namespace AsdOps
@@ -426,8 +425,8 @@ REG_KERNEL_BASE(AddcustomKernel);
 
 #### addcustom_operation.cpp
 
-File path: `src/kernels/kernels/addcustom/addcustom_operation.cpp`
-Function: Selects the optimal kernel function.
+文件路径：`src/kernels/kernels/addcustom/addcustom_operation.cpp`
+主要功能：选择最佳kernel函数。
 
 ```c++
 #include <mki/base/operation_base.h>
@@ -445,7 +444,7 @@ class AddcustomOperation : public OperationBase {
 public:
     explicit AddcustomOperation(const std::string &opName) noexcept : OperationBase(opName) {}
 
-    /* ---------- Kernel selection ---------- */
+    /* ---------- 选择内核 ---------- */
     Kernel *GetBestKernel(const LaunchParam &launchParam) const override
     {
         MKI_CHECK(IsConsistent(launchParam), "Fail to check consistent", return nullptr);
@@ -457,10 +456,10 @@ public:
         MKI_CHECK(dtype == TENSOR_DTYPE_INT32,
                      "Only int32 supported", return nullptr);
 
-        return GetKernelByName("AddcustomKernel");   // The kernel name must be the same as that registered.
+        return GetKernelByName("AddcustomKernel");   // 内核名字必须与注册一致
     }
 
-    /* ---------- Tensor count ---------- */
+    /* ---------- 张量数量 ---------- */
     int64_t GetInputNum(const Any &specificParam) const override
     {
         (void)specificParam;
@@ -474,7 +473,7 @@ public:
     }
 
 protected:
-    /* ---------- Shape inference ---------- */
+    /* ---------- 形状推导 ---------- */
     Status InferShapeImpl(const LaunchParam &launchParam,
                           SVector<Tensor> &outTensors) const override
     {
@@ -482,30 +481,30 @@ protected:
                      "no match param type",
                      return Status::FailStatus(ERROR_INFERSHAPE_ERROR, "OpParam invalid"));
 
-        /* Output shape = Input shape */
+        /* 输出形状 = 输入形状 */
         outTensors[0].desc = launchParam.GetInTensor(0).desc;
         return Status::OkStatus();
     }
 };
 
-/* ---------- Registration ---------- */
+/* ---------- 注册 ---------- */
 REG_OPERATION(AddcustomOperation);
 
 }  // namespace AsdOps
 ```
 
-## ATB Framework Integration
+## ATB框架接入
 
-Compared with non-ATB operator development, after implementing the ATB operator, you need to develop interfaces to integrate the operator implementation into ATB. The integration process includes the development of `Runner` and `Operation`.
-**Operation**: `Operation` is the user-facing front-end interface in the ATB for creating and managing operators. You can execute operators by creating an `Operation` object.
-**Runner**: The execution unit of an `Operation`. It can be understood as the back-end processing logic of an `Operation`. A `Runner` is responsible for specifically executing the operator's computation tasks, including calling kernel functions, managing device memory, and processing tiling data.
+ATB算子开发相比其它非ATB算子开发的过程，在ATB算子实现之后，需要开发接口，将算子实现接入ATB。接入过程包含`Runner`和`Operation`的开发。
+**Operation**：`Operation` 是 ATB 加速库中面向用户的前端接口，用于创建和管理算子。用户通过创建 `Operation` 对象来执行算子。
+**Runner**： `Operation`的执行单元，可以理解为`Operation` 的后端处理逻辑。`Runner` 负责具体执行算子的计算任务，包括调用内核函数、管理设备内存、处理 Tiling 数据等。
 
 ### Runner
 
 #### addcustom_ops_runner.h
 
-File path: `src/ops/ops_infer/addcustom/addcustom_ops_runner.h`
-Function: The declaration header file for back-end processing logic functions
+文件路径：`src/ops/ops_infer/addcustom/addcustom_ops_runner.h`
+主要功能：后端处理逻辑函数声明头文件。
 
 ```c++
 #ifndef ATB_ADDCUSTOM_OPS_RUNNER_H
@@ -534,8 +533,8 @@ private:
 
 #### addcustom_ops_runner.cpp
 
-File path: `src/ops/ops_infer/addcustom/addcustom_ops_runner.cpp`
-Function: Backend processing logic
+文件路径：`src/ops/ops_infer/addcustom/addcustom_ops_runner.cpp`
+主要功能：后端处理逻辑。
 
 ```c++
 #include "addcustom_ops_runner.h"
@@ -552,10 +551,10 @@ AddcustomOpsRunner::AddcustomOpsRunner(const infer::AddcustomParam &param)
     ATB_LOG(INFO) << "AddcustomOpsRunner::AddcustomOpsRunner";
 }
 
-/* ---------- Framework callback ---------- */
+/* ---------- 框架回调 ---------- */
 Status AddcustomOpsRunner::SetupKernelGraph(const OpsTensorPack &opsTensorPack)
 {
-    (void)opsTensorPack;   // No additional validation required.
+    (void)opsTensorPack;   // 无需额外校验
 
     const size_t inTensorNum  = 2;
     const size_t outTensorNum = 1;
@@ -569,22 +568,22 @@ Status AddcustomOpsRunner::SetupKernelGraph(const OpsTensorPack &opsTensorPack)
     return SetupKernelGraphAddInt32();
 }
 
-/* ---------- Computation graph creation ---------- */
+/* ---------- 建立计算图 ---------- */
 Status AddcustomOpsRunner::SetupKernelGraphAddInt32()
 {
     ATB_LOG(INFO) << GetLogPrefix() << "AddcustomOpsRunner::SetupKernelGraphAddInt32";
 
-    /* Input 0: x; input 1: y */
+    /* 输入 0：x，输入 1：y */
     Mki::Tensor &xTensor = kernelGraph_.inTensors[0];
     Mki::Tensor &yTensor = kernelGraph_.inTensors[1];
 
-    /* Output 0: z = x + y */
+    /* 输出 0：z = x + y */
     Mki::Tensor &zTensor = kernelGraph_.outTensors[0];
 
-    /* Single Addcustom compute node */
+    /* 单个 Addcustom 计算节点 */
     KernelGraphNode &addNode = kernelGraph_.nodes[0];
 
-    AsdOps::OpParam::Addcustom addParam{param_.addcustomDim}; // If not required, set it to 0.
+    AsdOps::OpParam::Addcustom addParam{param_.addcustomDim};   // 如无需可填 0
     addNode.opDesc    = {0, "AddcustomOperation", addParam};
     addNode.inTensors = {&xTensor, &yTensor};
     addNode.outTensors = {&zTensor};
@@ -592,9 +591,9 @@ Status AddcustomOpsRunner::SetupKernelGraphAddInt32()
     return NO_ERROR;
 }
 
-// Register the current runner: AddCustomOpsRunner, which must be the same as the current runner name. Ensure that the runner name is unique to avoid duplicate registration.
+// 注册当前的runner：AddCustomOpsRunner, 与当前的runnerName一致, 并且确保runnerName的唯一性，避免重复注册
 REG_RUNNER_TYPE(AddcustomOpsRunner);
-// Register the new operator parameter AsdOps::OpParam::Addcustom used in the current runner. Ensure that the operator parameter is unique to avoid duplicate registration.
+// 注册当前runner中所新使用的算子param：AsdOps::OpParam::Addcustom, 确保算子param的唯一性, 避免重复注册
 REG_OP_PARAM(AsdOps::OpParam::Addcustom);
 }  // namespace atb
 ```
@@ -603,8 +602,8 @@ REG_OP_PARAM(AsdOps::OpParam::Addcustom);
 
 #### addcustom_operation.h
 
-File path: `src/ops/ops_infer/addcustom/addcustom_operation.h`
-Function: The declaration header file for creating and managing operator functions
+文件路径：`src/ops/ops_infer/addcustom/addcustom_operation.h`
+主要功能：创建和管理算子函数的声明头文件。
 
 ```c++
 #ifndef ATB_Addcustom_OPERATION_H
@@ -645,8 +644,8 @@ private:
 
 #### addcustom_operation.cpp
 
-File path: `src/ops/ops_infer/addcustom/addcustom_operation.cpp`
-Function: The file for creating and managing operator functions
+文件路径：`src/ops/ops_infer/addcustom/addcustom_operation.cpp`
+主要功能：创建和管理算子函数的实现。
 
 ```c++
 #include "addcustom_operation.h"
@@ -661,7 +660,7 @@ Function: The file for creating and managing operator functions
 
 namespace atb {
 
-/* ---------- Factory function ---------- */
+/* ---------- 工厂函数 ---------- */
 template <>
 Status CreateOperation(const infer::AddcustomParam &opParam, Operation **operation)
 {
@@ -676,26 +675,26 @@ Status CreateOperation(const infer::AddcustomParam &opParam, Operation **operati
     return NO_ERROR;
 }
 
-/* ---------- Construction/Destruction ---------- */
+/* ---------- 构造 / 析构 ---------- */
 AddcustomOperation::AddcustomOperation(const infer::AddcustomParam &param)
     : OperationBase("AddcustomOperation"), param_(param)
 {
     operationIr_ = GetSingleton<AtbOperationIrCfg>().GetOperationIr("AddcustomOperation");
 }
 
-/* ---------- Number of inputs/outputs ---------- */
+/* ---------- 输入/输出数量 ---------- */
 uint32_t AddcustomOperation::GetInputNum() const { return 2; }
 uint32_t AddcustomOperation::GetOutputNum() const { return 1; }
 
-/* ---------- Shape inference ---------- */
+/* ---------- shape 推导 ---------- */
 Status AddcustomOperation::InferShapeImpl(const SVector<TensorDesc> &inTensorDescs,
                                           SVector<TensorDesc> &outTensorDescs) const
 {
-    outTensorDescs[0] = inTensorDescs[0]; // The output is identical to input 0.
+    outTensorDescs[0] = inTensorDescs[0];  // 输出与输入 0 完全一致
     return NO_ERROR;
 }
 
-/* ---------- Validation ---------- */
+/* ---------- 校验 ---------- */
 Status AddcustomOperation::InferShapeCheckImpl(const SVector<TensorDesc> &inTensorDescs) const
 {
     return InTensorDescsCheck(inTensorDescs);
@@ -710,20 +709,20 @@ Status AddcustomOperation::SetupCheckImpl(const SVector<Tensor> &inTensors, cons
     return InTensorDescsCheck(inTensorDescs);
 }
 
-/* ---------- Runner creation ---------- */
+/* ---------- 创建 Runner ---------- */
 std::shared_ptr<Runner> AddcustomOperation::CreateRunner(Context &context) const
 {
     (void)context;
     return std::make_shared<AddcustomOpsRunner>(param_);
 }
 
-/* ---------- Parameter JSON ---------- */
+/* ---------- 参数 JSON ---------- */
 nlohmann::json AddcustomOperation::GetParamJson() const { return OpParamToJson(param_); }
 
-/* ---------- Specific validation ---------- */
+/* ---------- 具体校验 ---------- */
 Status AddcustomOperation::InTensorDescsCheck(const SVector<TensorDesc> &inTensorDescs) const
 {
-    // Count
+    // 数量
     if (inTensorDescs.size() != 2) {
         ATB_LOG(ERROR) << GetLogPrefix() << "Addcustom expect 2 inputs";
         return ERROR_INVALID_PARAM;
@@ -740,14 +739,14 @@ Status AddcustomOperation::InTensorDescsCheck(const SVector<TensorDesc> &inTenso
 }  // namespace atb
 ```
 
-## Building and Testing
+## 构建与测试
 
 ### CMakeLists.txt
 
-File path: `src/kernels/kernels/addcustom/CMakeLists.txt`
-Function: File build
+文件路径：`src/kernels/kernels/addcustom/CMakeLists.txt`
+主要功能：文件编译。
 
-```
+```cmake
 set(addcustom_srcs
     ${CMAKE_CURRENT_LIST_DIR}/addcustom_operation.cpp
     ${CMAKE_CURRENT_LIST_DIR}/addcustom_kernel.cpp
@@ -761,35 +760,35 @@ add_kernel(addcustom ascend910b vector
     AddcustomKernel)
 ```
 
-### ATB Build and Environment Variable Settings
+### ATB编译与环境变量设置
 
-The build script file for the ATB is `scripts/build.sh`, and the basic command to use is:
+ATB仓的构建脚本文件为`scripts/build.sh`，脚本使用的基本命令是：
 
 ```shell
 bash scripts/build.sh
 ```
 
-After the build, set the environment variables.
+编译后需要设置环境变量：
 
 ```shell
 source output/atb/set_env.sh
 ```
 
-### Testing
+### 测试
 
-In the `example/op_demo` directory, there are multiple operator call demos that do not depend on a test framework and can run immediately after build. After developing an operator, you can write test cases to test its functionality. For details about how to write test cases, check [this guide](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/850alpha001/acce/ascendtb/ascendtb_0046.html).
-Create the `example/op_demo/addcustom` folder. The directory structure of the operator call sample is as follows:
+`example/op_demo`目录下，存放了多个不依赖测试框架、即编可用的算子调用Demo示例。算子开发完成之后，用户可编写用例对算子进行功能测试，编写方法可参考[算子使用指导](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/910beta1/API/ascendtb/ascendtb_0046.html)。
+新建`example/op_demo/addcustom`文件夹，算子调用示例的目录结构如下：
 
-```
+```text
 addcustom
-├── addcustom_demo.cpp    // Code file of the call sample
-└── build.sh            // Build file
+├── addcustom_demo.cpp    // 调用示例的代码文件
+└── build.sh            // 编译文件
 ```
 
 #### addcustom_demo.cpp
 
-File path: `example/op_demo/addcustom/addcustom_demo.cpp`
-Function: Creates and calls `AddcustomOperation`.
+文件路径：`example/op_demo/addcustom/addcustom_demo.cpp`
+主体功能：创建`AddcustomOperation`并进行调用。
 
 ```c++
 #include "../demo_util.h"
@@ -799,16 +798,16 @@ const uint32_t DIM_0 = 8;
 const uint32_t DIM_1 = 512;
 
 /**
- * @brief Prepare the input tensors for Addcustom (both inputs have the same shape).
+ * @brief 准备 Addcustom 输入 tensor（两输入同 shape）
  */
 atb::Status PrepareInTensor(atb::Context *contextPtr, aclrtStream stream, atb::SVector<atb::Tensor> &inTensors)
 {
-    // Input x: [8, 512], int32, all ones
+    // 输入 x：[8, 512]，int32，全 1
     atb::Tensor x;
     CHECK_STATUS(CreateTensorFromVector(contextPtr, stream, std::vector<int32_t>(DIM_0 * DIM_1, 1), ACL_INT32,
                                         aclFormat::ACL_FORMAT_ND, {DIM_0, DIM_1}, x));
 
-    // Input y: [8, 512], int32, all twos
+    // 输入 y：[8, 512]，int32，全 2
     atb::Tensor y;
     CHECK_STATUS(CreateTensorFromVector(contextPtr, stream, std::vector<int32_t>(DIM_0 * DIM_1, 2), ACL_INT32,
                                         aclFormat::ACL_FORMAT_ND, {DIM_0, DIM_1}, y));
@@ -818,7 +817,7 @@ atb::Status PrepareInTensor(atb::Context *contextPtr, aclrtStream stream, atb::S
 }
 
 /**
- * @brief Create an AddcustomOperation.
+ * @brief 创建 AddcustomOperation
  */
 atb::Status CreateAddcustomOperation(atb::Operation **addOp)
 {
@@ -840,16 +839,16 @@ int main(int argc, char **argv)
     CHECK_STATUS(aclrtCreateStream(&stream));
     context->SetExecuteStream(stream);
 
-    /* OP creation */
+    /* 创建 op */
     atb::Operation *addOp = nullptr;
     CHECK_STATUS(CreateAddcustomOperation(&addOp));
 
-    /* Input/output preparation */
+    /* 准备输入输出 */
     atb::VariantPack variantPack;
     CHECK_STATUS(PrepareInTensor(context, stream, variantPack.inTensors));
 
     atb::Tensor output;
-    CHECK_STATUS(CreateTensorFromVector(context, stream, std::vector<int32_t>(DIM_0 * DIM_1, 0),  // Placeholder
+    CHECK_STATUS(CreateTensorFromVector(context, stream, std::vector<int32_t>(DIM_0 * DIM_1, 0),  // 占位即可
                                         ACL_INT32, aclFormat::ACL_FORMAT_ND, {DIM_0, DIM_1}, output));
     variantPack.outTensors = {output};
 
@@ -863,7 +862,7 @@ int main(int argc, char **argv)
     CHECK_STATUS(addOp->Execute(variantPack, workspacePtr, workspaceSize, context));
     CHECK_STATUS(aclrtSynchronizeStream(stream));
 
-    /* Resource release */
+    /* 释放资源 */
     for (auto &t : variantPack.inTensors) aclrtFree(t.deviceData);
     for (auto &t : variantPack.outTensors) aclrtFree(t.deviceData);
     if (workspacePtr) {
@@ -880,8 +879,8 @@ int main(int argc, char **argv)
 
 #### build.sh
 
-File path: `example/op_demo/addcustom/build.sh`
-Function: Builds and executes `addcustom_demo`.
+文件路径：`example/op_demo/addcustom/build.sh`
+主要功能：`编译并执行addcustom_demo`。
 
 ```shell
 cxx_abi=$(python3 -c '
@@ -899,22 +898,22 @@ addcustom_demo.cpp ../demo_util.h -l atb -l ascendcl -o addcustom_demo
 ./addcustom_demo
 ```
 
-#### Call Sample Execution
+#### 调用示例执行
 
 ```shell
 bash build.sh
 ```
 
-Successful execution output is as follows:
+执行成功输出内容如下：
 
-```
+```shell
 Using cxx_abi=0
 Addcustom demo success!
 ```
 
-#### Performance and Precision Tests
+#### 性能和精度测试
 
-The call sample tests the operator functions. For details about the operator performance and precision tests, refer to:
+调用示例对算子进行了功能测试，若您想了解关于算子性能测试和精度测试的内容，可前往：
 
-- [Precision Test](development_guide.md#precision-test)
-- [Performance Test](development_guide.md#performance-test)
+- [精度测试](development_guide.md#精度测试)
+- [性能测试](development_guide.md#性能测试)

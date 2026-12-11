@@ -110,4 +110,4 @@ repos:
         pass_filenames: true
         stages: [pre-commit]
         verbose: true
-        exclude: ^\.pre-commit-config\.yaml$
+        exclude: ^\.pre-commit-config\.yaml$|\.(png|jpe?g)$

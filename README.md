@@ -7,11 +7,11 @@
 
 ### ATB介绍
 
-Ascend Transformer Boost加速库（下文简称为ATB加速库）是一款高效、可靠的加速库，基于华为Ascend AI处理器，专门为Transformer模型的训练和推理而设计。具体的工作原理可以参考[ATB加速原理](docs/ATB加速原理.md)。
+Ascend Transformer Boost加速库（下文简称为ATB加速库）是一款高效、可靠的加速库，基于华为Ascend AI处理器，专门为Transformer模型的训练和推理而设计。具体的工作原理可以参考[ATB加速原理](docs/ATB_mechanisms.md)。
 
 ### 软件架构
 
-![架构图](docs/images/架构图.png)
+![架构图](docs/zh/images/架构图.png)
 ATB的架构图如上图所示，其接口功能主要分成三部分：
 
 - 提供经过优化的融合算子（Operation），用户可以根据需求使用对应的算子完成计算功能。
@@ -141,7 +141,7 @@ chmod +x Ascend-cann-${chip_type}-ops_${VERSION}_linux-$(arch).run  # 其中${ch
 
    您可自行选择需要的分支。
  - 环境变量设置
-    在编译前，需要安装nnal软件包。若 nnal 安装在默认位置（`/usr/local/Ascend/nnal/...`），无需设置`ATB_BUILD_DEPENDENCY_PATH`，脚本会按检测到的 ABI 自动使用该路径。若安装在非默认位置，需手动设置（其中`{cxx_abi_version}`取`0`或`1`）。详见[常见问题与回答](docs/常见问题与回答.md)。
+    在编译前，需要安装nnal软件包。若 nnal 安装在默认位置（`/usr/local/Ascend/nnal/...`），无需设置`ATB_BUILD_DEPENDENCY_PATH`，脚本会按检测到的 ABI 自动使用该路径。若安装在非默认位置，需手动设置（其中`{cxx_abi_version}`取`0`或`1`）。详见[常见问题与回答](docs/faq.md)。
 
     ```sh
     export ATB_BUILD_DEPENDENCY_PATH={nnal install path}/nnal/atb/latest/atb/cxx_abi_{cxx_abi_version}
@@ -158,7 +158,7 @@ chmod +x Ascend-cann-${chip_type}-ops_${VERSION}_linux-$(arch).run  # 其中${ch
     ```
 
     注意：该编译过程涉及①拉取算子库/MKI并编译②加速库的编译两个过程。
- - 更多编译命令说明请参考[编译与构建](docs/编译与构建.md)
+ - 更多编译命令说明请参考[编译与构建](docs/compile_and_build.md)
 
 ### 调用示例说明
 
@@ -287,9 +287,9 @@ ATB不推荐用户直接将样例作为业务代码，也不保证此种做法�
 
 您可参考以下文档进行自定义算子的开发：
 
-- [从开发一个简单算子开始](docs/从开发一个简单算子出发.md)：以简单的Add算子的增加为例，介绍了ATB算子开发的交付件和开发流程，适合新入门的选手。
-- [开发指南](docs/开发指南.md)：以一个融合算子为例，详细介绍了ATB算子开发的流程，以及如何对算子进行功能、精度、性能测试。
-**注意**：您在开发过程中遇到的问题，可参考[ATB日志与调试](docs/日志与调试.md)尝试解决。
+- [从开发一个简单算子开始](docs/starting_from_a_simple_operator.md)：以简单的Add算子的增加为例，介绍了ATB算子开发的交付件和开发流程，适合新入门的选手。
+- [开发指南](docs/development_guide.md)：以一个融合算子为例，详细介绍了ATB算子开发的流程，以及如何对算子进行功能、精度、性能测试。
+**注意**：您在开发过程中遇到的问题，可参考[ATB日志与调试](docs/logging_and_debugging.md)尝试解决。
 
 ## 五、参与贡献
 
@@ -297,17 +297,17 @@ ATB不推荐用户直接将样例作为业务代码，也不保证此种做法�
 2. 修改并提交代码
 3. 新建 Pull-Request
 
-详细步骤可参考[贡献指南](docs/贡献指南.md)
+详细步骤可参考[贡献指南](docs/contributing.md)
 
 ## 六、学习资源
 
-- [编译与构建](docs/编译与构建.md)：ATB的编译命令说明。
-- [从开发一个简单算子开始](docs/从开发一个简单算子出发.md)：以简单的Add算子的增加为例，介绍了ATB算子开发的交付件和开发流程。
-- [开发指南](docs/开发指南.md)：以一个融合算子为例，详细介绍了ATB算子开发的流程，以及如何对算子进行功能、精度、性能测试。
-- [贡献指南](docs/贡献指南.md)：介绍了如何向ATB库贡献代码。
-- [日志与调试](docs/日志与调试.md)：介绍ATB的日志相关环境变量，以及调测方法。
+- [编译与构建](docs/compile_and_build.md)：ATB的编译命令说明。
+- [从开发一个简单算子开始](docs/starting_from_a_simple_operator.md)：以简单的Add算子的增加为例，介绍了ATB算子开发的交付件和开发流程。
+- [开发指南](docs/development_guide.md)：以一个融合算子为例，详细介绍了ATB算子开发的流程，以及如何对算子进行功能、精度、性能测试。
+- [贡献指南](docs/contributing.md)：介绍了如何向ATB库贡献代码。
+- [日志与调试](docs/logging_and_debugging.md)：介绍ATB的日志相关环境变量，以及调测方法。
 - [API文档](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/910beta1/API/ascendtb/ascendtb_01_0005.html)：介绍了ATB库的接口和相关术语。
-- [常见问题与回答](docs/常见问题与回答.md)：介绍ATB的编译和安装使用过程中遇到的一些常见问题与解决方案。
+- [常见问题与回答](docs/faq.md)：介绍ATB的编译和安装使用过程中遇到的一些常见问题与解决方案。
 - [问题报告](https://gitcode.com/cann/ascend-transformer-boost/issues)：通过Issue提交发现的问题。
 
 ## 七、参考文档

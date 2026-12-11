@@ -1,52 +1,52 @@
 
-# ATB Operator Development Guide
+# ATB算子开发指南
 
-## Overview
+## ATB算子开发介绍
 
-### Differences from Non-ATB Operator Development
+### 与非ATB算子开发的不同
 
-* Ascend C is a programming language launched by CANN for operator development. Using Ascend C, developers can develop operators themselves and innovate algorithms with efficiency.
-* Operator implementation includes two parts: tiling and kernel development.
-* ATB operator development, on the other hand, focuses on implementing new operators based on the existing operator library, avoiding duplicate work. However, it requires integrating the operators into the ATB and writing the external interfaces for the ATB operators.
+* Ascend C是CANN针对算子开发场景推出的编程语言，使用Ascend C开发者可以自行开发算子，高效的实现自定义的创新算法；
+* 算子开发包含tiling开发和kernel开发两部分；
+* ATB算子开发则是基于已有算子库进行新增算子的实现，避免重复开发算子的工作，但是需要将算子接入ATB，编写ATB算子的对外接口。
 
-### ATB Operator Development Process
+### ATB算子开发流程
 
-![image](images/开发流程.png)
+![image](zh/images/开发流程.png)
 
-(1) Environment Setup
+（1）环境准备
 
-- For CANN software installation, check [this guide](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/850alpha001/opdevg/Ascendcopdevg/atlas_ascendc_10_0002.html) (you can switch to the latest version in the top-left corner; the same applies below).
+- CANN软件安装请参考[环境准备](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/910beta1/programug/Ascendcopdevg/docs/guide/%E5%85%A5%E9%97%A8%E6%95%99%E7%A8%8B/%E7%8E%AF%E5%A2%83%E5%87%86%E5%A4%87.md)(左上角可切换至最新版本，后文同此操作)。
 
-(2) Operator Implementation
+（2）算子实现
 
-- Kernel-side operator implementation and host-side tiling implementation are largely the same as non-ATB operator development (refer to [this guide](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/850alpha001/opdevg/Ascendcopdevg/atlas_ascendc_10_0030.html)). This document mainly highlights the differences.
+- Kernel侧算子实现和host侧tiling实现，与非ATB算子开发大体相同（可参考[算子实现](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/910beta1/programug/Ascendcopdevg/docs/guide/%E7%AE%97%E5%AD%90%E5%AE%9E%E8%B7%B5%E5%8F%82%E8%80%83/%E5%BC%82%E6%9E%84%E8%AE%A1%E7%AE%97.md)），本文档主要给出不同之处。
 
-(3) ATB Integration
+（3）ATB接入
 
-- Tiling and kernel development equip the ATB with the operator's processing and computation capabilities. However, to support single-operator calls and operator graphs through the ATB operators, additional operation/runner development is required. This step is not involved in standalone Ascend C operator development.
+- tiling和kernel开发使atb加速库具备了算子的处理计算能力，但是想要通过ATB op对外提供单算子调用以及算子组图能力，还需要进行operation/runner开发，此步骤是单独进行Ascend C算子开发没有的。
 
-(4) Build and Test
+（4）构建与测试
 
-- Build: Use scripts for compilation and build.
-- Test case writing: Write test cases to call operators and measure the error between the developed operators and the benchmark operators.
-Note: If you encounter any issues during the build and test process, refer to [ATB Logs and Debugging](./logging_and_debugging.md) for troubleshooting.
+- 编译：使用脚本进行编译构建；
+- 测试用例编写：编写测试用例进行算子调用，以及测量所写算子与对标算子的误差。
+注意：构建与测试过程遇到问题，您可参考[ATB日志与调试](./logging_and_debugging.md)尝试解决。
 
-## ATB Operator Development
+## ATB算子开发
 
-### Deliverables
+### 交付件
 
-Adding a new ATB operator brings changes to the file structure and content in two aspects:
+新增ATB算子对文件的结构和内容带来的改变体现在两个方面：
 
-* Operator implementation: tiling and kernel development
-* ATB framework integration: file modifications to provide single-operator calls and operator graphs through ATB interfaces when developing the operator OP.
+* 算子实现：tiling开发和kernel开发
+* ATB框架接入：通过ATB 接口对外提供单算子调用以及算子组图能力，开发算子OP带来的文件修改
 
-Note: The following sections will use adding a new fused operator `fastsoftmax` as an example to describe what needs to be added and modified in the ATB repository.
+**注意**：后文将以新增一个融合算子`fastsoftmax`为例，讲述需要在atb仓新增哪些内容，做哪些改动。
 
-#### Operator Implementation Deliverables
+#### 算子实现交付件
 
-##### Description of New Files
+##### 新增文件说明
 
-* Add the `src/kernels/include/atbops/params/fastsoftmax.h` file to define the parameter structure of the `FastSoftMax` operation.
+* 新增`src/kernels/include/atbops/params/fastsoftmax.h`文件定义 `FastSoftMax` 操作的参数结构体，内容如下
 
   ```c++
   #ifndef ATBOPS_PARAMS_FASTSOFTMAX_H
@@ -76,66 +76,66 @@ Note: The following sections will use adding a new fused operator `fastsoftmax` 
 
   ```
 
-* Add the `fastsoftmax` directory to `src/kernels/mixkernels`. The specific file contents are described later. The directory structure is as follows:
+* 在`src/kernels/mixkernels`下新增`fastsoftmax`目录，文件具体内容见后文，目录结构如下：
 
-  ```
+  ```text
     fastsoftmax
-    ├── op_kernel                                // Kernel-side implementation files (including the kernel function entry and implementation files)
+    ├── op_kernel                    // kernel侧实现文件（包括核函数入口、以及实现文件）
     │   └── fast_softmax.cpp
-    ├── tiling                                    // New operator tiling
-    │   ├── fastsoftmax_tiling.cpp	// Core tiling algorithm
-    │   ├── fastsoftmax_tiling.h	// Operator tiling interface
-    │   └── tiling_data.h			// Definition of the tiling_data structure for passing between tiling and the kernel
-    ├── CMakeLists.txt	                    // CMake file for building the new operator
-    ├── fastsoftmax_kernel.cpp           // Verification
-    └── fastsoftmax_operation.cpp     // Shape validation
+    ├── tiling                        // 新增算子tiling
+    │   ├── fastsoftmax_tiling.cpp    // tiling实现核心算法
+    │   ├── fastsoftmax_tiling.h    // 算子tiling接口
+    │   └── tiling_data.h            // tiling和kernel传递结构体tiling_data的定义
+    ├── CMakeLists.txt                // 新增算子编译CMake
+    ├── fastsoftmax_kernel.cpp        // 校验
+    └── fastsoftmax_operation.cpp    // shape验证
   ```
 
-* Add the `tests/apitest/kernelstest/mix/test_fastsoftmax.py` file for precision testing.
-* Add the `tests/apitest/opstest/csv/fast_soft_max.csv` file to provide operator input test samples.
+* 新增`tests/apitest/kernelstest/mix/test_fastsoftmax.py`文件用于精度测试
+* 新增`tests/apitest/opstest/csv/fast_soft_max.csv`文件，提供算子输入测试样例
 
-##### Description of Modified Files
+##### 修改文件说明
 
-* Add the new header file to `src/kernels/include/atbops/params/params.h`.
+* 将新增的头文件加入到`src/kernels/include/atbops/params/params.h`的头文件中
 
   ```c++
     #include "atbops/params/fastsoftmax.h"
   ```
 
-* Add the `FastSoftMaxOperation` class to `tests/framework/python/CsvOpsTestTool/data_generation.py`, including methods such as golden function definition and error comparison.
-* Add the following content to `src/kernels/configs/mixkernels/op_list.yaml` (this file does not exist on first build. The added content is very important as it adds the new operator information to the list. Only then will the implementation and interfaces of the new operator truly complete in subsequent builds. If the added operator is not a fused operator, modify `src/kernels/configs/kernels/op_list.yaml` instead):
+* `tests/framework/python/CsvOpsTestTool/data_generation.py`中增加`FastSoftMaxOperation`类，包含golden函数定义、误差比较等方法。
+* `src/kernels/configs/mixkernels/op_list.yaml` 首次编译无该文件，编译后需要增加以下内容（**这一内容非常重要**，将新增算子信息加入列表，后续构建才会将新增算子的实现和接口真正编译进去，如果添加的不是融合算子则操作`src/kernels/configs/kernels/op_list.yaml`文件）：
 
-  ```
+  ```yaml
   FastSoftMaxOperation:
     FastSoftMaxKernel:
         ascend910b: true
   ```
 
-#### ATB Integration Deliverables
+#### ATB接入交付件
 
-##### Description of New Files
+##### 新增文件说明
 
-- Add a directory named after the operator in the `src/ops/ops_infer` or `src/ops/ops_train` directory based on whether the operator is used for inference or training. For the `fastsoftmax` operation, add the `fast_soft_max` directory to `src/ops/ops_train`. The specific file contents are described later. The directory structure is as follows:
+- 根据算子类型属于推理还是训练，分别选择在`src/ops/ops_infer`或`src/ops/ops_train`目录下新增算子名称的目录。对于`fastsoftmax`的OP，在`src/ops/ops_train`下新增目录`fast_soft_max`，文件具体内容见后文，目录结构如下：
 
-  ```
+  ```text
     fast_soft_max
-    ├── fastsoftmax_operation.cpp     // ATB interface implementation
+    ├── fastsoftmax_operation.cpp     // atb接口实现
     ├── fastsoftmax_operation.h
-    ├── fastsoftmax_ops_runner.cpp   // Operator graph
+    ├── fastsoftmax_ops_runner.cpp    // 算子组图
     └── fastsoftmax_ops_runner.h
   ```
 
-- Add the `tests/apitest/opstest/python/operations/fast_soft_max` folder for accuracy testing. For details, see the ATB repository.
+- 新增文件夹`tests/apitest/opstest/python/operations/fast_soft_max`，进行精度测试，完整内容可查看atb仓
 
-  ```
+  ```text
   fast_soft_max
   ├── __init__.py
   └── test_fastsoftmax_operation.py
   ```
 
-##### Description of Modified Files
+##### 修改文件说明
 
-* Add functionality in `tests/framework/c++/atb_torch/operation/operation_funcs.cpp` to deserialize the FastSoftMax parameters described in JSON into a C++ structure, and then use it to create or update the operator.
+* 在`tests/framework/c++/atb_torch/operation/operation_funcs.cpp`新增功能：把 JSON 描述的 FastSoftMax 参数反序列化成 C++ 结构体，然后用它创建或更新算子
 
   ```c++
    static atb::train::FastSoftMaxParam GetFastSoftMaxParamFromJson(const nlohmann::json &paramJson)
@@ -169,46 +169,46 @@ Note: The following sections will use adding a new fused operator `fastsoftmax` 
 
   ```
 
-  Add the corresponding key-value pair to `g_funcMap` in the file.
+  在该文件的`g_funcMap`中增加对应键值对:
 
   ```c++
   {"FastSoftMaxOperation", &FastSoftMaxOperationCreate},
   ```
 
-  Add the corresponding key-value pair to `g_update_funcMap` in the file.
+  在该文件的`g_update_funcMap`增加对应键值对:
 
-  ```
+  ```cpp
   {"FastSoftMaxOperation", &FastSoftMaxOperationUpdate},
   ```
 
-* Add the following to `include/atb/train_op_params.h`:
+* 在`include/atb/train_op_params.h`，新增
 
   ```C++
     //!
     //! \struct FastSoftMaxParam
     //!
-    //! \brief Performs Softmax on the result of multiplying the unpad-processed matrix Q and matrix K. Currently, only Atlas A2/A3 products are supported.
+    //! \brief 将unpad处理后的Q矩阵和K矩阵相乘的结果做Softmax处理。当前仅支持Atlas A2/A3系列产品。
     //!
-    //! \warning The length of the seqLen array cannot exceed 32, and each element must be greater than 0.
+    //! \warning seqLen数组长度不超过32，且要求各元素大于0。
     //!
    struct FastSoftMaxParam {
-       //! \brief Number of Attention heads.
+       //! \brief Attention的head数量。
        int32_t headNum = 0;
-       //! \brief Actual input length of each batch. The number of elements is batchSize, and the maximum value is 32.
+       //! \brief 每个batch的实际输入长度。元素个数为batchSize，最大不超过32
        std::vector<int32_t> qSeqLen;
        //!
-       //! \brief Reserved parameters.
+       //! \brief 预留参数
        //!
        uint8_t rsv[8] = {0};
    };
 
    //!
-   //! \brief Checks whether parameters are identical.
+   //! \brief 判断参数是否相同
    //!
    //! \param left
    //! \param right
    //!
-   //! \return A bool value.
+   //! \return bool值
    //!
    inline bool operator==(const FastSoftMaxParam &left, const FastSoftMaxParam &right)
    {
@@ -217,7 +217,7 @@ Note: The following sections will use adding a new fused operator `fastsoftmax` 
 
   ```
 
-- Add the following content to `src/atb/utils/param_to_json.cpp`:
+- 在`src/atb/utils/param_to_json.cpp`新增以下内容
 
   ```c++
     template <> nlohmann::json OpParamToJson(const train::FastSoftMaxParam &opParam)
@@ -230,7 +230,7 @@ Note: The following sections will use adding a new fused operator `fastsoftmax` 
     }
   ```
 
-- Add the following content to `src/kernels/mixkernels/param_to_json.cpp`:
+- 在`src/kernels/mixkernels/param_to_json.cpp`增加
 
   ```c++
   std::string FastSoftMaxToJson(const Any &param)
@@ -245,11 +245,11 @@ Note: The following sections will use adding a new fused operator `fastsoftmax` 
   }
   ```
 
-  And add `REG_STRINGIFY (OpParam::FastSoftMax, FastSoftMaxToJson);`
+  以及`REG_STRINGIFY(OpParam::FastSoftMax, FastSoftMaxToJson);`
 
-- Add the operator description to `ops_configs/atb_ops_info.ini`.
+- 在`ops_configs/atb_ops_info.ini`增加算子描述
 
-  ```
+  ```ini
   [FastSoftMaxOperation]
   input0.name=x
   input0.dtype=float16
@@ -259,29 +259,29 @@ Note: The following sections will use adding a new fused operator `fastsoftmax` 
   output0.format=nd
   ```
 
-### Tiling
+### tiling开发
 
-For core concepts in operator development, such as `TilingData`, `Workspace`, `TilingKey`, and `BlockDim`, refer to the [glossary](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/850alpha001/opdevg/Ascendcopdevg/atlas_ascendc_10_00013.html).
+算子开发的核心概念：`TilingData`、`Workspace`、`TilingKey`、`BlockDim`等，可访问[术语表-华为昇腾社区](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/910beta1/programug/Ascendcopdevg/docs/guide/%E7%BC%96%E7%A8%8B%E6%8C%87%E5%8D%97/%E6%A6%82%E5%BF%B5%E5%8E%9F%E7%90%86%E5%92%8C%E6%9C%AF%E8%AF%AD/%E6%9C%AF%E8%AF%AD%E8%A1%A8.md)查看。
 
-#### Code Implementation
+#### 代码实现
 
-The files related to tiling are `tiling_data.h`, `fastsoftmax_tiling.h`, and `fastsoftmax_tiling.cpp`.
+与tiling相关的文件是`tiling_data.h`、`fastsoftmax_tiling.h`、`fastsoftmax_tiling.cpp`文件。
 
-Note: The major difference between ATB operator development and [Ascend C operator development](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/850alpha001/opdevg/Ascendcopdevg/atlas_ascendc_10_0001.html) lies in the definition and use of the `TilingData` structure. Ascend C uses `BEGIN_TILING_DATA_DEF` to register the structure, while ATB operator development requires users to directly define it. The functionality of the code is the same; you only need to pay attention to the structure code writing.
+**注意**：ATB算子开发与[Ascend C算子开发](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/910beta1/programug/Ascendcopdevg/docs/guide/%E5%85%A5%E9%97%A8%E6%95%99%E7%A8%8B/%E4%BB%80%E4%B9%88%E6%98%AFAscend-C.md)不同点主要在于**TilingData**结构的定义和使用上，Ascend C使用`BEGIN_TILING_DATA_DEF`注册结构体，ATB算子开发需要用户直接定义。代码内容的功能都是一致的，只需要注意与结构体相关部分的代码编写。
 
 ##### tiling_data.h
 
-File path: `src/kernels/mixkernels/fastsoftmax/tiling/tiling_data.h`
+文件路径：`src/kernels/mixkernels/fastsoftmax/tiling/tiling_data.h`
 
-You can view the complete content in the code repository based on the file path. The `tiling_data.h` header file contains two parts:
+完整内容可根据文件路径在代码仓查看，`tiling_data.h`头文件主要包含两部分内容：
 
-- Constant definitions: Fix the key parameters that are frequently used in the operator implementation.
-- Data structure definitions: Describes the structure of the operator's input and output data. There are two structure definitions: one for describing the basic information of the input data, and another for describing specific data tiling and processing details, facilitating data processing and passing in the operator implementation.
+- **常量定义**：用于固定一些关键参数，这些参数在算子的实现中会被频繁使用。
+- **数据结构定义**：用于描述算子的输入和输出数据的结构。两处结构体定义，分别用于描述输入数据的基本信息、具体的数据分块和处理细节，便于在算子实现中进行数据处理和传递。
 
 ##### fastsoftmax_tiling.h
 
-File path: `src/kernels/mixkernels/fastsoftmax/tiling/fastsoftmax_tiling.h`
-This process tiles data. Therefore, the main function is the one that implements the tiling functionality. Here is the function declaration.
+文件路径：`src/kernels/mixkernels/fastsoftmax/tiling/fastsoftmax_tiling.h`
+tiling过程主要是完成数据的切分，因此其主体函数是实现切分功能的函数，这里则是函数声明。
 
 ```C++
 #ifndef ASCEND_OPS_FASTSOFTMAX_TILING_H
@@ -302,22 +302,22 @@ Status FastSoftMaxTiling(const LaunchParam &launchParam, KernelInfo &kernelInfo)
 
 ##### fastsoftmax_tiling.cpp
 
-File path: `src/kernels/mixkernels/fastsoftmax/tiling/fastsoftmax_tiling.cpp`
-The main function and its description are as follows:
+文件路径：`src/kernels/mixkernels/fastsoftmax/tiling/fastsoftmax_tiling.cpp`
+主体函数与编写说明如下：
 
 ```C++
 Status FastSoftMaxTiling(const LaunchParam &launchParam, KernelInfo &kernelInfo)
 {
-    // Obtain the platform information: number of physical cores and buffer size.
+    // 获取平台信息，物理核数和缓冲区大小
     uint32_t coreNum = PlatformInfo::Instance().GetCoreNum(CoreType::CORE_TYPE_VECTOR);
     uint32_t ubSize = PlatformInfo::Instance().GetUbSize();
-    // Obtain operator parameters.
+    // 获取算子参数
     auto param = AnyCast<OpParam::FastSoftMax>(launchParam.GetParam());
     uint32_t batchSize = param.qSeqLen.size();
     uint32_t headNum = static_cast<uint32_t>(param.headNum);
     MKI_CHECK(headNum > 0, "head Num is invalid", return Status::FailStatus(ERROR_INVALID_VALUE));
 
-    // Initialize tiling data.
+    // 初始化切片数据
     uint8_t *tiling = kernelInfo.GetTilingHostAddr();
     auto tilingDataPointer = reinterpret_cast<FastSoftMaxTilingData *>(tiling);
     tiling += sizeof(FastSoftMaxTilingData);
@@ -326,7 +326,7 @@ Status FastSoftMaxTiling(const LaunchParam &launchParam, KernelInfo &kernelInfo)
     tilingDataPointer->batchSize = batchSize;
     tilingDataPointer->headNum = headNum;
 
-    // Process each tile and set information such as the length and offset.
+    // 处理每个切片，设置长度、偏移量等信息
     uint32_t dataOffset = 0;
     for (uint32_t sampleIndex = 0; sampleIndex < batchSize; ++sampleIndex) {
         uint32_t sampleSeqLenOrigin = static_cast<uint32_t>(param.qSeqLen[sampleIndex]);
@@ -340,42 +340,40 @@ Status FastSoftMaxTiling(const LaunchParam &launchParam, KernelInfo &kernelInfo)
         sampleTilingDataPointer->dataOffset = dataOffset;
         dataOffset += dataLength;
     }
-    // Set the block dimension.
+    // 设置逻辑核维度
     kernelInfo.SetBlockDim(coreNum);
     return Status::OkStatus();
 }
 ```
 
-#### Process Details
+#### 流程详解
 
-![image](images/tiling开发流程.png)
+![image](zh/images/tiling开发流程.png)
+tiling的策略与kernel的实现配套，tiling指导kernel的内存分配和切分，tiling与kernel信息传递通过tilingdata进行传递
+![image-viewer](zh/images/tiling开发和kernel的关系.png)
 
-Tiling policies relate to kernel implementation. Tiling guides the memory allocation and partitioning of the kernel. Information is passed between tiling and the kernel via TilingData.
+### kernel开发
 
-![image-viewer](images/tiling开发和kernel的关系.png)
+kernel相关的`Compute`、`CopyIn`、`CopyOut`等概念，可访问[术语表-华为昇腾社区](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/910beta1/programug/Ascendcopdevg/docs/guide/%E7%BC%96%E7%A8%8B%E6%8C%87%E5%8D%97/%E6%A6%82%E5%BF%B5%E5%8E%9F%E7%90%86%E5%92%8C%E6%9C%AF%E8%AF%AD/%E6%9C%AF%E8%AF%AD%E8%A1%A8.md)查看。
 
-### Kernel Development
+#### 代码实现
 
-For concepts related to the kernel, such as `Compute`, `CopyIn`, and `CopyOut`, refer to the [glossary](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/850alpha001/opdevg/Ascendcopdevg/atlas_ascendc_10_00013.html).
+Kernel即算子执行二进制文件，kernel实现即算子device执行代码实现，根据tiling信息完成所有数据的搬运和计算。
+**注意**：因`TilingData`结构的定义和使用方式不同而造成ATB算子与[Ascend C算子kernel开发](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/910beta1/programug/Ascendcopdevg/docs/guide/%E7%BC%96%E7%A8%8B%E6%8C%87%E5%8D%97/%E9%99%84%E5%BD%95/%E5%B7%A5%E7%A8%8B%E5%8C%96%E7%AE%97%E5%AD%90%E5%BC%80%E5%8F%91/Kernel%E4%BE%A7%E7%AE%97%E5%AD%90%E5%AE%9E%E7%8E%B0.md)有不同点。
 
-#### Code Implementation
-
-A kernel is the operator execution binary file. Kernel implementation refers to the device-side execution code for the operator, which completes all data movement and computation based on the tiling information.
-Note: Due to differences in the definition and use of the `TilingData` structure, there are differences between ATB operator development and [Ascend C operator kernel development](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/850alpha001/opdevg/Ascendcopdevg/atlas_ascendc_10_0063.html).
-
-* In Ascend C operator development, you can call `GET_TILING_DATA(tilingData, tiling);` to obtain `TilingData`. In ATB operator development, use the following method:
+* 在Ascend C算子开发中，调用`GET_TILING_DATA(tilingData, tiling);`获取`TilingData`；而ATB算子开发中，使用如下方式：
 
     ```C++
     FastSoftMaxTilingData tilingData = GetTilingData(tiling);
     ```
 
-* Before the kernel implementation is started,  `src/kernels/mixkernels/fastsoftmax/fastsoftmax_kernel.cpp` checks the input and output, and performs the kernel-side initialization.
+* 启动kernel侧实现前，`src/kernels/mixkernels/fastsoftmax/fastsoftmax_kernel.cpp`中对输入和输出进行了检查，以及进行kernel侧的初始化
 
 ##### fast_softmax.cpp
 
-File path: `src/kernels/mixkernels/fastsoftmax/op_kernel/fast_softmax.cpp`
+文件路径：`src/kernels/mixkernels/fastsoftmax/op_kernel/fast_softmax.cpp`
 
-The major difference compared to Ascend C operator kernel development is the method of obtaining `TilingData`. You can define the GetTilingData function. The differing code is as follows:
+与Ascend C算子kernel开发主要区别在于，获取`tilingData`的方式不同，用户可定义GetTilingData函数，区别代码如下：
 
 ```C++
 inline __aicore__ FastSoftMaxTilingData GetTilingData(const GM_ADDR tiling)
@@ -402,8 +400,8 @@ extern "C" __global__ __aicore__ void fastsoftmax(GM_ADDR dataInput, GM_ADDR dat
 
 ##### fastsoftmax_kernel.cpp
 
-File path: `src/kernels/mixkernels/fastsoftmax/fastsoftmax_kernel.cpp`
-Before launching the kernel-side implementation, it checks the inputs and outputs and performs kernel-side initialization.
+文件路径：`src/kernels/mixkernels/fastsoftmax/fastsoftmax_kernel.cpp`
+启动kernel侧实现前，对输入和输出进行了检查，以及进行kernel侧的初始化。
 
 ```C++
 #include <mki/base/kernel_base.h>
@@ -421,7 +419,7 @@ public:
         : KernelBase(kernelName, handle)
     {
     }
-    // Checks whether the current kernel supports the given LaunchParam.
+    // 检查当前 kernel 是否支持给定的 LaunchParam
     bool CanSupport(const LaunchParam &launchParam) const override
     {
         MKI_CHECK(launchParam.GetInTensorCount() == 1, "in tensor num invalid", return false);
@@ -430,7 +428,7 @@ public:
             "param type invalid", return false);
         return true;
     }
-    // Returns the byte size of the tiling data structure.
+    // 返回 tiling数据结构的字节大小
     uint64_t GetTilingSize(const LaunchParam &launchParam) const override
     {
         MKI_CHECK(launchParam.GetParam().Type() == typeid(OpParam::FastSoftMax),
@@ -440,7 +438,7 @@ public:
         MKI_CHECK(batchSize > 0 && batchSize <= MAX_BATCH_SIZE, "batch size invalid", return 0);
         return sizeof(FastSoftMaxTilingData) + batchSize * sizeof(FastSoftMaxSampleTilingData);
     }
-    // Initializes the kernel execution parameters and generate tiling data.
+    // 初始化 kernel 的执行参数，生成 tiling 数据
     Status InitImpl(const LaunchParam &launchParam) override
     {
         return FastSoftMaxTiling(launchParam, kernelInfo_);
@@ -452,90 +450,89 @@ REG_KERNEL_BASE(FastSoftMaxKernel);
 }  // namespace AtbOps
 ```
 
-#### Process Details
+#### 流程详解
 
-![image](images/kernel流程详解.png)
+![image](zh/images/kernel流程详解.png)
+具体编写说明，可查看[核函数-华为昇腾社区](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/910beta1/programug/Ascendcopdevg/docs/guide/%E7%BC%96%E7%A8%8B%E6%8C%87%E5%8D%97/%E7%BC%96%E7%A8%8B%E6%A8%A1%E5%9E%8B/AI-Core-SIMD%E7%BC%96%E7%A8%8B/%E6%A0%B8%E5%87%BD%E6%95%B0.md)。
 
-For details about how to write the kernel function, see [Kernel Functions](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/850alpha001/opdevg/Ascendcopdevg/atlas_ascendc_10_0014.html#ZH-CN_TOPIC_0000002370175061__zh-cn_topic_0000001447989210_section1915102519220).
+### ATB算子接入
 
-### ATB Operator Integration
+**Operation**：`Operation` 是 ATB 加速库中面向用户的前端接口，用于创建和管理算子。用户通过创建 `Operation` 对象来执行算子。
+**Runner**：`Operation`的执行单元，可以理解为`Operation` 的后端处理逻辑。`Runner` 负责具体执行算子的计算任务，包括调用内核函数、管理设备内存、处理 Tiling 数据等。
 
-**Operation**: `Operation` is the user-facing front-end interface in the ATB for creating and managing operators. You can execute operators by creating an `Operation` object.
-**Runner**: The execution unit of an `Operation`. It can be understood as the back-end processing logic of an `Operation`. A `Runner` is responsible for specifically executing the operator's computation tasks, including calling kernel functions, managing device memory, and processing tiling data.
+下面提供ATB算子简单接入方式、完善的接入方式，完善的接入方式相比简单接入包含了对传入的tensor的类型、维度、格式等的校验，代码量大，初学者可选择简单接入方式，更快上手。
 
-Below, both simple and comprehensive approaches for ATB operator integration are provided. The comprehensive approach includes validation of the type, dimensions, and format of the input tensors, resulting in more code. Beginners may prefer the simple integration approach for a faster start.
+#### 简单接入
 
-#### Simple Integration
+##### runner
 
-##### Runner
+###### 代码结构
 
-###### Code Structure
-
-| Name                  | Access Modifier     | Type          | Description                                                                             |
+| 名称                   | 访问修饰符      | 类型           | 描述                                                                              |
 | ------------------------ | ----------------- | ---------------- | ----------------------------------------------------------------------------------- |
-| `FastSoftMaxOpsRunner`     | `public`    | Member function      | A constructor. Overwrites the parent `OpsRunner` implementation. Generally requires no actions.                    |
-| `~FastSoftMaxOpsRunner`    | `public`    | Member function      | A destructor. Overwrites the parent `OpsRunner` implementation. Generally requires no actions.                    |
-| `SetParam`         | `public`    | Member function      | Dynamically modifies the class member variable `param_` and updates `isParamUpdated_`. (Write this when modifications are needed.)|
-| `SetupKernelGraph` | `protected` | Member function      | Overwrites the parent `OpsRunner` to implement the OP graph, which is a key function in the runner.              |
-| `param_`           | `private`   | Member variable      | Defines the parameter structure instance of the OP.|
+| `FastSoftMaxOpsRunner`     | `public`    | 成员函数       | 构造函数。重写`OpsRunner`父类实现，一般不需要做任何操作。                     |
+| `~FastSoftMaxOpsRunner`    | `public`    | 成员函数       | 析构函数。重写`OpsRunner`父类实现，一般不需要做任何操作。                     |
+| `SetParam`         | `public`    | 成员函数       | 动态修改参数时，实现对类成员变量`param_`的修改，并更新`isParamUpdated_`。(有修改需要的时候写) |
+| `SetupKernelGraph` | `protected` | 成员函数       | 重写`OpsRunner`父类实现，实现OP组图功能，是runner中的关键功能。               |
+| `param_`           | `private`   | 成员变量       | OP的参数结构体实例。 |
 
 ###### fastsoftmax_ops_runner.h
 
-File path: `src/ops/ops_train/fast_soft_max/fastsoftmax_ops_runner.h`
-You can view the complete content in the code repository specified by the path.
+文件路径：`src/ops/ops_train/fast_soft_max/fastsoftmax_ops_runner.h`
+完整内容可根据路径在代码仓中查看。
 
 ###### fastsoftmax_ops_runner.cpp
 
-File path: `src/ops/ops_train/fast_soft_max/fastsoftmax_ops_runner.cpp`
-You can view the complete content in the code repository specified by the path.
+**文件路径**：`src/ops/ops_train/fast_soft_max/fastsoftmax_ops_runner.cpp`
+完整内容可根据路径在代码仓中查看。
 
-Code description:
-a. Include the header file `atbops/params/params.h` according to the operator requirements.
-b. You are advised to define constants or add comments to code lines to make variables easier to understand.
-c. Obtain the runner type index by registered name using `RunnerTypeRegister::GetRunnerTypeIdx("FastSoftMaxOpsRunner")`.
-d. Variables and constants such as `inTensorId` and `SIZE_2` are recommended to be of type `size_t` (as they are used as parameters for functions like `atb::SVector.at()` and `atb::SVector.resize()`).
-e.  When configuring `AsdOps::OpDesc`, ensure that `OpName` is correctly set. Otherwise, issues such as kernel not found may occur.
+**代码说明：**
+a. 根据算子需求包含头文件`atbops/params/params.h`；
+b. 建议定义常量，或在代码行添加注释，使变量利于理解；
+c. runner类型通过`RunnerTypeRegister::GetRunnerTypeIdx("FastSoftMaxOpsRunner")`根据注册名称获取索引；
+d. 根据使用方式（作为`atb::SVector.at()`/`atb::SVector.resize()`等函数参数），`inTensorId`、`SIZE_2`等变量、常量建议定义为`size_t`类型；
+e.  `AsdOps::OpDesc`配置时，需确保`OpName`配置正确，否则可能会导致找不到kernel等问题；
 
 ##### operation
 
-###### Code Structure
+###### 代码结构
 
-| Name                     | Access Modifier     | Type    | Description                                                                                 |
+| 名称                      | 访问修饰符      | 类型     | 描述                                                                                  |
 | --------------------------- | ----------------- | ---------- | --------------------------------------------------------------------------------------- |
-| `FastSoftMaxOperation `        | `public`    | Member function| A constructor. Overrides the parent `OpsRunner` implementation, performs IR configuration, and initializes other custom member variables.        |
-| `~FastSoftMaxOperation `       | `public`    | Member function| A destructor. Overwrites the parent `OpsRunner` implementation. Generally requires no actions.                        |
-| `GetInputNum`         | `public`    | Member function| Overrides the parent `OperationBase` implementation and returns the number of input tensors of the OP. The return value type is `uint32_t`.|
-| `GetOutputNum`        | `public`    | Member function| Overrides the parent `OperationBase` implementation and returns the number of output tensors of the OP. The return value type is `uint32_t`.|
-| `SetParam`            | `public`    | Member function| Dynamically modifies the class member variable `param_` and resets the corresponding `runner_` pointer.  |
-| `GetParam`            | `public`    | Member function| Returns the value of the private member variable `param_`.                                                   |
-| `InferShapeImpl`      | `protected` | Member function| Infers the output TensorDesc based on the input TensorDesc.                                               |
-| `InferShapeCheckImpl` | `protected` | Member function| Validates the input TensorDesc when the `InferShape` interface is called.                               |
-| `SetupCheckImpl`      | `protected` | Member function| Validates the input and output tensors when the `Setup` interface is called.                            |
-| `CreateRunner`        | `protected` | Member function| Creates a runner.                                                                         |
-| `GetParamJson`        | `protected` | Member function| Converts OP parameters into JSON format, mainly for debugging and testing.                                                     |
-| `param_`              | `private`   | Member variable| Defines the parameter structure instance of the OP.                                                                 |
+| `FastSoftMaxOperation`        | `public`    | 成员函数 | 构造函数。重写`OpsRunner`父类实现，进行IR配置并初始化其他自定义成员变量。         |
+| `~FastSoftMaxOperation`       | `public`    | 成员函数 | 析构函数。重写`OpsRunner`父类实现，一般不需要做任何操作。                         |
+| `GetInputNum`         | `public`    | 成员函数 | 重写`OperationBase`父类实现，返回OP的输入Tensor数量，返回值类型为`uint32_t`。 |
+| `GetOutputNum`        | `public`    | 成员函数 | 重写`OperationBase`父类实现，返回OP的输出Tensor数量，返回值类型为`uint32_t`。 |
+| `SetParam`            | `public`    | 成员函数 | 动态修改参数时，实现对类成员变量`param_`的修改，并重置对应的`runner_`指针。   |
+| `GetParam`            | `public`    | 成员函数 | 返回私有成员变量`param_`的值。                                                    |
+| `InferShapeImpl`      | `protected` | 成员函数 | 根据输入TensorDesc推导输出TensorDesc。                                                |
+| `InferShapeCheckImpl` | `protected` | 成员函数 | 在`InferShape`接口调用时对输入TensorDesc进行校验。                                |
+| `SetupCheckImpl`      | `protected` | 成员函数 | 在`Setup`接口调用时对输入Tensor和输出Tensor进行校验。                             |
+| `CreateRunner`        | `protected` | 成员函数 | 创建Runner。                                                                          |
+| `GetParamJson`        | `protected` | 成员函数 | 将OP参数转为json，主要用于维测。                                                      |
+| `param_`              | `private`   | 成员变量 | OP的参数结构体实例。                                                                  |
 
 ###### fastsoftmax_operation.h
 
-File path: `src/ops/ops_train/fast_soft_max/fastsoftmax_operation.h`
+**文件路径：**`src/ops/ops_train/fast_soft_max/fastsoftmax_operation.h`
 
-You can view the complete content according to the file path.
+完整内容可根据文件路径查看。
 
-Code description:
+**代码说明：**
 
-a. `InferShapeCheckImpl`, `SetupCheckImpl`, and `GetParamJson` are validation functions. Beginners can directly return specified values.
+a. `InferShapeCheckImpl`、`SetupCheckImpl`、`GetParamJson`为检验函数，初学者可直接返回指定值；
 
-b. You are advised to define the `CheckInTensorDescs` and `CheckOutTensor` functions and modify the function parameters as required. For details, see the complete integration instructions in the later section.
+b. 建议用户定义``CheckInTensorDescs``和`CheckOutTensor`函数，可根据需要修改函数参数，具体编写参看后面完整接入说明；
 
-* The `InferShapeCheckImpl` function calls the `CheckInTensorDescs` function.
-* In the `SetupCheckImpl` function, convert the `inTensors` parameter to `inTensorDescs` using the `OperationUtil::InTensorsToInTensorDescs` function, and then call the `CheckInTensorDescs` and `CheckOutTensor` functions in sequence.
+* `InferShapeCheckImpl`函数调用`CheckInTensorDescs`函数；
+* `SetupCheckImpl`函数中，将参数`inTensors`通过`OperationUtil::InTensorsToInTensorDescs`函数转为`inTensorDescs`，再按顺序调用`CheckInTensorDescs`和`CheckOutTensor`函数；
 
-c. If the OP supports empty input tensors, override the `GetEmptyInTensorPermissions` function.
+c. 如果OP支持输入为空Tensor，重写`GetEmptyInTensorPermissions`函数
 
 ###### fastsoftmax_operation.cpp
 
-File path: `src/ops/ops_train/fast_soft_max/fastsoftmax_operation.cpp`
-Validation-related functions can directly return values. The focus is on writing the non-validation functions.
+**文件路径：**`src/ops/ops_train/fast_soft_max/fastsoftmax_operation.cpp`
+检验功能的相关函数可直接返回值，主要编写非校验函数的内容。
 
 ```c++
 #include "fastsoftmax_operation.h"
@@ -551,25 +548,25 @@ Validation-related functions can directly return values. The focus is on writing
 
 namespace {
 constexpr int32_t MAX_SEQLEN = 4096;
-// Validation function, which directly returns the result.
+// 校验函数，直接返回
 bool ParamCheck(const atb::train::FastSoftMaxParam &opParam)
 {
     return true;
 }
-// Validation function, which directly returns the result.
+// 校验函数，直接返回
 atb::Status CheckInTensorDescs(const atb::SVector<atb::TensorDesc> &inTensorDescs,
                                const atb::train::FastSoftMaxParam &param)
 {
     return atb::NO_ERROR;
 }
-// Validation function, which directly returns the result.
+// 校验函数，直接返回
 atb::Status CheckInTensors(const atb::SVector<atb::Tensor> &inTensors, const atb::train::FastSoftMaxParam &param)
 {
     atb::SVector<atb::TensorDesc> inTensorDescs;
     atb::OperationUtil::InTensorsToInTensorDescs(inTensors, inTensorDescs);
     return CheckInTensorDescs(inTensorDescs, param);
 }
-// Validation function, which directly returns the result.
+// 校验函数，直接返回
 atb::Status CheckOutTensors(const atb::SVector<atb::Tensor> &inTensors, const atb::SVector<atb::Tensor> &outTensors)
 {
     return atb::NO_ERROR;
@@ -655,16 +652,16 @@ void FastSoftMaxOperation::SetParam(const train::FastSoftMaxParam &param)
 } // namespace at
 ```
 
-Code description:
+**代码说明：**
 
-a. The `ParamCheck` function is used inside the function-like macro `OPERATION_PARAM_FUNCS`.
-b. To avoid affecting the normal function calls of the ATB framework, do not delete the validation functions, but they can directly return specific values.
+a. `ParamCheck`函数用于函数式宏`OPERATION_PARAM_FUNCS`内部；
+b. 为不影响atb框架侧的正常函数调用，校验函数不要删掉，但可直接返回特定值。
 
 ###### fastsoftmax_operation.cpp
 
-File path: `src/kernels/mixkernels/fastsoftmax/fastsoftmax_operation.cpp`
-Function: Perform runtime validation and select the kernel implementation.
-You can view the complete code in the code repository according to the file path. The following describes the main functions.
+**文件路径：**`src/kernels/mixkernels/fastsoftmax/fastsoftmax_operation.cpp`
+**功能：**进行运行时校验 + 选 Kernel实现
+完整代码可根据文件路径查看代码仓，下面对主要函数功能进行介绍。
 
 ```c++
 namespace AtbOps {
@@ -673,7 +670,7 @@ using namespace Mki;
 class FastSoftMaxOperation : public OperationBase {
 public:
     explicit FastSoftMaxOperation(const std::string &opName) noexcept : OperationBase(opName) {}
-    // Sets the number of inputs and outputs.
+    // 设置输入输出数量
     int64_t GetInputNum(const Any &specificParam) const override
     {
         MKI_CHECK(specificParam.Type() == typeid(OpParam::FastSoftMax), "OpParam is invalid", return 0);
@@ -685,17 +682,17 @@ public:
         MKI_CHECK(specificParam.Type() == typeid(OpParam::FastSoftMax), "OpParam is invalid", return 0);
         return DIM_1;
     }
-    // Checks the parameter validity. A specific value can be returned directly.
+    // 参数合法性检查，可直接返回特定值
     bool CheckUnpadFastSoftMax(const LaunchParam &launchParam) const
     {
        ...
     }
-    // Infers the output TensorDesc based on the input TensorDesc.
+    // 根据输入TensorDesc推导输出TensorDesc
     Status InferShapeImpl(const LaunchParam &launchParam, SVector<Tensor> &outTensors) const override
     {
         ...
     }
-    // Selects the kernel implementation.
+    // 选择kernel实现
     Kernel *GetBestKernel(const LaunchParam &launchParam) const override
     {
         ...
@@ -706,62 +703,62 @@ REG_OPERATION(FastSoftMaxOperation);
 } // namespace AtbOps
 ```
 
-#### Comprehensive Integration
+#### 完整接入
 
-##### Code Structure and Runner
+##### 代码结构和runner
 
-This part is the same as that in the simple integration section.
+代码结构和runner编写文件说明同前文简单接入部分。
 
 ##### operation
 
 ###### fastsoftmax_operation.h
 
-File path: `src/ops/ops_train/fast_soft_max/fastsoftmax_operation.h`
+**文件路径：**`src/ops/ops_train/fast_soft_max/fastsoftmax_operation.h`
 
-You can view the complete content in the code repository specified by the path.
+完整内容可根据路径在代码仓中查看。
 
-Code description:
+**代码说明：**
 
-a. You are advised to define the `CheckInTensorDescs` and `CheckOutTensor` functions and modify the function parameters as required.
+a. 建议定义``CheckInTensorDescs``和`CheckOutTensor`函数，可根据需要修改函数参数；
 
-* The `InferShapeCheckImpl` function calls the `CheckInTensorDescs` function.
-* In the `SetupCheckImpl` function, convert the `inTensors` parameter to `inTensorDescs` using the `OperationUtil::InTensorsToInTensorDescs` function, and then call the `CheckInTensorDescs` and `CheckOutTensor` functions in sequence.
+* `InferShapeCheckImpl`函数调用`CheckInTensorDescs`函数；
+* `SetupCheckImpl`函数中，将参数`inTensors`通过`OperationUtil::InTensorsToInTensorDescs`函数转为`inTensorDescs`，再按顺序调用`CheckInTensorDescs`和`CheckOutTensor`函数；
 
-b. If the OP supports empty input tensors, override the `GetEmptyInTensorPermissions` function.
-
-###### fastsoftmax_operation.cpp
-
-File path: `src/ops/ops_train/fast_soft_max/fastsoftmax_operation.cpp`
-You can view the complete code in the file specified by the path.
-
-Code description:
-
-a. The `ParamCheck` function is used inside the function-like macro `OPERATION_PARAM_FUNCS`.
-b. `InferShape` validation:
-
-* Validate the number of dimensions (dimNums) of each input tensor, and validate the relationships between dinNums.
-* Validate the dimensions (dims) of each input tensor, and validate the relationships between dims.
-* Validate dimNums before validating dims to prevent issues such as out-of-bounds array access during dimension validation.
-
-c. `Setup` validation:
-
-* Validate the dinNums and dims of each input tensor.
-* Validate the dinNums and dims of each output tensor.
-* It is recommended that you validate the input tensors before validating the output tensors to prevent issues such as out-of-bounds array access when the output tensors are constrained by the input tensors.
-
-d. When there are a large number of tensors and the validation constraints are complex, you can adjust the code structure according to the actual situation by referring to the code in `src/ops/ops_train/laser_attention/laser_attention_operation.cpp`.
+b. 如果OP支持输入为空Tensor，重写`GetEmptyInTensorPermissions`函数
 
 ###### fastsoftmax_operation.cpp
 
-In the `FastSoftMaxOperation` class, supplement the validation function `CheckUnpadFastSoftMax`. Other content is the same as described in the simple integration section.
+**文件路径：**`src/ops/ops_train/fast_soft_max/fastsoftmax_operation.cpp`
+完整代码可根据路径查看文件获得。
 
-### Build
+**代码说明：**
 
-#### CMakeLists.txt Implementation
+a. `ParamCheck`函数用于函数式宏`OPERATION_PARAM_FUNCS`内部；
+b. `InferShape`校验：
 
-File path: `src/kernels/mixkernels/fastsoftmax/CMakeLists.txt`. The file content is as follows:
+* 校验各个输入Tensor的维度数（dimNum），以及校验Tensor维度数之间的联系；
+* 校验各个输入Tensor的维度（dims），以及校验Tensor维度之间的联系；
+* 需先校验维度数，再校验维度，防止校验维度时出现数组访问越界等问题；
 
-```
+c. `Setup`校验：
+
+* 校验各个输入Tensor的维度数和维度；
+* 校验各个输出Tensor的维度数和维度；
+* 建议先校验输入Tensor，再校验输出Tensor，防止出现输出Tensor受输入Tensor约束时出现数组访问越界等问题；
+
+d. 当Tensor数较多、校验约束条件较复杂时，可参考`src/ops/ops_train/laser_attention/laser_attention_operation.cpp`中的代码，根据实际情况调整代码结构。
+
+###### fastsoftmax_operation.cpp
+
+在`FastSoftMaxOperation`类补全校验函数`CheckUnpadFastSoftMax`，其它编写内容同前文简单接入部分的介绍。
+
+### 构建
+
+#### 编译文件CMakeLists.txt实现
+
+**文件路径：**`src/kernels/mixkernels/fastsoftmax/CMakeLists.txt`的文件内容如下：
+
+```cmake
 set(fastsoftmax_srcs
     ${CMAKE_CURRENT_LIST_DIR}/fastsoftmax_operation.cpp
     ${CMAKE_CURRENT_LIST_DIR}/fastsoftmax_kernel.cpp
@@ -776,59 +773,59 @@ add_kernel(fastsoftmax ascend910b vector
         FastSoftMaxKernel)
 ```
 
-When writing an operator, if the `op_kernel` folder contains multiple `.cpp` files, use `add_kernel` in `CMakeLists.txt` to register each kernel function into the Huawei Ascend runtime system so that these kernel functions can be called during execution.
+用户编写算子时，`op_kernel`文件夹若包含多个cpp文件，在`CMakeLists.txt`中应使用`add_kernel`将每个文件的内核函数注册到华为昇腾的运行时系统中，以便在执行时能够调用这些内核函数。
 
+```cmake
+add_kernel(算子名称 [soc_version] 算子类型
+    文件路径
+    kernel类名称)
 ```
-add_kernel(Operator name [soc_version] Operator type
-    File path
-    Kernel class name)
-```
 
-#### ATB Build
+#### ATB编译
 
-The build script file for the ATB is `scripts/build.sh`, and the basic command to use is:
+atb仓的构建脚本文件为`scripts/build.sh`，脚本使用的基本命令是
 
-```
+```shell
 bash scripts/build.sh testframework
 ```
 
-After the build, set the environment variables.
+编译后需要设置环境变量：
 
-```
+```shell
 source output/atb/set_env.sh
 ```
 
-### Test Framework and Test Case Development
+### 测试框架与用例开发
 
-#### Function Tests
+#### 功能测试
 
-After developing an ATB operator, you can write test cases to test its functionality. The ATB provides both Python and C++ methods for this purpose. You can refer to the following documents:
+ATB算子开发完成之后，用户可编写用例对算子进行功能测试，ATB仓提供了python和C++两种方式。您可参考如下资料进行编写：
 
-- [Instructions for Writing Calling Samples](../README_en.md#call-sample)
-- [Instructions for Writing Single-Operator Call Samples](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/850alpha001/acce/ascendtb/ascendtb_0046.html)
+- [调用示例编写说明](../README.md#调用示例说明)
+- [单算子调用示例编写](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/910beta1/API/ascendtb/ascendtb_0046.html)
 
-#### Precision Test
+#### 精度测试
 
-Write test cases to call operators and measure the error between the developed operators and the benchmark ones. Writing test cases involves:
+编写测试用例进行算子调用，并测量所写算子与对标算子的误差。编写测试用例包含：
 
-* Creating an operator instance
-* Writing the `golden` function (expected result function)
-* Writing the error comparison function
-* Constructing inputs and comparing execution results
+* 创建算子实例
+* 编写`golden`函数（预期结果函数）
+* 编写误差比较函数
+* 构造输入、执行结果比较。
 
 ##### test_fastsoftmax.py
 
-File path: `tests/apitest/kernelstest/mix/test_fastsoftmax.py`
-You can view the complete content in the code repository through the file path.
+文件路径：`tests/apitest/kernelstest/mix/test_fastsoftmax.py`
+完整内容可通过文件路径查看代码仓。
 
 ```Python
-#Create an operator instance.
-MIX_UNPAD_FASTSOFTMAX = 1301# Differentiate it from existing values.
+#创建算子对象实例
+MIX_UNPAD_FASTSOFTMAX = 1301#与已有值区别开
 OP_NAME = "FastSoftMaxOperation"
 OP_PARAM = {"qSeqLen": None, "headNum": 0}
 
 class TestFastSoftMax(op_test.OpTest):
-    #The golden function, which is the expected result function and uses the benchmark operator to compute the expected result.
+    #golden函数，即预期结果函数，使用对标算子计算得到预期结果
     def golden_calc(self, in_tensors):
         data_input = in_tensors[0].npu()
         seq_len_list = OP_PARAM['qSeqLen']
@@ -845,18 +842,18 @@ class TestFastSoftMax(op_test.OpTest):
 
         return [golden.cpu()]
 
-    #Error comparison function
+    #误差计算比较函数
     def golden_compare(self, out_tensors, golden_out_tensors):
         return torch.allclose(out_tensors[0].float(), golden_out_tensors[0].float(), rtol=0.001, atol=0.001)
 
     @op_test.only_910b
-    #Test case
+    #测试用例
     def test_fastsoftmax1(self):
         batch_size_imm = 32
         head_num_imm = 8
         head_num = torch.Tensor([head_num_imm,]).to(torch.int32)
         seq_len = torch.randint(1, 100, [batch_size_imm,]).to(torch.int32)
-        #Construct input data.
+        #构造输入数据
         data_input_list = [torch.randn(head_num_imm * l * l).to(torch.float16) for l in seq_len.tolist()]
 
         data_input = torch.cat(data_input_list)
@@ -875,25 +872,25 @@ if __name__ == '__main__':
 
 ```
 
-In the root directory of the ATB repository, run the following command to execute the test file:
+在atb仓主目录下，使用如下命令可执行测试文件：
 
 ```shell
 python tests/apitest/kernelstest/mix/test_fastsoftmax.py
 ```
 
-Successful execution output is as follows:
+执行成功输出内容如下：
 
-![image-20250828152057505](images/precision_1.png)
+![image-20250828152057505](zh/images/精度测试1.png)
 
-##### Precision Test Framework
+##### 精度测试框架
 
-  The ATB repository provides the precision test framework file `tests/framework/python/CsvOpsTestTool/atb_csv_ops_test.py`.
+  atb仓提供了精度测试框架文件`tests/framework/python/CsvOpsTestTool/atb_csv_ops_test.py`
 
-(1) data_generation.py
+**（1）data_generation.py**
 
-File path: `tests/framework/python/CsvOpsTestTool/data_generation.py`
+文件路径：`tests/framework/python/CsvOpsTestTool/data_generation.py`
 
-Add the `FastSoftMaxOperation` class to `data_generation.py`, which internally defines the golden function for the framework to call.
+在`data_generation.py`需要新增`FastSoftMaxOperation`类，内部定义golden函数，供框架侧调用。
 
 ```python
 class FastSoftMaxOperation(DataGen):
@@ -907,38 +904,38 @@ class FastSoftMaxOperation(DataGen):
         return OpTypes.COMPUTE_FLOAT
 ```
 
-(2) fast_soft_max.csv:
+**（2）fast_soft_max.csv**：
 
-`tests/apitest/opstest/csv/fast_soft_max.csv` stores information such as the input tensor data, specifications, and SocVersion for an operator. You can open the file to view the header information. `TestType` can be either `Function` or `Performance`.
+`tests/apitest/opstest/csv/fast_soft_max.csv`存放了算子的输入tensor的数据、规格、SocVersion信息等，用户可打开文件查看表头信息，其中`TestType`可选：`Function`、`Performance`两种：
 
-- `Function` represents precision testing. CSVs in this path are typically used for precision testing.
+- Function代表进行精度测试，该路径的csv通常用作精度测试；
 
-- `Performance` indicates that the test framework is used for performance testing.
+- Performance代表使用测试框架进行性能测试。
 
-(3) Test execution:
+**（3）测试执行：**
 
-In the `ascend-transformer-boost` directory, run the following command to execute the test:
+在`ascend-transformer-boost`目录下，使用如下命令可执行测试：
 
 ```shell
 python tests/framework/python/CsvOpsTestTool/atb_csv_ops_test.py -i tests/apitest/opstest/csv/fast_soft_max.csv
 ```
 
-You can also run the following command to execute specific rows:
-
-```
-python tests/framework/python/CsvOpsTestTool/atb_csv_ops_test.py -i tests/apitest/opstest/csv/fast_soft_max.csv -n 1  # Run the first CSV data row.
-```
-
-#### Performance Test
-
-Folder path: `tests/high_level_test/FastSoftMaxOperation`
-
-You can write a CSV file, with the `TestType` tag set to `Performance`, and run the following command in the `ascend-transformer-boost` directory to run the performance test:
+也可使用以下命令执行部分行：
 
 ```shell
-python tests/framework/python/CsvOpsTestTool/atb_csv_ops_test.py -i {CSV file path}
+python tests/framework/python/CsvOpsTestTool/atb_csv_ops_test.py -i tests/apitest/opstest/csv/fast_soft_max.csv -n 1  # 执行第 1 条 CSV 数据行
 ```
 
-Successful execution output is as follows:
+#### 性能测试
 
-![image-20250828151958356](images/performance_test.png)
+文件夹路径：`tests/high_level_test/FastSoftMaxOperation`
+
+用户可编写csv文件，`TestType`标签填`Performance`，然后在`ascend-transformer-boost`目录下，执行以下命令进行性能测试：
+
+```shell
+python tests/framework/python/CsvOpsTestTool/atb_csv_ops_test.py -i {csv文件路径}
+```
+
+执行成功输出内容如下：
+
+![image-20250828151958356](zh/images/性能测试.png)

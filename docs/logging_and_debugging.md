@@ -1,185 +1,180 @@
-# ATB Logs
+# ATB加速库日志
 
-## Log Level Control
+## 日志级别控制
 
-### Environment Variable Control
+### 环境变量控制
 
-The following environment variables are related to ATB logs:
+ATB加速库日志相关的几个环境变量：
 
-#### Versions Prior to 8.3
+#### 8.3之前版本
 
-* `ASDOPS_LOG_LEVEL`: Sets the log level of the ATB. Severity levels from highest to lowest: TRACE, DEBUG, WARN, INFO, ERROR (default), FATAL. For debugging, DEBUG or INFO is recommended.
-* `ASDOPS_LOG_TO_STDOUT`: Specifies whether to output ATB logs to the console. `0`: no; `1`: yes.
-* `ASDOPS_LOG_TO_FILE`: Specifies whether to output ATB logs to a file. `0`: no; `1`: yes.
-* `ASDOPS_LOG_TO_FILE_FLUSH`: Specifies whether to flush the buffer when writing ATB logs to a file. `0`: no; `1`: yes. For debugging, you are advised to set it to `1`, which flushes log content from the buffer to the file, preventing log loss when the program exits abnormally.
-* `ASDOPS_LOG_PATH`: Specifies the path for storing ATB logs, which must be a valid path.
+* `ASDOPS_LOG_LEVEL`: 用于设置ATB加速库日志等级，严重程度从高到低有TRACE、DEBUG、WARN、INFO、ERROR、FATAL。默认为ERROR，调试时建议设置为DEBUG或INFO。
+* `ASDOPS_LOG_TO_STDOUT`: 用于设置ATB加速库日志是否输出到控制台, 0: 关闭, 1: 开启输出到控制台。
+* `ASDOPS_LOG_TO_FILE`: 用于设置ATB加速库日志是否输出到文件, 0: 关闭, 1: 开启输出到文件。
+* `ASDOPS_LOG_TO_FILE_FLUSH`: 用于设置ATB加速库日志写文件时是否刷新，0: 关闭, 1: 开启。调试时建议设置为1, 会将缓冲区中的日志内容刷新到文件中，程序异常退出时能避免日志内容丢失。
+* `ASDOPS_LOG_PATH`: 用于设置ATB加速库日志保存路径， 需要传递合法路径。
 
-#### Versions After 8.3
+#### 8.3之后版本
 
-* `ASCEND_PROCESS_LOG_PATH`: Specifies the log file storage path as any directory with read/write permissions.
-* `ASCEND_SLOG_PRINT_TO_STDOUT`: Specifies whether to output CANN logs (including ATB logs) to the console. `0`: no; `1`: yes.
-* `ASCEND_GLOBAL_LOG_LEVEL=0`: Sets the level for CANN logs (including ATB logs). `0`: DEBUG; `1`: INFO; `2`: WARNING; `3`: ERROR; `4`: NULL (no log output).
+* `ASCEND_PROCESS_LOG_PATH`: 用于指定日志落盘路径为任意有读写权限的目录
+* `ASCEND_SLOG_PRINT_TO_STDOUT`: 用于设置CANN日志（包含ATB加速库）是否输出到控制台，0: 关闭, 1: 开启输出到控制台。
+* `ASCEND_GLOBAL_LOG_LEVEL=0`: 设置CANN日志级别（包含ATB加速库）, 0: DEBUG、1：INFO、2：WARNING、3：ERROR、4：NULL (不输出日志)
 
-#### Versions After 8.5
+#### 8.5之后版本
 
-* `ASCEND_PROCESS_LOG_PATH`: Specifies the log file storage path as any directory with read/write permissions.
-* `ASCEND_SLOG_PRINT_TO_STDOUT`: Specifies whether to output CANN logs (including ATB logs) to the console. `0`: no; `1`: yes.
-* `ASCEND_GLOBAL_LOG_LEVEL=0`: Sets the global log level for CANN (including ATB). This parameter has a low priority. `0`: DEBUG; `1`: INFO; `2`: WARNING; `3`: ERROR; `4`: NULL (no log output).
-* `ASCEND_MODULE_LOG_LEVEL=OP=0`: Sets the module log level for CANN (including ATB). This parameter has a high priority. `OP`: ATB logs included in this module. `0`: DEBUG; `1`: INFO; `2`: WARNING; `3`: ERROR; `4`: NULL (no log output).
+* `ASCEND_PROCESS_LOG_PATH`: 用于指定日志落盘路径为任意有读写权限的目录
+* `ASCEND_SLOG_PRINT_TO_STDOUT`: 用于设置CANN日志（包含ATB加速库）是否输出到控制台，0: 关闭, 1: 开启输出到控制台。
+* `ASCEND_GLOBAL_LOG_LEVEL=0`: 设置CANN全局日志级别（包含ATB加速库），优先级低, 0: DEBUG、1：INFO、2：WARNING、3：ERROR、4：NULL (不输出日志)
+* `ASCEND_MODULE_LOG_LEVEL=OP=0`: 设置CANN模块日志级别（包含ATB加速库）, 优先级高, OP：ATB加速库日志在此模块中 0: DEBUG、1：INFO、2：WARNING、3：ERROR、4：NULL (不输出日志)
 
-### Dynamically Adjusting Log Levels
+### 动态调整日志级别
 
-Versions 8.5 and later support dynamically adjusting log levels during process execution using the `SetLogLevel` and `ResetLogLevel` interfaces. Supported adjustment ranges:
+8.5及之后的版本支持使用`SetLogLevel`与`ResetLogLevel`接口在进程中动态调整日志级别，支持调整的范围：
 
-|Log Level|Description|
+|日志级别|说明|
 |-|-|
-|DEBUG|DEBUG level|
-|INFO|INFO level|
-|WARN|WARNING level|
-|ERROR|ERROR level|
-|NONE|Logging disabled|
+|DEBUG|DEBUG级别|
+|INFO|INFO级别|
+|WARN|WARNING级别|
+|ERROR|ERROR级别|
+|NONE|关闭日志|
 
-Note: `ResetLogLevel` restores the log level in the current process to the log level configured by environment variables before `SetLogLevel` was called.
+说明：`ResetLogLevel`的功能为在当前进程中恢复日志级别到调用`SetLogLevel`之前环境变量所配置的日志级别
 
-Example:
+使用示例：
 
 ```cpp
 int main(int argc, char **argv)
 {
    ... ...
-   // Assume using the default ERROR level.
+   // 假设使用默认ERROR级别日志
    atb::Status status = atb::Utils::SetLogLevel(atb::LogLevel::NONE);
    if (status != atb::NO_ERROR) {
-      std::cout << "Failed to set log level. st: "<< status;
+      std::cout << "日志级别设置失败失败, st：" << status;
    }
-   std::cout << "Log level set to NONE. No further logs printed.";
+   std::cout << "日志级别设置为NONE，后续不会有日志打出";
    ... ...
    status = atb::Utils::ResetLogLevel();
    if (status != atb::NO_ERROR) {
-      std::cout << "Failed to set log level. st: "<< status;
+      std::cout << "日志级别设置失败失败, st：" << status;
    }
-   std::cout << "Log level restored to ERROR";
+   std::cout << "日志级别恢复为ERROR";
    ... ...
 }
 ```
 
-## Reading Logs
+## 日志阅读
 
-Below is an example using a DeepSeek model to briefly explain how to understand ATB logs and obtain desired information from them.
-<!--
-![image](images/log_1.png)
--->
-`Decoder_layerRunner_87:12` indicates the 12th execution of Decoder_layerRunner at layer 87.
-<!--
-![image](images/log_2.png)
--->
-To obtain detailed information about the 0th node `AttentionRunner` of Decoder_layerRunner, search for `AttentionRunner_87_0:12 runner graph`. `AttentionRunner` indicates the name of the node, and `87_0` indicates the 0th node of Decoder_layerRunner at layer 87.
+接下来通过一个Deepseek模型例子简单介绍如何看懂ATB加速库日志，并且通过日志获得想要的信息。
 
-![image](images/log_3.png)
-<!--
-![image](images/log_4.png)
--->
-Next, to view the actual param, inTensors, and outTensors of the MultiLatentAttention operator at runtime, search for `MultiLatentAttentionOpsRunner_87_0_1[0]` and look for the `launchParam` keyword. Similar to the above, `87_0_1[0]` indicates MultiLatentAttentionOpsRunner is the 0th operator of the 1st node of AttentionRunner (the 0th node of Decoder_layerRunner at layer 87).
-<!--
-![image](images/log_5.png)
--->
-# ATB Debugging Environment Variables
+![image](zh/images/log_1.png)
 
-## Environment Variable Introduction
+其中Decoder_layerRunner_87:12表示：第87层的Decoder_layerRunner的第12次执行。
 
-* `ATB_STREAM_SYNC_EVERY_OPERATION_ENABLE`: Locates the operation where the error is reported. When set to `1`, stream synchronization (aclrtSynchronizeStream) is performed after the execution of each operation.
-* `ATB_STREAM_SYNC_EVERY_RUNNER_ENABLE`: Locates the runner where the error is reported. When set to `1`, stream synchronization is performed after the execution of each runner.
-* `ATB_STREAM_SYNC_EVERY_KERNEL_ENABLE`: Locates the operator kernel where the error is reported. When set to `1`, stream synchronization is performed after the execution of each operator kernel.
+![image](zh/images/log_2.png)
 
-## Example
+如果想要知道该Decoder_layerRunner的第0个节点AttentionRunner的详细信息可以搜索: `AttentionRunner_87_0:12 runner graph`。其中AttentionRunner表示是这个节点的名字，87_0表示第87层的Decoder_layerRunner的第0个节点。
 
-The following uses the Decoder_layer of the LLaMA model collected by msProf as an example.
+![image](zh/images/log_3.png)
 
-* Without any environment variables:
-<!--
-   ![image](images/llama_normal.png)
--->
-* With `export ATB_STREAM_SYNC_EVERY_OPERATION_ENABLE=1`:
-<!--
-   ![image](images/llama_sync_op.png)
--->
-* With `export ATB_STREAM_SYNC_EVERY_RUNNER_ENABLE=1`:
-<!--
-   ![image](images/llama_sync_runner.png)
--->
-* With `export ATB_STREAM_SYNC_EVERY_KERNEL_ENABLE=1`:
-<!--
-   ![image](images/llama_sync_kernel.png)
--->
+![image](zh/images/log_4.png)
 
-# Recommended Debugging Tools
+接下来如果想查看MultiLatentAttention算子实际运行时的param、inTensors、outTensors的内容可以搜索: `MultiLatentAttentionOpsRunner_87_0_1[0]` 找到`launchParam`关键字，其中和上面类似，87_0_1[0]表示：MultiLatentAttentionOpsRunner作为第87层的Decoder_layerRunner的第0个节点AttentionRunner的第1个节点的第0个算子。
 
-## Whole-Network Debugging for Model Graphs
+![image](zh/images/log_5.png)
 
-This section introduces two commonly used debugging tools, `msProf` and `msit dump`. When using the ATB Graph Operation for model graphing, these tools target performance and precision, respectively.
+# ATB加速库调试相关环境变量
 
-### Performance
+## 环境变量介绍
 
-To understand the performance data of each operator in ATB graphs, you can use `msProf` to collect profile data and view the data using `chrome://tracing`.
+* `ATB_STREAM_SYNC_EVERY_OPERATION_ENABLE`: 用于问题定位，确定报错所在的Operation。当变量配置为1时，每个Operation的Execute结束时就做流同步(`aclrtSynchronizeStream`)。
+* `ATB_STREAM_SYNC_EVERY_RUNNER_ENABLE`: 用于问题定位，确定报错所在的Runner。当变量配置为1时，每个Runner的Execute结束时就做流同步。
+* `ATB_STREAM_SYNC_EVERY_KERNEL_ENABLE`: 用于问题定位，确定报错所在的算子kernel。当变量配置为1时，每个算子kernel的Execute结束时就做流同步。
 
-1. Verify that the tool is available in the environment.
+## 使用示例
 
-   First, check whether CANN/ascend-toolkit is installed and environment variables are configured: `echo $ASCEND_HOME_PATH`. If the path is not returned, re-run `source ${install_path}/set_env.sh`, where `${install_path}` is the CANN software installation directory.
-2. Collecting Profile Data
+以通过msprof采集到的llama模型的Decoder_layer为例
 
-   Run `msprof [options] --application=<app>`. For details about the command parameters, see [MindStudio Documentation](https://www.hiascend.com/document/detail/en/mindstudio/81RC1/T&ITools/Profiling/atlasprofiling_16_0008.html).
+* 当不开启环境变量时
 
-   * Using the demo in the ATB as an example: `cd ${home_path}/example/op_demo/mla_preprocess && msprof --application="bash build.sh"`
-3. Viewing Profiling Data
+   ![image](zh/images/llama_normal.png)
+* 当开启环境变量`export ATB_STREAM_SYNC_EVERY_OPERATION_ENABLE=1`
 
-   After profile data collection, msProf generates the `mindstudio_profiler_output` directory under the specified output directory. The following describes two most commonly used files:
+   ![image](zh/images/llama_sync_op.png)
+* 当开启环境变量`export ATB_STREAM_SYNC_EVERY_RUNNER_ENABLE=1`
 
-   * `msprof_{timestamp}.json`: You can use `chrome://tracing` or `MindStudio Insight` to view the pipeline layout and operator execution time on the host and devices in the graph.
-   * `op_summary_{timestamp}.csv`: You can view information about each operator used during graph execution, including the operator name, type, input and output tensors, execution time, and cache hit rate. This information can be used to analyze profile data and identify optimization opportunities.
-4. Example
+   ![image](zh/images/llama_sync_runner.png)
+* 当开启环境变量`export ATB_STREAM_SYNC_EVERY_KERNEL_ENABLE=1`
 
-    * `msprof --application="bash build.sh"`: Runs the mla_preprocess case.
-<!--
-         ![image](images/performance_1.png)
+   ![image](zh/images/llama_sync_kernel.png)
 
-         ![image](images/performance_2.png)
+# 调试工具推荐
 
-    * Viewing profile data:
+## 组图整网调试场景
 
-         ![image](images/performance_3.png)
+本章节介绍使用ATB加速库图算子(Graph Operation)进行模型组图时常用的两个调试工具：msprof和msit dump，分别对应性能和精度两个不同的场景。
 
-        * Profiling pipeline:
-            Open the `msprof_{timestamp}.json` file using `chrome://tracing`.
+### 性能
 
-            ![image](images/performance_4.png)
-        * Operator profile data:
+想要了解使用ATB加速库组图中各个算子下发和运行的性能数据，可以通过msprof工具进行数据采集，并且通过`chrome://tracing`查看
 
-            ![image](images/performance_5.png)
--->
-### Precision
+1. 确认环境中有该工具
 
-When encountering precision issues in the entire network, to locate the problematic operators, you can use `msit dump` to dump the input/output tensors and param data of each operator in the acceleration library graph for single operator validation.
+   首先需要查看环境是否安装CANN/ascend-toolkit并且配置好环境变量: `echo $ASCEND_HOME_PATH`。如果没有返回相应的路径，需要重新`source ${install_path}/set_env.sh`，其中${install_path}为CANN软件的安装目录。
+2. 进行性能采集
 
-#### Versions Prior to 8.5.0
+   执行`msprof [options] --application=<app>`, 具体命令参数描述请查看：[MindStudio文档](https://www.hiascend.com/document/detail/zh/mindstudio/81RC1/T&ITools/Profiling/atlasprofiling_16_0008.html)
 
-1. Verify that the tool is available in the environment.
+   * 以ATB加速库中的demo为例：`cd ${home_path}/example/op_demo/mla_preprocess && msprof --application="bash build.sh"`
+3. 查看profiling性能数据
 
-   First, check whether CANN/ascend-toolkit is installed and environment variables are configured: `echo $ASCEND_HOME_PATH`. If no target path is returned, re-run `source ${install_path}/set_env.sh`, where `${install_path}` indicates the installation directory of the CANN software. (Note that CANN versions prior to 8.2.RC2 do not collect data from the first run by default.)
-2. Collect data.
+   进行性能数据采集之后，msprof工具会在所设置的output目录下生成相应的数据文件`mindstudio_profiler_output`目录，其中在此简单介绍两个最常用的文件：
 
-   Run `msit llm dump --exec <app> (optional parameters)`. For details about the command parameters, see [DUMP Data Usage Description](https://gitcode.com/Ascend/msit/blob/26.0.0/msit/docs/llm/%E5%B7%A5%E5%85%B7-DUMP%E5%8A%A0%E9%80%9F%E5%BA%93%E6%95%B0%E6%8D%AE%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E.md).
+   * `msprof_{timestamp}.json`: 可以通过`chrome://tracing`或`MindStudio Insight`打开查看组图中Host侧和Device侧的流水排布情况和算子执行耗时。
+   * `op_summary_{timestamp}.csv`: 可以查看在执行组图时所用到的各个算子名、类型、输入输出tensor的信息、执行时间、cache命中情况等信息，可以用于分析性能数据，寻找优化点等。
+4. 使用示例
 
-   * Using the demo in the ATB as an example: `cd ${home_path}/example/op_demo/mla_preprocess && msit llm dump --exec "bash build.sh" --type model tensor`
+    * `msprof --application="bash build.sh"`：运行mla_preprocess的用例
 
-#### Versions 8.5.0 and Later
+         ![image](zh/images/performance_1.png)
 
-1. Download and install the tool package.
+         ![image](zh/images/performance_2.png)
+    * 查看性能数据：
 
-   * First, check whether CANN/ascend-toolkit is installed and environment variables are configured: `echo $ASCEND_HOME_PATH`. If the path is not returned, re-run `source ${install_path}/set_env.sh`, where `${install_path}` is the CANN software installation directory.
-   * Compile and install the basic tool package and the atb_probe module.
+         ![image](zh/images/performance_3.png)
 
-   ```
-   git clone https://gitcode.com/Ascend/msprobe.git
+        * profiling流水：
+            通过`chrome://tracing`打开`msprof_{timestamp}.json`文件
+
+            ![image](zh/images/performance_4.png)
+        * 算子性能数据：
+
+            ![image](zh/images/performance_5.png)
+
+### 精度
+
+当遇到整网精度问题时，想要定位精度问题是由哪个算子的精度出现了问题导致整网精度出问题时，可以使用msit dump工具将加速库组图中各个算子在执行时的输入输出tensor、param数据dump下来从而进行单算子验证。
+
+#### 8.5.0之前版本
+
+1. 确保环境中是否有该工具
+
+   首先需要查看环境是否安装CANN/ascend-toolkit并且配置好环境变量: `echo $ASCEND_HOME_PATH`。如果没有返回相应的路径，需要重新`source ${install_path}/set_env.sh`，其中${install_path}为CANN软件的安装目录 (需要注意的是在CANN 8.2.RC2版本之前的CANN会在数据采集时会默认不采集第一次的数据)。
+2. 进行数据采集
+
+   执行`msit llm dump --exec <app> [可选参数]`, 具体命令参数描述请查看：[DUMP加速库数据使用说明](https://gitcode.com/Ascend/msit/blob/26.0.0/msit/docs/llm/%E5%B7%A5%E5%85%B7-DUMP%E5%8A%A0%E9%80%9F%E5%BA%93%E6%95%B0%E6%8D%AE%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E.md)
+
+   * 以加速库中的demo为例：`cd ${home_path}/example/op_demo/mla_preprocess && msit llm dump --exec "bash build.sh" --type model tensor`
+
+#### 8.5.0及以后版本
+
+1. 下载安装工具包
+
+   * 首先需要查看环境是否安装CANN/ascend-toolkit并且配置好环境变量: `echo $ASCEND_HOME_PATH`。如果没有返回相应的路径，需要重新`source ${install_path}/set_env.sh`，其中${install_path}为CANN软件的安装目录。
+   * 编译安装基础工具包和atb_probe模块
+
+   ```shell
+   git clone https://gitcode.com/Ascend/MindStudio-Probe.git
    cd msprobe
 
    pip install setuptools wheel
@@ -189,210 +184,199 @@ When encountering precision issues in the entire network, to locate the problema
    pip install ./mindstudio_probe*.whl
    ```
 
-   * Create a `config.json` file in the current directory to configure dump parameters.
+   * 在当前目录创建config.json文件，用于配置dump参数
 
-   ```
+   ```json
    {
-    	"task": "tensor",
-    	"dump_enable": true,
-   	 "exec_range": "all",
-    	"ids": "0",
-    	"op_name": "",
-    	"save_child": false,
-    	"device": "",
-    	"filter_level": 1
+        "task": "tensor",
+        "dump_enable": true,
+        "exec_range": "all",
+        "ids": "0",
+        "op_name": "",
+        "save_child": false,
+        "device": "",
+        "filter_level": 1
     }
    ```
 
-   For details about the dump parameters, see the dump configuration file parameters in [Parameters](https://gitcode.com/Ascend/MindStudio-Probe/blob/master/docs/en/user_guide/dump/atb_data_dump_instruct.md#parameters).
-2. Collect data.
-   Run `pip show mindstudio-probe` to determine the installation path of msProbe. Assume that the installation path is `/usr/local/lib/python3.11/site-packages`. Run the following command to load the dump module:
+    dump参数介绍请参考[参数说明](https://gitcode.com/Ascend/MindStudio-Probe/blob/master/docs/zh/user_guide/dump/atb_data_dump_instruct.md#%E5%8F%82%E6%95%B0%E8%AF%B4%E6%98%8E)章节中的dump配置文件参数说明。
+2. 进行数据采集
+   通过`pip show mindstudio-probe`命令确定msProbe工具安装路径。假设安装路径为/usr/local/lib/python3.11/site-packages，则执行以下命令进行dump模块加载。
 
-   ```
+   ```shell
    MSPROBE_HOME_PATH=/usr/local/lib/python3.11/site-packages
    source $MSPROBE_HOME_PATH/msprobe/scripts/atb/load_atb_probe.sh --output=$PWD --config=$PWD/config.json
-   # The following uses the demo in the ATB as an example:
+   # 以ATB加速库中的demo为例：
    cd ${home_path}/example/op_demo/mla_preprocess && bash build.sh
    ```
 
-    For details about the command line parameters, see the command line parameter description in [Parameters](https://gitcode.com/Ascend/MindStudio-Probe/blob/master/docs/en/user_guide/dump/atb_data_dump_instruct.md#parameters).
-3. View the data.
+     命令行参数介绍请参见[参数说明](https://gitcode.com/Ascend/MindStudio-Probe/blob/master/docs/zh/user_guide/dump/atb_data_dump_instruct.md#%E5%8F%82%E6%95%B0%E8%AF%B4%E6%98%8E)章节中的命令行参数说明。
+3. 查看数据内容
 
-   * For the collected dump data, the directory structure corresponds to the ATB graph structure. The numbers before the operation name indicate the corresponding layer number of the model (e.g., `62_LmHead` indicates LmHead at layer 62). Subdirectories store all operations used in this layer, with numbers indicating the order (e.g., `0_GatherOperation` indicates the 0th operation in this layer is GatherOperation). The next level of subdirectories stores the operator kernels called by the operations, with numbers indicating the order (e.g., `0_Gather16I64Kernel` indicates the 0th operator called by this operation is Gather16I64Kernel).
-   * The `before` and `after` directories in each directory store the tensor data before and after the graph execution for the current directory. The data in `before` shows information about the input tensors, and that in `after` shows information about the output tensors. You can read tensor data using methods such as `read_bin_data` provided by `msit`. For details, see [APIs - Reading and Saving Data](https://gitcode.com/Ascend/msit/blob/26.0.0/msit/docs/llm/API-%E8%AF%BB%E5%8F%96%E5%92%8C%E4%BF%9D%E5%AD%98%E6%8E%A5%E5%8F%A3.md).
-   * `op_param.json` stores the param data used by the current operation during graph execution.
-4. Example
+   * 对于采集到的dump数据，其目录结构对应的就是ATB加速库组图结构，其中Operation名前面的序号表示模型对应的层数（如：`62_LmHead`: 表示第62层的LmHead）。再下层目录中储存的则是这一层中所用到的所有Operation，前面的序号代表先后顺序（如：`0_GatherOperation`: 表示这一层的第0个Op为GatherOperation）。再下一层目录储存的则是Operation调用的算子Kernel，前面的序号代表先后顺序（如：`0_Gather16I64Kernel`: 表示这个Operation调用的第0个算子为Gather16I64Kernel）。
+   * 对于各个目录中的before、after目录中存储的则是对应当前目录在组图执行之前的tensor数据和执行之后的tensor数据。before中的数据主要用于查看inTensors，after中的数据主要用于查看outTensors。其中的tensor数据可以通过msit工具提供的`read_bin_data`等方法读取其内容, 具体参考：[API-读取和保存接口](https://gitcode.com/Ascend/msit/blob/26.0.0/msit/docs/llm/API-%E8%AF%BB%E5%8F%96%E5%92%8C%E4%BF%9D%E5%AD%98%E6%8E%A5%E5%8F%A3.md)。
+   * op_param.json中则存储的是当前Operation在组图执行时对应使用的param数据。
+4. 使用示例
 
-   * Run a CSV case of topktoppSamplingOp (which contains multiple nodes).
+   * 运行一个topktoppSamplingOp（其中有多个node）的csv用例：
 
-      ![image](images/precision_1.png)
-   * View the dump tensor content. The numbers indicate the execution sequence of the operators. For example, the first operator is `TopKDescF16Kernel`, and the last operator is `LogProbsSampleKernel`.
+      ![image](zh/images/precision_1.png)
+   * 查看dump tensor内容，其中前面的序号表示的是算子执行的顺序，如第一个算子为`TopKDescF16Kernel`、最后一个为`LogProbsSampleKernel`
 
-      ![image](images/precision_2.png)
-   * Take the first operator `TopkDescF16Kernel` as an example. The `after` directory stores `outTensors`, and the `before` directory stores `inTensors`.
+      ![image](zh/images/precision_2.png)
+   * 以第一个算子TopkDescF16Kernel为例，`after目录`中存放的是`outTensors`、`before目录`中存放的是`inTensors`
 
-      ![image](images/precision_3.png)
-   * Read the tensor content. The following uses `intensor0` as an example.
-<!--
-      ![image](images/precision_4.png)
--->
+      ![image](zh/images/precision_3.png)
+   * 读取tensor内容，以intensor0为例
 
-## Single-Operator Debugging
+      ![image](zh/images/precision_4.png)
 
-This section describes the single-operator (operation) debugging of the ATB, which applies to debugging when developing operator kernel function code in the ATB. Two debugging features, msDebug and AscendC_Dump, are introduced below.
+## 单算子调试场景
+
+本章节介绍ATB加速库单算子(Operation)的调试场景，适用于在ATB加速库中开发算子核函数(Kernel)代码时的调试。下文介绍两种调试功能MSDEBUG和AscendC_Dump。
 
 ### msDebug
 
-msDebug allows you to set breakpoints, perform single-step run, view kernel function variables, and view memory data on the NPUs for Huawei Ascend single-operator programs, enabling simultaneous debugging of CPU and NPU code within the same application. Just as `Ascend C` is an extension of `C`, using msDebug for debugging is a natural extension of using `gdb/lldb` for debugging. [Documentation](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/83RC1alpha001/devaids/optool/atlasopdev_16_0062.html)
+`msDebug`允许用户对华为昇腾单算子程序设置断点、单步运行、查看核函数变量、NPU侧内存数据等能力，实现在同一个应用中同时调试CPU和NPU代码。就像`AscendC编程`是`C编程`的扩展一样，使用`msDebug`调试也是使用`gdb/lldb`调试的自然扩展。[官方文档](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/910beta1/devaids/optool/docs/zh/quick_start/msdebug_quick_start.md)
 
-1. Verify that the function is available in the environment.
+1. 确认环境中是否有该功能
 
-   To enable msDebug, install the NPU driver and firmware using either of the following methods (method 1 is recommended for CANN 8.1.RC1 and later, and driver 25.0.RC1 and later):
+   若要使能msDebug工具，需要通过以下两种方式安装NPU驱动固件（CANN 8.1.RC1之后的版本且驱动为25.0.RC1之后的版本，推荐使用方法一）：
 
-* Method 1: Specify the `--full` parameter during driver installation, then use the root user to run `echo 1 > /proc/debug_switch` to enable the debug channel.
+    * 方法一：驱动安装时指定--full参数，然后再使用root用户执行echo 1 > /proc/debug_switch命令打开调试通道，msDebug工具便可正常使用。
 
-  ```
-  ./Ascend-hdk-<chip_type>-npu-driver_<version>_linux-<arch>.run --full
-  ```
+      ```shell
+      ./Ascend-hdk-<chip_type>-npu-driver_<version>_linux-<arch>.run --full
+      ```
 
-* Method 2: Specify the `--debug` parameter during driver installation. For detailed installation instructions, see [Installing NPU Driver Firmware](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/83RC1alpha001/softwareinst/instg/instg_0005.html?Mode=PmIns&OS=Ubuntu&Software=cannToolKit).
+    * 方法二：驱动安装时指定**--debug**参数，具体安装操作请参见[安装NPU驱动固件](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/910beta1/softwareinst/instg/instg_0005.html?Mode=PmIns&OS=Ubuntu&Software=cannToolKit)。
 
-  ```
-  ./Ascend-hdk-<chip_type>-npu-driver_<version>_linux-<arch>.run --debug
-  ```
+      ```shell
+      ./Ascend-hdk-<chip_type>-npu-driver_<version>_linux-<arch>.run --debug
+      ```
 
-2. Build the ATB with this function.
+2. 进行带有该功能的ATB加速库编译
 
-   Add the `--msdebug` option when building the ATB. Example: `bash scripts/build.sh testframework --msdebug`
-   If an error similar to the following is displayed, it is because using `-O0 -g` to build operators when `--msdebug` is enabled causes the stack frame size to exceed the limit.
-<!--
-   ![image](images/msdebug_1.png)
--->
-   This error indicates that the limit was exceeded when building UnpadFlashAttentionNzEncoderKernel using Ascend 910. If you do not need to debug this operator, you can delete the corresponding content from `src/kernels/configs/mixkernels/op_list.yaml` in the source directory before the build. If it is an operator you need to debug, you need to modify the operator code to reduce the stack usage.
-<!--
-   ![image](images/msdebug_2.png)
--->
-3. Set environment variables.
+   在编译ATB加速库的时候添加编译选项: `--msdebug`。例如: `bash scripts/build.sh testframework --msdebug`
+   如果出现以下类似报错，是因为开启--msdebug时需要使用-O0 -g编译算子，stack frame size超出限制。
 
-   * After the build, set the environment variable `LAUNCH_KERNEL_PATH` to configure the `.o` file of the operator to debug. Example: `export LAUNCH_KERNEL_PATH={kernel.o}` (When building from the source code, the ATB's operator kernel `.o` files are located in the `build/op_kernels/` directory.)
-   * Set the environment variables for the ATB: `source output/atb/set_env.sh`
+   ![image](zh/images/msdebug_1.png)
+   此处报错为在编译ascend910中的UnpadFlashAttentionNzEncoderKernel时超出限制，如果不需要调试此算子可以通过删除源码目录中src/kernels/configs/mixkernels/op_list.yaml文件中对应的内容后再进行编译。如果是需要调试的算子，就需要修改算子代码减少堆栈。
 
-4. Debug the operator.
+   ![image](zh/images/msdebug_2.png)
+3. 设置环境变量
 
-   * Call the operator using `msdebug {Executable file or program}`. The following uses the test script `msdebug python3 test_faster_gelu.py` in the ATB as an example:
-   * Common commands
+   * 编译完成之后设置环境变量`LAUNCH_KERNEL_PATH`去配置需要调试的算子.o文件。例如: `export LAUNCH_KERNEL_PATH={kernel.o}`（其中ATB加速库的算子kernel.o路径使用源码编译时会存在放在build/op_kernels/目录下）
+   * 设置ATB加速库环境变量: `source output/atb/set_env.sh`
 
-        | Command                                      | Abbreviation                         | Function                                                                                                                                             | Example                                  |
+4. 调试算子
+
+   * 调用对应算子`msdebug {可执行文件或程序}`，以ATB加速库中的测试脚本为例：`msdebug python3 test_faster_gelu.py`
+   * 常用命令表
+
+        | 命令                                       | 命令缩写                          | 作用                                                                                                                                              | 示例                                   |
         | ------------------------------------------ | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
-        | breakpoint filename:lineNo                 | b                                 | Set a breakpoint.                                                                                                                                         | b add\_custom.cpp:85<br>b my\_function |
-        | run                                        | r                                 | Run again.                                                                                                                                         | r                                      |
-        | continue                                   | c                                 | Resume running.                                                                                                                                         | c                                      |
-        | print                                      | p                                 | Print variables.                                                                                                                                         | p zLocal                               |
-        | frame variable                             | var                               | Print all variables in the current frame.                                                                                                                               | var                                    |
-        | memory read                                | x                                 | Read memory.<br>`-m` specifies the memory location. GM, UB, L0A, L0B, and L0C are supported.<br>`-f` specifies the byte conversion format.<br>`-s` specifies the number of bytes to be printed in each line.<br>`-c` specifies the number of lines to be printed.                  | x -m GM -f float16[] 1000-c 2 -s 128   |
-        | register read                              | re r                              | Read register values.<br>`-a` reads all register values.<br>`\$REG_NAME` reads the value of the register with the specified name.                                                                        | register read -are r \$PC              |
-        | thread step-over                           | next<br>n                         | Move to the next executable line of code in the same call stack.                                                                                                     | n                                      |
-        | ascend info devices                        | /                                 | Query device information.                                                                                                                                   | ascend info devices                    |
-        | ascend info cores                          | /                                 | Query AI Core information for an operator.                                                                                                                   | ascend info cores                      |
-        | ascend info tasks                          | /                                 | Query task information for an operator.                                                                                                                     | ascend info tasks                      |
-        | ascend info stream                         | /                                 | Query stream information for an operator.                                                                                                                   | ascend info stream                     |
-        | ascend info blocks                         | /                                 | Query block information for an operator.<br>Optional parameter: `-d/–details` displays the code of all blocks at the current breakpoint.                                                              | ascend info blocks                     |
-        | ascend aic core                            | /                                 | Switch the target cube core of the debugger.                                                                                                                         | ascend aic 1                           |
-        | ascend aiv core                            | /                                 | Switch the target vector core of the debugger.                                                                                                                       | ascend aiv 5                           |
-        | target modules addkernel.o                 | image addkernel.o                 | Import operator debugging information when the PyTorch framework starts operators.<br>(Note: If this command is executed after the program has already been run with the `run` command,<br>an additional `image load` command is required to make the debugging information take effect.)| image addAddCustom\_xxx.o              |
-        | target modules load –f kernel.o –s address | image load -f kernel.o -s address | Make the imported debugging information take effect after the program has run.                                                                                                               | image load -f AddCustom\_xxx.o -s 0    |
+        | breakpoint filename:lineNo                 | b                                 | 增加断点                                                                                                                                          | b add\_custom.cpp:85<br>b my\_function |
+        | run                                        | r                                 | 重新运行                                                                                                                                          | r                                      |
+        | continue                                   | c                                 | 继续运行                                                                                                                                          | c                                      |
+        | print                                      | p                                 | 打印变量                                                                                                                                          | p zLocal                               |
+        | frame variable                             | var                               | 打印当前帧所有变量                                                                                                                                | var                                    |
+        | memory read                                | x                                 | 读内存<br>-m 指定内存位置，支持GM/UB/L0A/L0B/L0C<br>-f 指定字节转换格式<br>-s 指定每行打印字节数<br>-c 指定打印的行数                   | x -m GM -f float16[] 1000-c 2 -s 128   |
+        | register read                              | re r                              | 读取寄存器值<br>-a 读取所有寄存器值<br>\$REG\_NAME 读取指定名称的寄存器值                                                                         | register read -are r \$PC              |
+        | thread step-over                           | next<br>n                         | 在同一个调用栈中，移动到下一个可执行的代码行                                                                                                      | n                                      |
+        | ascend info devices                        | /                                 | 查询device信息                                                                                                                                    | ascend info devices                    |
+        | ascend info cores                          | /                                 | 查询算子所运行的aicore相关信息                                                                                                                    | ascend info cores                      |
+        | ascend info tasks                          | /                                 | 查询算子所运行的task相关信息                                                                                                                      | ascend info tasks                      |
+        | ascend info stream                         | /                                 | 查询算子所运行的stream相关信息                                                                                                                    | ascend info stream                     |
+        | ascend info blocks                         | /                                 | 查询算子所运行的block相关信息<br>可选参数： -d/–details显示所有blocks当前中断处代码                                                               | ascend info blocks                     |
+        | ascend aic core                            | /                                 | 切换调试器所聚焦的cube核                                                                                                                          | ascend aic 1                           |
+        | ascend aiv core                            | /                                 | 切换调试器所聚焦的vector核                                                                                                                        | ascend aiv 5                           |
+        | target modules addkernel.o                 | image addkernel.o                 | PyTorch框架拉起算子时，导入算子调试信息 <br>（注：当程序执行run命令后再执行本命令导入调试信息，<br>则还需额外执行image load命令以使调试信息生效） | image addAddCustom\_xxx.o              |
+        | target modules load –f kernel.o –s address | image load -f kernel.o -s address | 在程序运行后，使导入的调试信息生效                                                                                                                | image load -f AddCustom\_xxx.o -s 0    |
 
-5. Example
+5. 使用示例
 
-   * `export LAUNCH_KERNEL_PATH={kernel.o}`: Set the operator to debug.
-<!--
-      ![image](images/msdebug_3.png)
--->
-   * `msdebug python3 test_faster_gelu.py`: Run the operator test case.
-<!--
-      ![image](images/msdebug_4.png)
--->
-   * `b faster_gelu_forward.h:{row_num}`: Set a breakpoint and run.
-<!--
-      ![image](images/msdebug_5.png)
--->
-   * `p inputGM`: Print variable content.
-<!--
-      ![image](images/msdebug_6.png)
--->
-   * `x -m GM -f float16[] -c 1 -s 768 0x000012c041200000`: Read the content of the corresponding memory.
-<!--
-      ![image](images/msdebug_7.png)
--->
+   * `export LAUNCH_KERNEL_PATH={kernel.o}` ：设置需要调试的算子
+
+      ![image](zh/images/msdebug_3.png)
+   * `msdebug python3 test_faster_gelu.py`：运行算子用例
+
+      ![image](zh/images/msdebug_4.png)
+   * `b faster_gelu_forward.h:{row_num}`：设置断点并且运行
+
+      ![image](zh/images/msdebug_5.png)
+   * `p inputGM`：打印变量的内容
+
+      ![image](zh/images/msdebug_6.png)
+   * `x -m GM -f float16[] -c 1 -s 768 0x000012c041200000`：读取对应内存的内容
+      ![image](zh/images/msdebug_7.png)
 
 ### AscendC_Dump
 
-ATB's `AscendC_Dump` allows users to add `AscendC::printf` and `AscendC::DumpTensor` interfaces in the kernel functions to print corresponding values when debugging operators in the ATB, facilitating debugging and localization. Note that this feature is for debugging purposes only and, when enabled, may impact the actual dispatch and execution of operators. It is not advised to enable this feature for models.
+ATB加速库的`AscendC_Dump`功能支持用户在调试ATB加速库中的算子时，在核函数中添加AscendC::printf、AscendC::DumpTensor接口打印相应的值，方便用户进行调试定位。需要注意的是该功能为调试功能，开启后会对算子实际下发和运行带来一定影响，不推荐在模型场景下开启该功能。
 
-1. Verify that the tool is available in the environment.
+1. 确认环境中有该工具
 
-   First, check whether CANN/ascend-toolkit is installed and environment variables are configured: `echo $ASCEND_HOME_PATH`. If the path is not returned, re-run `source ${install_path}/set_env.sh`, where `${install_path}` is the CANN software installation directory.
-2. Add `AscendC::printf` and `AscendC::DumpTensor` to the kernel function of the corresponding operator.
+   首先需要查看环境是否安装CANN/ascend-toolkit并且配置好环境变量: `echo $ASCEND_HOME_PATH`。如果没有返回相应的路径，需要重新`source ${install_path}/set_env.sh`，其中${install_path}为CANN软件的安装目录。
+2. 添加AscendC::printf、AscendC::DumpTensor到对应算子的核函数中。
 
-   * `AscendC::printf`: This interface supports formatted output for debugging with CPUs and NPUs. Call the `printf` API to print required log information at the target position in the operator kernel implementation code. [Documentation](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/83RC1alpha001/API/ascendcopapi/atlasascendc_api_07_0193.html)
+   * AscendC::printf: 该接口提供CPU域/NPU域调试场景下的格式化输出功能。在算子kernel侧实现代码中需要输出日志信息的地方调用printf接口打印相关内容。[官方文档](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/910beta1/API/ascendcopapi/atlasascendc_api_07_00166.html)
 
-     * Interface: `void AscendC::printf(__gm__ const char* fmt, Args&&... args)`
-     * Parameter description:
+     * 函数接口：`void AscendC::printf(__gm__ const char* fmt, Args&&... args)`
+     * 参数说明:
 
-        | Parameter| Input/Output| Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+        | 参数名 | 输入/输出 | 描述                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
         | ------ | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-        | fmt    | Input     | Format control string, which contains two types of objects: common characters and conversion descriptions. Supported conversion types:<br>`%d/%i`: Output decimal integers. Supported data types: bool, int8_t, int16_t, int32_t, int64_t<br>`%f`: Output a real number. Supported data types: float, half, bfloat16_t<br>`%x`: Output hexadecimal integers. Supported data types: int8_t, int16_t, int32_t, int64_t, uint8_t, uint16_t, uint32_t, uint64_t<br> `%s`: Output a string.<br> `%u`: Output unsigned data. Supported data types: bool, uint8_t, uint16_t, uint32_t, uint64_t<br>`%p`: Output pointer addresses.|
-        | args   | Input     | Additional parameters (a parameter list with variable quantities and types). Depending on the `fmt` string, the function may require a series of additional parameters. Each parameter contains a value to be inserted and replaces each % tag specified in the `fmt` parameter. The number of parameters must match the number of `%` tags.                                                                                                                                                                                                                                                                                             |
+        | fmt    | 输入      | 格式控制字符串，包含两种类型的对象：普通字符和转换说明。支持的转化类型：<br>%d/%i: 输出十进制整数，支持打印数据类型：bool、int8_t、int16_t、int32_t、int64_t <br>%f: 输出实数，支持打印数据类型：float/half/bfloat16_t <br>%x: 输出十六进制整数，支持打印的数据类型：int8_t、int16_t、int32_t、int64_t、uint8_t、uint16_t、uint32_t、uint64_t <br> %s: 输出字符串 <br> %u: 输出unsigned类型数据，支持打印的数据类型：bool、uint8_t、uint16_t、uint32_t、uint64_t <br>%p: 输出指针地址 |
+        | args   | 输入      | 附加参数，个数和类型可变的参数列表：根据不同的fmt字符串，函数可能需要一系列的附加参数，每个参数包含了一个要被插入的值，替换了fmt参数中指定的每个%标签。参数的个数应与%标签的个数相同。                                                                                                                                                                                                                                                                                              |
 
-   * `AscendC::DumpTensor`: Use this interface to dump the contents of a specified tensor. By now, it only supports printing tensor information stored in Unified Buffer, L1 Buffer, L0C Buffer, and Global Memory. [Documentation](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/83RC1alpha001/API/ascendcopapi/atlasascendc_api_07_0192.html)
-     * Function interfaces:
+   * AscendC::DumpTensor: 使用该接口Dump指定Tensor的内容, 目前只支持打印存储位置为Unified Buffer、L1 Buffer、L0C Buffer、Global Memory的Tensor信息。[官方文档](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/910beta1/API/ascendcopapi/atlasascendc_api_07_0192.html)
+     * 函数接口:
 
-         ```
-         # Printing without tensor shape
+         ```cpp
+         # 不带Tensor shape的打印
             template <typename T>
             __aicore__ inline void DumpTensor(const LocalTensor<T> &tensor, uint32_t desc, uint32_t dumpSize)
             template <typename T>
             __aicore__ inline void DumpTensor(const GlobalTensor<T>& tensor, uint32_t desc, uint32_t dumpSize)
-         # Printing with tensor shape
+         # 带Tensor shape的打印
             template <typename T>
             __aicore__ inline void DumpTensor(const LocalTensor<T>& tensor, uint32_t desc, uint32_t dumpSize, const ShapeInfo& shapeInfo)
             template <typename T>
             __aicore__ inline void DumpTensor(const GlobalTensor<T>& tensor, uint32_t desc, uint32_t dumpSize, const ShapeInfo& shapeInfo)
          ```
 
-   * Parameter description:
+   * 参数说明：
 
-       | Parameter   | Input/Output| Description                                              |
+       | 参数名    | 输入/输出 | 描述                                               |
        | --------- | --------- | -------------------------------------------------- |
-       | tensor    | Input     | The tensor to dump                                  |
-       | decs      | Input     | User-defined additional information to identify the source of the dumped content      |
-       | dumpSize  | Input     | Number of elements to dump                                |
-       | shapeInfo | Input     | When passed as an input, the tensor's shape information can be printed as it is.|
+       | tensor    | 输入      | 需要dump的Tensor                                   |
+       | decs      | 输入      | 用户自定义的附加信息，用于区分Dump内容的来源       |
+       | dumpSize  | 输入      | 需要dump的元素个数                                 |
+       | shapeInfo | 输入      | 传入Tensor的shape信息时，可以按照shape信息进行打印 |
 
-3. Build the ATB with this function and set environment variables.
+3. 进行带有该功能的ATB加速库编译，设置环境变量
 
-   * Add the build option `--ascendc_dump` when building the ATB. If you want to directly use the operator test cases (in the `kerneltest` directory) in the ATB, you need to use the test framework for the build. Example: `bash scripts/build.sh testframework --ascendc_dump`
-   * Set the environment variable: `source {CODE_PATH}/output/atb/set_env.sh`
+   * 在编译ATB加速库的时候添加编译选项: `--ascendc_dump`，如果想直接使用ATB加速库中的算子测试用例（kerneltest目录下）需要搭配上testframework进行编译。例如: `bash scripts/build.sh testframework --ascendc_dump`
+   * 设置环境变量: `source {CODE_PATH}/output/atb/set_env.sh`
 
-4. Run the corresponding operator.
+4. 运行对应算子
 
-   * Run the operator test cases in the ATB to call the operator.
-     * Move to the test case directory: `cd {CODE_PATH}/tests/apitest/kernelstest`, where `{CODE_PATH}` is the path of the ATB source code.
-     * Run the corresponding operator test case: `python3 {test_file}`. The test cases for the mix operator are in the `mix` folder (for example, `python3 mix/test_gating.py` for the gating operator).
-   * Run the `op_demo` in the ATB to call the operator.
-     * Move to the demo directory: `cd {CODE_PATH}/example/op_demo`, where `{CODE_PATH}` is the path of the ATB source code.
-     * Run the corresponding operation example: `bash build.sh` (for example, `d mla_preprocess && bash build.sh` for the mla_preprocess operator).
-5. Example
+   * 运行ATB加速库中的算子测试用例调用算子:
+      * 移动到测试用例目录：`cd {CODE_PATH}/tests/apitest/kernelstest` , 其中`{CODE_PATH}`为ATB加速库源码所在路径
+      * 执行对应算子用例: `python3 {test_file}`, 其中mix算子的测试用例在mix文件夹下（如gating算子：`python3 mix/test_gating.py`）
+   * 运行ATB加速库中的op_demo调用算子:
+     * 移动到demo目录：`cd {CODE_PATH}/example/op_demo`, 其中`{CODE_PATH}`为ATB加速库源码所在路径
+     * 执行对应的Operation示例：`bash build.sh`（如mla_preprocess算子：`cd mla_preprocess && bash build.sh`）
+5. 使用示例
 
-   * Add the corresponding print content to the `faster_gelu_forward` operator kernel function:
+   * 在faster_gelu_forward算子核函数中添加对应的打印内容：
 
-      ![image](images/ascendcDump_1.png)
+      ![image](zh/images/ascendcDump_1.png)
 
-      ![image](images/ascendcDump_2.png)
-   * `bash scripts/build.sh testframework --ascendc_dump`: Build the ATB source code with the test framework.
-   * `source output/atb/set_env.sh`: Set the environment variables of the ATB.
-   * `cd tests/apitest/kernelstest`: Move to the test directory.
-   * `python3 activation/test_faster_gelu.py`: Run the `faster_gelu_forward` operator test case.
-<!--
-      ![image](images/ascendcDump_3.png)
--->
+      ![image](zh/images/ascendcDump_2.png)
+   * `bash scripts/build.sh testframework --ascendc_dump`：编译带有测试框架的ATB加速库源码
+   * `source output/atb/set_env.sh`: 设置ATB加速库环境变量
+   * `cd tests/apitest/kernelstest`: 移动到测试目录下
+   * `python3 activation/test_faster_gelu.py`：运行faster_gelu_forward算子用例
+      ![image](zh/images/ascendcDump_3.png)

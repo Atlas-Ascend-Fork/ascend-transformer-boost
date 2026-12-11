@@ -1,110 +1,110 @@
-# ATB Mechanisms
+# ATB工作原理
 
-## Operator Dispatch
+## 算子下发原理
 
-A deep learning model can be abstracted as a computation graph composed of individual operators. Nodes represent operators, and edges represent tensor data dependencies. During model training and inference, the main program executes on CPUs. During this process, operators are dispatched one by one to devices (NPUs or GPUs) for execution, with synchronization performed when necessary. The entire process can be abstracted as shown in the following figure:
+深度学习模型可以抽象为由一个个算子组合而成计算图，节点代表算子， 边代表张量数据依赖关系。在模型训练和推理时，模型主体程序在CPU上执行，过程中将算子一个个下发到设备侧（Device， NPU或GPU）上执行， 并在必要的时候进行同步。整个步骤可以简单抽象为下图：
 
-<img src="./images/mechanism-1.png" alt="Operator dispatch illustration" style="width: 600; height:auto;">
+<img src="./zh/images/原理1.png" alt="算子下发示意图" style="width: 600; height:auto;">
 
-### Two Types of Performance Bottlenecks
+### 两种类型的性能瓶颈
 
-Since preparing the operator context and dispatching operators on the host also takes time, two types of performance bottlenecks can occur in this working mode:
+由于Host准备算子上下文并下发算子也是需要时间，因此这种工作模式下存在两种可能的性能瓶颈：
 
-- Host Bound: The host dispatches operators slowly, but the device (NPU) executes operators quickly. The host execution efficiency becomes the performance bottleneck. In the profiling trace, this appears as bubbles between kernels on a stream. In this case, device compute is not fully utilized. The host program needs optimizations to accelerate operator dispatch.
+- Host Bound：Host下发较慢， 设备侧（NPU）执行算子较快， Host执行效率成为整体性能瓶颈。在profiling图上， 表现为Stream上的Kernel间存在空泡。 此时设备侧的算力没有得到充分利用， 需要优化Host程序，加快算子下发。
 
-- Device Bound: The host dispatches operators quickly, but the device executes operators slowly. The device execution efficiency becomes the performance bottleneck. In this case, device compute has been fully utilized. To further improve performance, consider optimizing the kernel.
+- Device Bound： Host下发较快， Device执行较慢， Device执行效率成为性能瓶颈。这种场景下，设备侧算力被充分利用， 如想继续提高性能， 则需要考虑优化kernel.
 
-The preceding figure shows examples of the two types of performance bottlenecks.
+上图分别给出了这两种性能瓶颈的示例。
 
-### Operator Dispatch Process
+### 算子下发过程
 
-The dispatch process of a single operator can be simplified as follows:
+单个算子的下发过程可以简化为如下步骤：
 
-<img src="./images/原理2.png" alt="Operator dispatch process" style="width: 600; height: auto;">
+<img src="./zh/images/原理2.png" alt="算子下发流程" style="width: 600; height: auto;">
 
-1. Validity Check
+1. 合法性检查
 
-    Check whether the operator inputs, outputs, and parameters meet the operator requirements to prevent errors caused by incorrect parameters submitted to the device.
+    检查算子输入、输出、参数是否符合算子要求， 防止错误参数提交到Device后导致错误。
 
-2. Output Shape Inference (Infer Shape): Infer the output shape and data type from the input shape and data type of the operator.
+2. 输出shape推导（Infer Shape）：通过算子的输入Shape和Data type推导输出Shape和Data Type。
 
-    <img src="./images/原理3.png" alt="infer-shape-sample" style="width: 600; height:auto;">
+    <img src="./zh/images/原理3.png" alt="Infershape示例" style="width: 600; height:auto;">
 
-    For example, for a simple Matmul operator, if the shape of the left matrix is `M * K` and the shape of the right matrix is `K * N`, the shape of the output matrix can be inferred as `M * N`.
+    例如上述一个简单的Matmul算子， 左矩阵Shape为M \* K，右矩阵为K \* N， 可以推导输出矩阵Shape为M * N。
 
-3. Tiling
+3. 计算Tiling
 
-    In most cases, a single AI Core can only process a limited amount of data at a time. The operator's input data cannot be fully loaded at once to complete the computation. The input must be partitioned into multiple blocks, and the computation is completed block by block. This process is called tiling, and the algorithm for partitioning the data is called the tiling algorithm or tiling policy.
+    大多数情况下，单个AI Core一次能处理的数据有限，算子的输入数据无法一次完全载入完成计算，需要将输入切分成多块，分块完成计算，这个过程叫Tiling，数据切分的算法称为Tiling算法或者Tiling策略。
 
-    For complex operators, each kernel implementation may have its own tiling algorithm: it determines how to partition data during kernel execution based on the input/output tensor shapes and other information. The result of this computation is typically stored in a custom tiling data structure.
+    对于复杂算子来说， 每个Kernel实现都可能有自己的Tiling算法： 根据输入输出Tensor的Shape和其他信息计算出进行Kernel执行过程中如何切分。计算的结果一般保存在一个自定义的Tiling数据结构中。
 
-    <img src="./images/原理4.png" alt="Tiling sample" style="width: 600; height:auto;">
+    <img src="./zh/images/原理4.png" alt="Tiling示例" style="width: 600; height:auto;">
 
-    The preceding figure shows a tiling policy for matrix multiplication (Matmul):
+    上图所示是一个矩阵乘Matmul的Tiling策略：
 
-    - First, perform multi-core tiling on M, K, and N dimensions based on the current number of cores to obtain the shape sizes within a single core, namely, singleCoreM, singleCoreK, and singleCoreN.
+    - 首先要进行多核切分: 根据当前核数，对M、K、N进行多核切分，得到单核内shape大小singleCoreM、singleCoreK、singleCoreN。
 
-    - Then, perform intra-core tiling. Further partition the per-core shapes based on the size constraints of the local memory to obtain the shape sizes baseM, baseN, and baseK of matrices A, B, and C involved in a single matrix multiplication instruction.
+    - 接着要进行核内切分: 根据Local Memory的大小约束，对单核内的Shape大小进一步切分，得到A、B、C矩阵参与一次矩阵乘指令的Shape大小baseM、baseN、baseK。
 
-    ATB saves the tiling policy in a structure, which is later passed to the operator kernel function. In this sample, it is `struct matmulTilingData`.
+    ATB会把Tiling策略用一个结构体保存起来，后续传给算子核函数使用。在此例中是struct matmulTilingData。
 
     ```cpp
     struct matmulTilingData {
-        uint singleCoreM;
-        uint singleCoreK;
-        uint singleCoreN;
+        uint singleCoreM；
+        uint singleCoreK；
+        uint singleCoreN；
         uint baseM;
-        uint baseK;
-        uint baseN;
+        uint basek；
+        uint baseN；
     }
     ```
 
-    Tiling policies have a great impact on the performance of complex operators. The same operator can have a 10x performance difference under different tiling policies.
+    Tiling策略对复杂算子的性能影响巨大， 同一个算子在不同Tiling策略下可能有10倍性能差异。
 
-4. Obtaining Workspace Size
+4. 获取Workspace大小
 
-    Operators sometimes require additional HBM for data exchange or caching. This space is called the operator's workspace. It needs to be allocated before the operator actually executes.
+    算子内部有时需要通过额外的HBM内存进行数据交换或者缓存， 这部分空间称为算子的Workspace。 需要在算子实际执行前分配好。
 
-    <img src="./images/原理5.png" alt="Workspace sample" style="width: 600; height:auto;">
+    <img src="./zh/images/原理5.png" alt="Workspace示例" style="width: 600; height:auto;">
 
-    In the preceding sample, matrix multiplication is performed first, followed by a Reduce operation. A workspace is required to temporarily store the result of the matrix multiplication.
+    上面的示例中， 先进行矩阵乘法， 然后进行一次Reduce。 需要使用Workspace暂存矩阵乘结果。
 
-5. Workspace Allocation
+5. 分配Workspace
 
-    For two-stage operator interfaces like ATB and aclnn, this step is generally performed by the execution framework (such as torch-npu) rather than implemented inside the operator. This allows an external framework to manage HBM resources throughout model execution, improving allocation efficiency.
+    对于ATB和aclnn这样的两段式算子接口来说， 这个步骤一般由执行框架（如TorchNPU）进行分配， 而不是算子内部实现。 这样外部框架可以管理整个模型执行过程中间的HBM资源， 提高分配效率。
 
-6. Operator Dispatch
+6. 算子下发
 
-    Package the previously prepared input/output tensor addresses, tiling information, workspace address memory space, and other parameters into an argument list. Call the Launch Kernel interface to notify the device to execute the kernel according to the above parameters.
+    将之前准备好的输入输出Tensor地址、Tiling信息、Workspace地址内存空间，以及其他参数，封装成argument list ，调用Launch Kernel接口，通知Device侧按照上面的参数执行Kernel。
 
-    <img src="./images/原理6.png" alt="LaunchKernel sample" style="width: 600; height:auto;">
+    <img src="./zh/images/原理6.png" alt="LaunchKernel示例" style="width: 600; height:auto;">
 
-## ATB Mechanisms
+## ATB工作原理
 
-As models become increasingly complex with more and more operators, the aforementioned Host Bound gradually becomes apparent. To address this issue, ATB has implemented targeted optimizations. It provides the following features:
+当模型变得越来越复杂， 算子越来越多，前述的Host Bound会逐渐显现。 为了解决这个问题，ATB进行了针对性的优化。它提供如下功能：
 
-<img src="./images/原理7.png" alt="ATB architecture" style="width: 500; height:auto;">
+<img src="./zh/images/原理7.png" alt="ATB架构" style="width: 500; height:auto;">
 
-1. Customized fused operators: Commonly used operators for Transformer structures are available, such as PageAttention and Linear. Operators provided by the ATB are typically carefully designed fused operators for popular models, offering high performance.
+1. 定制化融合算子: 提供Transformer结构常用的算子，如PageAttention、Linear等。ATB提供的算子通常是针对主流模型经过精心设计的融合算子， 具有较高的性能。
 
-2. Lightweight graph building: You can build graphs using the above operators or third-party operators, and then operating on the graph as if it were a single operator. These are called graph operators below. Graph operators can be easily reused across different models and different layers.
+2. 轻量级组图: 支持使用上述算子或第三方算子组图，然后像操作单算子一样操作图， 下面称其为图算子。图算子可以很方便地在不同模型、不同layer之间复用。
 
-3. Runtime optimization: Multiple optimization solutions help improve host performance and reduce device memory usage. The details are as follows:
-    - Tiling cache: Caches computed tiling results to reduce repeated computation.
-    - Scheduling optimization: Optimizes the operator dispatch in graph mode, allowing operators on the device to run without gaps to solve Host Bound.
-    - Memory optimization: Utilizes a memory allocation algorithm based on memory block splitting, merging, and tail block optimization to reuse intermediate tensors inside graph operators. This saves an average of 50% of workspace and increases the maximum batch size for model inference.
+3. 运行时优化: 采用了多种优化方案， 提升Host性能并降低Device内存占用。 具体总结如下：
+    - Tiling Cache机制：通过缓存计算好的Tiling，以存代算，减少重复计算。
+    - 调度优化：优化组图模式下算子下发调度方式，使设备侧算子运行无间隙，解决Host Bound。
+    - 内存优化：通过基于内存Block分裂、合并、尾块优化的内存分配算法，实现图算子内部中间Tensor复用，平均节省Workspace 50%，提升大模型推理Batch Size上限。
 
-### Graph Building Sample
+### 组图实例
 
-For details, see the `CreateLlamaMlpOperationByGraphOpBuilder` function in `tests/framework/c++/layer_ops/llama65b/layer/llama65b_layer_mlp_graph_builder.cpp`.
-The following shows only the body of the graph building logic.
+详见 tests/framework/c++/layer_ops/llama65b/layer/llama65b_layer_mlp_graph_builder.cpp 中CreateLlamaMlpOperationByGraphOpBuilder函数。
+下面仅包含组图逻辑主体。
 
 ```cpp
 atb::Status CreateLlamaMlpOperationByGraphOpBuilder(const LlamaMlpParamGb &param, atb::Operation **operation)
 {
     atb::GraphOpBuilder* graphOpBuilder;
     CreateGraphOpBuilder(&graphOpBuilder);
-    /* Parameter settings omitted here. */
+    /* 此处省略了参数创建 */
     graphOpBuilder->Init(
         "LlamaMlpGraphOp",
         inferShapeFunc,
@@ -126,55 +126,55 @@ atb::Status CreateLlamaMlpOperationByGraphOpBuilder(const LlamaMlpParamGb &param
 
 ```
 
-The preceding code builds a graph operator consisting of four operators. The following figure shows the logic view.
+上述代码组建了一个由四个算子组成的图算子。 逻辑视图如下：
 
- <img src="./images/原理8.png" alt="Graph building sample" style="width: 400; height:auto;">
+ <img src="./zh/images/原理8.png" alt="组图示例" style="width: 400; height:auto;">
 
-Internally, ATB uses two Vector containers to store operator nodes and operator inputs/outputs, respectively.
+在ATB的内部， 使用两个Vector容器分别存放算子节点和算子的输入输出。
 
-<img src="./images/原理9.png" alt="Internal implementation of a graph" style="width: 600; height:auto;">
+<img src="./zh/images/原理9.png" alt="图内部实现" style="width: 600; height:auto;">
 
-### Graph Operator Setup and Execute Processes
+### 图算子Setup和Execute流程
 
-Since graph operators in ATB are merely combinations of single operators and do not involve kernel fusion, the Setup and Execute processes for graph operators are similar to those for single operators. The only difference is that workspace optimization is performed during the Setup stage. The Setup and Execute processes are shown below:
+由于ATB中图算子只是单算子的组合，不涉及Kernel融合， 因此图算子的Setup和Execute过程与单算子类似， 区别仅在于Setup阶段进行了Workspace优化。Setup和Execute流程分别如下所示：
 
- <img src="./images/原理10.png" alt="Graph operator Setup and Execute processes" style="width: 600; height:auto;">
+ <img src="./zh/images/原理10.png" alt="图算子Setup和Execute流程" style="width: 600; height:auto;">
 
-### Runtime Optimizations
+### 运行时优化
 
-1. Setup Reuse and Cache Optimization
+1. Setup复用和Cache优化
 
-    During actual inference, even with dynamic shapes, the input shapes across multiple inference runs are highly likely to repeat. Based on this characteristic, the following optimizations can be performed:
+    实际推理过程中， 即使是动态Shape场景下，多次推理过程的输入Shape也大概率重复。 基于这个特征， 可以进行如下优化：
 
-    - Use a cache to store multiple tiling information entries commonly used by an operator (default 10 entries per operator). This avoids repeated computation when the same shape is encountered.
+    - 使用一个Cache保存一个算子常用的多份Tiling信息（默认每个算子保存10份）， Shape相同场景下可以避免重复计算。
 
-    - Each operator execution context stores the tensor information, tiling information, and workspace size information from the previous execution. If the shape of a subsequent execution is exactly the same as the previous one, the context can be directly reused, skipping the entire Setup stage.
+    - 每个算子执行上下文中，保存了上一次执行的Tensor信息、Tiling信息、Worksspace Size信息。 如果某次执行的Shape与上次完全相同，则可以直接复用上下文， 跳过整个Setup阶段。
 
-    The preceding two optimizations apply to both graph operators and single operators.
+    上述两种优化对图算子和单算子都适用。
 
-    <img src="./images/原理11.png" alt="Tiling cache" style="width: 600; height:auto;">
+    <img src="./zh/images/原理11.png" alt="Tilingcache" style="width: 600; height:auto;">
 
-2. HBM Optimization
+2. HBM内存优化
 
-    ATB reuses HBM as much as possible during the graph operator Setup stage, making the workspace size of the entire graph operator smaller than the sum of the workspace sizes of its internal single operators. Specifically:
+    ATB在图算子Setup阶段尽可能复用HBM， 使得整个图算子的Workspace size比内部单算子Workspace size的总和要小。具体方式如下：
 
-    - Operator kernels in a stream are executed sequentially, so the workspace of a preceding operator can be reused by the following operator.
+    - 一个流中的算子Kernel是顺序执行的， 所以前一个算子的Workspace可以给后一个算子使用。
 
-    - Intermediate tensors inside a graph operator do not need to be retained until the graph operator finishes executing. As soon as the last single operator that uses an intermediate tensor has finished executing, the space can be freed for other tensors.
+    - 一个图算子内部的中间Tensor不需要保留到图算子执行完毕， 只要最后一个使用它的单算子执行完毕后，就可以释放空间给其他Tensor使用。
 
-    <img src="./images/原理12.png" alt="HBM optimization" style="width: 600; height:auto;">
+    <img src="./zh/images/原理12.png" alt="HBM内存优化" style="width: 600; height:auto;">
 
-3. Dispatch Optimization
+3. 下发优化
 
-    Dispatch before optimization: Operators are set up and executed one by one, which can easily create bubbles on the NPU.
+    优化前下发调度：逐个算子执行Setup和execution，容易在NPU上形成空泡
 
-    <img src="./images/原理13.png" alt="Dispatching common operators" style="width: 600; height:auto;">
+    <img src="./zh/images/原理13.png" alt="普通算子下发" style="width: 600; height:auto;">
 
-    Basic optimization: ATB performs batch operator Setup and task dispatch for graph operators, effectively reducing NPU bubbles. This optimization is automatically implemented in graph mode and requires no special user action.
+    基础优化：ATB通过图算子批量进行算子Setup和任务下发，可有效减少NPU空泡。 这一步优化是组图模式自动实现的。不需要用户特殊操作。
 
-    <img src="./images/原理14.png" alt="Dispatching ATB graph operators" style="width: 600; height:auto;">
+    <img src="./zh/images/原理14.png" alt="ATB图算子下发" style="width: 600; height:auto;">
 
-    Dual-thread dispatch optimization (recommended): Use two threads to perform batch operator Setup and batch task dispatch simultaneously, reducing both host execution time and NPU bubbles.
-    In this case, you need to create two threads, with one handling Setup and the other handling Execute.
+    双线程下发优化（推荐使用）：通过双线程分别进行算子批量Setup和批量任务下发，可以同时减少host执行时间和NPU空泡。
+    这种当时需要用户创建两个线程， 其中一个线程处理Setup， 另一个线程处理Execute。
 
-    <img src="./images/原理15.png" alt="Multi-thread graph operator dispatch optimization" style="width: 600; height:auto;">
+    <img src="./zh/images/原理15.png" alt="多线程图算子下发优化" style="width: 600; height:auto;">

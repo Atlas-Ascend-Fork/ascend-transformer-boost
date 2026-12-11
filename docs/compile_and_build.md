@@ -1,84 +1,84 @@
-# Compilation and Build
+# 编译与构建
 
-## ATB Build
+## ATB编译
 
-### Downloading Source Code
+### 下载加速库源码
 
 ```shell
 git clone https://gitcode.com/cann/ascend-transformer-boost.git
 ```
 
-You can choose your desired branch.
+您可自行选择需要的分支。
 
-### Build
+### 编译
 
-Go to the ATB root directory and build the library.
+进入加速库的根目录，编译
 
 ```shell
 cd ascend-transformer-boost
 bash scripts/build.sh
 ```
 
-Note: This build process involves two steps: 1. Pulling and building the operator library/MKI; 2. Building the ATB. For more information about the commands, see the `README_en.md` and `scripts/build.sh` files in the ATB root directory.
+注意：该编译过程涉及①拉取算子库/MKI并编译以及②加速库的编译两个过程。更多命令介绍可查看atb仓主目录下的`README.md`和`scripts/build.sh`文件。
 
-### ATB Build Description
+### ATB编译相关说明
 
-The basic ATB build command is `bash scripts/build.sh`. The default build mode generates version information and creates an installation package. By default, Python APIs are not built. The following parameters can be added to implement different functions:
+ATB的基本编译命令是`bash scripts/build.sh`，默认构建模式下生成版本信息，并创建安装包(默认情况下不会编译python接口)。后可跟参数，实现不同功能：
 
-- `--use_cxx11_abi=1`: Enables `C++11 ABI`.
-- `--use_cxx11_abi=0`: Disables `C++11 ABI`.
-- `--verbose`: Enables detailed build output.
-- `--asan`: Enables memory error detection and forcibly sets the mode to `Debug`.
-- `--skip_build`: Skips the build process.
-- `--debug`: Sets the build type to `Debug`.
-- `--msdebug`: Enables the `MSDebug` mode for debugging the operator kernel code.
-- `--ascendc_dump`: Enables the `AscendC_Dump` mode for debugging the operator kernel code.
-- `--clean-first`: Clears all build history and deletes the build directory before the build.
-- `--src-only`: Builds only the source code.
-- `--torch_atb`: Builds pybind11 and generates a .whl package. Then, you can use the Python APIs after installing it using pip.
-- `--customizeops_tests`: Builds unit tests for `ops_customize`.
-- `default` (default): Builds the ATB.
-- `testframework`: Builds the test framework and the C++ unit test binaries (`atb_unittest`, `atb_cinterface`, and `kernels_unittest`), generates version information, and packages the test framework. The test binaries are built but not run; run them with `unittest` or `kernelunittest` (optionally with `--skip_build`).
-- `unittest`: Builds and runs unit tests and kernel interface tests.
-- `kernelunittest`: Builds and runs kernel unit tests.
-- `pythontest`: Builds and runs Python tests.
-- `kernelpythontest`: Builds and runs kernel Python tests.
-- `torchatbtest`: Builds and runs the Torch ATB test.
-- `csvopstest`: Builds and runs CSV operation tests.
-- `infratest`: builds and runs the infrastructure test.
-- `hitest`: builds HiTest, sets HiTest environment variables, generates version information, and packages the test framework and HiTest.
-- `fuzztest`: Builds a fuzz test, generates fuzz test cases, and runs the fuzz test.
-- `alltest`: Builds and runs all tests.
-- `clean`: Clears all build history and deletes the build directory.
-- `gendoc`: Generate documentation.
-- `customizeops`: Builds `ops_customize`, generates version information, and creates an installation package.
+- `--use_cxx11_abi=1`：启用 `C++11 ABI`
+- `--use_cxx11_abi=0`：禁用 `C++11 ABI`
+- `--verbose`：开启编译详细输出
+- `--asan`：启用内存错误检测，并强制设置为 `Debug` 模式
+- `--skip_build`：跳过构建过程
+- `--debug`：设置构建类型为 `Debug` 模式
+- `--msdebug`：启用`MSDebug`模式，用于对算子内核代码进行调测
+- `--ascendc_dump`：启用`AscendC_Dump`模式，用于对算子内核代码进行调测
+- `--clean-first`：构建前清理所有构建历史，删除构建目录
+- `--src-only`：仅构建源码
+- `--torch_atb`: 编译pybind11并生成whl包，随后pip安装即可使用python接口
+- `--customizeops_tests`: 构建ops_customize的单元测试
+- `default`: 默认选项，构建ATB加速库的内容
+- `testframework`：构建测试框架和 C++ 单元测试二进制（`atb_unittest`、`atb_cinterface`、`kernels_unittest`），生成版本信息，并打包测试框架。其中测试二进制只编译不运行，运行方式详见[测试框架指南](test_framework_guide.md)
+- `unittest`：构建单元测试，运行内核接口测试和单元测试
+- `kernelunittest`：构建内核单元测试，运行内核单元测试
+- `pythontest`：构建 Python 测试，运行 Python 测试
+- `kernelpythontest`：构建内核 Python 测试，运行内核 Python 测试
+- `torchatbtest`：构建 Torch ATB 测试，运行 Torch ATB 测试
+- `csvopstest`：构建 CSV 操作测试，运行 CSV 操作测试
+- `infratest`：构建基础设施测试，运行基础设施测试
+- `hitest`：构建 HiTest，设置 HiTest 环境变量，生成版本信息，打包测试框架和 HiTest
+- `fuzztest`：构建模糊测试，生成模糊测试用例运行模糊测试
+- `alltest`：构建所有测试，运行所有测试
+- `clean`：清理所有构建历史，删除构建目录
+- `gendoc`：生成文档
+- `customizeops`：构建ops_customize的内容，生成版本信息，并创建安装包
 
-### Key ATB Files
+### ATB关键文件介绍
 
-1. `scripts` directory
-   - `install.sh`: installation script
-   - `uninstall.sh`: uninstallation script
-   - `build.sh`: build script
-   - `release.sh`: automatic build and packaging script
-   - `set_env.sh`: ATB environment variable settings
-2. `output` directory
-   - `version.info`: version information
-   - `{arch}/Ascend-cann-atb_{version}_linux-{arch}.run`: built ATB package
-3. `output/atb/cxx_abi_0/lib` directory (or `output/atb/cxx_abi_1/lib`, depending on the ABI version)
-   - `libatb.so`: dynamic link library file of the Transformer acceleration library
-   - `libasdops.so`: dynamic link library file of the operator package
-4. `ops_configs` directory
-   - `atb_ops_info.ini`: description file of the operator input and output specifications
+1. `scripts`目录：
+   - `install.sh`: 安装脚本
+   - `uninstall.sh`: 卸载脚本
+   - `build.sh`: 编译脚本
+   - `release.sh`：全自动构建与打包脚本
+   - `set_env.sh`：ATB的环境变量设置文件
+2. `output`目录：
+   - `version.info`：版本信息
+   - `{arch}/Ascend-cann-atb_{version}_linux-{arch}.run`：编译出的atb包
+3. `output/atb/cxx_abi_0/lib`目录（或`output/atb/cxx_abi_1/lib`，与`abi`版本有关）：
+   - `libatb.so`：Transformer加速库的动态链接库文件
+   - `libasdops.so`：算子包的动态链接库文件
+4. `ops_configs`目录：
+   - `atb_ops_info.ini`：算子输入输出规格描述文件
 
-## Configuration Files
+## 配置文件
 
-### `build.sh`
+### 编译文件`build.sh`
 
-File name: `scripts/build.sh`
-You can set the log storage directory, log file, and compiler version in this file. Generally, you do not need to modify this file.
+文件名：`scripts/build.sh`
+加速库编译文件，文件中可设置日志存放目录、日志文件、编译器版本等，一般无需更改。
 
-### `set_env.sh`
+### 环境变量设置文件`set_env.sh`
 
-​File name: `scripts/set_env.sh`
-After the acceleration library is installed, the process-level environment variable setting script `set_env.sh` is provided to automatically set environment variables. The environment variables automatically become invalid after the user process ends.
-For details about the variables, see [Environment Variable Reference](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/850alpha001/acce/ascendtb/ascendtb_0032.html).
+​**文件名**​：`scripts/set_env.sh`
+加速库安装完成后，提供进程级环境变量设置脚本`set_env.sh`，以自动完成环境变量设置，用户进程结束后自动失效。
+若想查看相关变量含义说明，可访问[环境变量参考-华为昇腾社区](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/910beta1/API/ascendtb/ascendtb_0032.html)。
