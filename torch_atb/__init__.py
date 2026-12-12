@@ -11,15 +11,23 @@
 import os
 from pathlib import Path
 import ctypes
-import torch
-import torch_npu
+import torch  # noqa: F401
+import torch_npu  # noqa: F401
 
 package_dir = Path(__file__).resolve().parent
 
 
 def _load_atb_libs():
     atb_lib_path = package_dir / 'lib'
-    atb_lib_files = ['libmki.so', 'libasdops.so', 'liblcal.so', 'libatb_mixops.so', 'libatb.so', 'libatb_train.so']
+    atb_lib_files = [
+        'libmki.so',
+        'libtbe_adapter.so',
+        'libasdops.so',
+        'liblcal.so',
+        'libatb_mixops.so',
+        'libatb.so',
+        'libatb_train.so',
+    ]
     for lib_file in atb_lib_files:
         try:
             ctypes.CDLL(str(atb_lib_path / lib_file), mode=ctypes.RTLD_GLOBAL)
@@ -30,10 +38,11 @@ def _load_atb_libs():
 def _init_env_params():
     os.environ["ATB_HOME_PATH"] = str(package_dir)
 
+
 _load_atb_libs()
 _init_env_params()
 
-from torch_atb._C import *
+from torch_atb._C import *  # noqa: E402,F403  # pylint: disable=no-name-in-module
 
 
 def get_atb_home_path():
