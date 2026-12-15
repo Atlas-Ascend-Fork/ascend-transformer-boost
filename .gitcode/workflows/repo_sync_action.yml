@@ -9,14 +9,13 @@ on:
     comments: ["^/sync$"]
     branches: [master]
 
-permissions:
-  repository: read
-  pr: write
-  id-token: write
-
 jobs:
   sync:
     name: 同步结果
+    permissions:
+      repository: read
+      pr: write
+      id-token: write
     runs-on: [self-hosted, arch=x64, spec=small]
     steps:
       - name: 同步结果
