@@ -103,23 +103,27 @@ Status MultinomialOperation::SetupCheckImpl(const SVector<Tensor> &inTensors, co
     uint64_t dimNum = inTensors.at(0).desc.shape.dimNum;
     int64_t lastDim = inTensors.at(0).desc.shape.dims[dimNum - 1];
     if (param_.numSamples > static_cast<uint64_t>(lastDim)) {
-        ATB_LOG(ERROR) << GetLogPrefix() << "numSamples shoud not be bigger than last dim, numSamples: " << param_.numSamples
+        ATB_LOG(ERROR) << GetLogPrefix()
+                       << "numSamples should not be bigger than last dim, numSamples: " << param_.numSamples
                        << ", last dim: " << lastDim;
         return ERROR_INVALID_PARAM;
     }
     if (outTensors.at(0).desc.shape.dimNum != OUT_TENSOR_DIM_NUM) {
-        ATB_LOG(ERROR) << GetLogPrefix() << "outTensors dims is invalid, dimNum should be " << OUT_TENSOR_DIM_NUM << "but got: "
-                                         << outTensors.at(0).desc.shape.dimNum;
+        ATB_LOG(ERROR) << GetLogPrefix() << "outTensors dims is invalid, dimNum should be " << OUT_TENSOR_DIM_NUM
+                       << "but got: " << outTensors.at(0).desc.shape.dimNum;
         return ERROR_INVALID_TENSOR_DIM;
     }
     if (outTensors.at(0).desc.shape.dims[1] != param_.numSamples) {
-        ATB_LOG(ERROR) << GetLogPrefix() << "outTensors dims is invalid, dims[1] should be param_.numSamples, but got dims[1]: "
-                                         << outTensors.at(0).desc.shape.dims[1] << ", param_.numSamples" << param_.numSamples;
+        ATB_LOG(ERROR) << GetLogPrefix()
+                       << "outTensors dims is invalid, dims[1] should be param_.numSamples, but got dims[1]: "
+                       << outTensors.at(0).desc.shape.dims[1] << ", param_.numSamples" << param_.numSamples;
         return ERROR_INVALID_TENSOR_DIM;
     }
     if (outTensors.at(0).desc.shape.dims[0] != inTensors.at(0).desc.shape.dims[0]) {
-        ATB_LOG(ERROR) << GetLogPrefix() << "outTensors dims[0] should be equal to inTensors dims[0], but got outTensors dims[0]: "
-                                         << outTensors.at(0).desc.shape.dims[0] << ", inTensors dims[0]" << inTensors.at(0).desc.shape.dims[0];
+        ATB_LOG(ERROR) << GetLogPrefix()
+                       << "outTensors dims[0] should be equal to inTensors dims[0], but got outTensors dims[0]: "
+                       << outTensors.at(0).desc.shape.dims[0] << ", inTensors dims[0]"
+                       << inTensors.at(0).desc.shape.dims[0];
         return ERROR_INVALID_TENSOR_DIM;
     }
 
@@ -135,7 +139,7 @@ std::shared_ptr<Runner> MultinomialOperation::CreateRunner(Context &context) con
 Status MultinomialOperation::DimNumCheck(const TensorDesc &inTensorDesc) const
 {
     uint64_t dimNum = inTensorDesc.shape.dimNum;
-    
+
     if (dimNum != INPUT_TENSOR_DIM_NUM) {
         ATB_LOG(ERROR) << GetLogPrefix() << "dim size of inTensor should be 2, but inTensor dimNum is : " << dimNum;
         return ERROR_INVALID_TENSOR_DIM;

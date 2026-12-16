@@ -144,11 +144,11 @@ Status DynamicNTKOperation::SetupCheckImpl(const SVector<Tensor> &inTensors, con
         return ERROR_INVALID_TENSOR_SIZE;
     }
     if (cosTensorDesc.shape.dims[0] != inTensors.at(0).desc.shape.dims[0]) {
-        ATB_LOG(ERROR) << "outTensors dims error, outTensor fistDim shoud equal to inTensor0 fistDim";
+        ATB_LOG(ERROR) << "outTensors dims error, outTensor fistDim should equal to inTensor0 fistDim";
         return ERROR_INVALID_TENSOR_DIM;
     }
     if (cosTensorDesc.shape.dims[1] != inTensors.at(1).desc.shape.dims[1] * 2) { // 输入InvFreqIn的大小是[head_dim / 2]
-        ATB_LOG(ERROR) << "outTensors dims error, outTensor lastDim shoud equal to inTensor1 lastDim * 2";
+        ATB_LOG(ERROR) << "outTensors dims error, outTensor lastDim should equal to inTensor1 lastDim * 2";
         return ERROR_INVALID_TENSOR_DIM;
     }
     if (!TensorUtil::TensorDescEqual(sinTensorDesc, cosTensorDesc)) {

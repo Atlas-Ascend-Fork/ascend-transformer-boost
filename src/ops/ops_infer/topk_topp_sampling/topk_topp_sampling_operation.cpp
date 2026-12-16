@@ -200,8 +200,8 @@ Status TopkToppSamplingOperation::CheckLogProbsSize(const SVector<TensorDesc> &i
         return ERROR_INVALID_PARAM;
     }
     if (param_.logProbsSize < MIN_LOGPROBS_SIZE || param_.logProbsSize > MAX_LOGPROBS_SIZE) {
-        ATB_LOG(ERROR) << "logProbsSize: " << param_.logProbsSize << " shoud be in range [" << MIN_LOGPROBS_SIZE << ", "
-                       << MAX_LOGPROBS_SIZE << "]";
+        ATB_LOG(ERROR) << "logProbsSize: " << param_.logProbsSize << " should be in range [" << MIN_LOGPROBS_SIZE
+                       << ", " << MAX_LOGPROBS_SIZE << "]";
         return ERROR_INVALID_PARAM;
     }
     return NO_ERROR;
@@ -288,12 +288,15 @@ Status TopkToppSamplingOperation::SetupCheckImpl(const SVector<Tensor> &inTensor
     ATB_LOG(DEBUG) << "outTensors size:" << outTensors.size();
     for (size_t i = 0; i < outTensorDescs.size(); i++) {
         if (!TensorCheck::IsTensorDescDimNumValid(outTensorDescs.at(i), 2)) {
-            if ((param_.topkToppSamplingType == atbInferTopkToppSamplingType::BATCH_TOPK_EXPONENTIAL_LOGPROBS_SAMPLING ||
-                 param_.topkToppSamplingType == atbInferTopkToppSamplingType::BATCH_TOPK_MULTINOMIAL_LOGPROBS_SAMPLING) &&
-                 param_.logProbsSize == 0 && i == outTensorDescs.size() - 1) {
-                    ATB_LOG(INFO) << GetLogPrefix() << "the dimNum of outTensor[" << i << "] allows not be 2 when logProbsSize is 0";
+            if ((param_.topkToppSamplingType ==
+                     atbInferTopkToppSamplingType::BATCH_TOPK_EXPONENTIAL_LOGPROBS_SAMPLING ||
+                 param_.topkToppSamplingType ==
+                     atbInferTopkToppSamplingType::BATCH_TOPK_MULTINOMIAL_LOGPROBS_SAMPLING) &&
+                param_.logProbsSize == 0 && i == outTensorDescs.size() - 1) {
+                ATB_LOG(INFO) << GetLogPrefix() << "the dimNum of outTensor[" << i
+                              << "] allows not be 2 when logProbsSize is 0";
             } else {
-                ATB_LOG(ERROR) << GetLogPrefix() << "the dimNum of outTensor[" << i <<"] should be 2";
+                ATB_LOG(ERROR) << GetLogPrefix() << "the dimNum of outTensor[" << i << "] should be 2";
                 return ERROR_INVALID_TENSOR_DIM_NUM;
             }
         }
@@ -314,8 +317,10 @@ Status TopkToppSamplingOperation::SetupCheckImpl(const SVector<Tensor> &inTensor
     }
     if (param_.topkToppSamplingType == atbInferTopkToppSamplingType::BATCH_TOPK_EXPONENTIAL_LOGPROBS_SAMPLING ||
         param_.topkToppSamplingType == atbInferTopkToppSamplingType::BATCH_TOPK_MULTINOMIAL_LOGPROBS_SAMPLING) {
-        if (param_.logProbsSize != 0 && outTensorDescs.at(LOG_PROBS_OUT_TENSOR_INDEX).shape.dims[LAST_DIM] != param_.logProbsSize) {
-            ATB_LOG(ERROR) << "the last dim of logProbsTensor dim:" << outTensorDescs.at(LOG_PROBS_OUT_TENSOR_INDEX).shape.dims[LAST_DIM]
+        if (param_.logProbsSize != 0 &&
+            outTensorDescs.at(LOG_PROBS_OUT_TENSOR_INDEX).shape.dims[LAST_DIM] != param_.logProbsSize) {
+            ATB_LOG(ERROR) << "the last dim of logProbsTensor dim:"
+                           << outTensorDescs.at(LOG_PROBS_OUT_TENSOR_INDEX).shape.dims[LAST_DIM]
                            << ", which should be same as " << param_.logProbsSize;
             return ERROR_INVALID_TENSOR_DIM;
         }
