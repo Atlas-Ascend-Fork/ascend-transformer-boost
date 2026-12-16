@@ -31,40 +31,9 @@ deepseek_op_list = [
     "GatherPreRmsNormOperation",
     "PagedAttentionOperation",
 ]
-deepseek_op_dict = {}
-for op in deepseek_op_list:
-    op_key = op.replace('Operation', '').lower()
-    deepseek_op_dict[op_key] = op
-
-torch_atb_op_test_dict = {
-    "layernorm": "layernorm",
-    "elewise": "elewise",
-    "linear": "linear",
-    "softmax": "softmax",
-    "selfattention": "self_attention",
-    "pagedattention": "paged_attention",
-    "rope": "rope",
-    "split": "split",
-    "gather": "gather",
-    "activation": "activation",
-    "rmsnorm": "rms_norm",
-    "allgather": "all_gather",
-    "asstrided": "as_strided",
-    "cumsum": "cumsum",
-    "dynamicntk": "dynamic_NTK",
-    "multinomial": "multinomial",
-    "concat": "concat",
-    "reshapeandcache": "reshape_and_cache",
-    "razorfusionattention": "razor_fusion_attention",
-    "faupdate": "faupdate",
-    "linearparallel": "linear_parallel",
-    "topktoppsampling": "topk_topp_sampling",
-    "alltoall": "all_to_all",
-}
 
 GROUP1_DEVICES = "0,1"
 GROUP2_DEVICES = "2,3"
-SINGLE_GROUP_DEVICES = "0,1,2,3"
 
 LOG_DIR_NAME = "atb_test_logs"
 _error_event = threading.Event()
@@ -127,12 +96,6 @@ def _unregister_process(proc):
             _active_processes.remove(proc)
 
 
-def capitalize_first_letter(s):
-    if not s:
-        return s
-    return s[0].upper() + s[1:]
-
-
 def read_diff_file_list(args):
     diff_file_path = os.path.join(os.getcwd(), "pr_filelist.txt")
     logging.info("--------------------------------------------------------------------------------------------------")
@@ -144,62 +107,6 @@ def read_diff_file_list(args):
     file_list = "\n".join(line for line in lines if line)
     logging.info(f"diff files from pr_filelist.txt are: \n{file_list}")
     return file_list
-
-
-def get_op_from_header_file(file_name):
-    cmd = ["git", "log", "-p", "-1", "--", file_name]
-    result = subprocess.run(cmd, stdout=subprocess.PIPE, text=True)  # nosec B603
-    lines = result.stdout.splitlines()
-    op_params = set()
-    for line in lines:
-        logging.info(f"line: {line}")
-        if re.search("struct .*Param {", str(line), re.I):
-            words = line.split(" ")
-            for word in words:
-                if re.search("Param", word, re.I):
-                    op_params.add(word.split("Param")[0].lower())
-    logging.info("--------------------------------------------------------------------------------------------------")
-    logging.info(f"ops from include header files are: {op_params}")
-    return op_params
-
-
-def build_ops_dict():
-    op_dict = {}
-    path0 = [f"{os.getcwd()}/src/ops/ops_train", f"{os.getcwd()}/src/ops_infer", f"{os.getcwd()}/src/ops_train"]
-    for path in path0:
-        if os.path.exists(path) and os.path.isdir(path):
-            for file in os.listdir(path):
-                key = file.split('.')[0].replace('_', '').lower()
-                if key not in op_dict.keys():
-                    op_dict[key] = file.split('.')[0]
-
-    paths1 = [f"{os.getcwd()}/src/kernels/kernels", f"{os.getcwd()}/src/kernels/mixkernels"]
-    for path in paths1:
-        if os.path.exists(path) and os.path.isdir(path):
-            for file in os.listdir(path):
-                key = file.split('.')[0].replace('_', '').lower()
-                if key not in op_dict.keys():
-                    op_dict[key] = file.split('.')[0]
-
-    paths2 = [f"{os.getcwd()}/tests/apitest/kernelstest/mix"]
-    for path in paths2:
-        if os.path.exists(path) and os.path.isdir(path):
-            for file in os.listdir(path):
-                key = file[len("test_") : -len(".py")]
-                key = key.replace('_', '').lower()
-                if key not in op_dict.keys():
-                    op_dict[key] = file.split('.')[0]
-    op_dict["mla"] = "1"
-
-    paths3 = [f"{os.getcwd()}/src/ops/ops_infer", f"{os.getcwd()}/src/ops/ops_train"]
-    for path in paths3:
-        if os.path.exists(path) and os.path.isdir(path):
-            for file in os.listdir(path):
-                key = file.split('.')[0].replace('_', '').lower()
-                if key not in op_dict.keys():
-                    op_dict[key] = file.split('.')[0]
-
-    return op_dict
 
 
 def parse_cmd_entry(entry):
@@ -249,40 +156,6 @@ def run_test_cmd(cmd, test_mode=None, cwd=None):
         return True
 
 
-def run_test_cmd_soft(cmd, test_mode=None, cwd=None):
-    try:
-        log_dir = _get_log_dir()
-    except OSError as e:
-        logging.error(f"Failed to create log directory: {e}")
-        return False
-    log_path = _get_log_path(test_mode, log_dir)
-    if cwd:
-        logging.info(f"[{test_mode}] cwd={cwd}")
-    logging.info(f"[{test_mode}] Log file: {log_path}")
-    try:
-        with open(log_path, 'w', encoding='utf-8') as log_file:
-            popen_kwargs = {"stdout": log_file, "stderr": subprocess.STDOUT, "shell": False}
-            if cwd:
-                popen_kwargs["cwd"] = cwd
-            process = subprocess.Popen(cmd, **popen_kwargs)  # nosec B603
-            _register_process(process)
-            process.communicate()
-            _unregister_process(process)
-        return_code = process.poll()
-    except FileNotFoundError:
-        logging.error(f"{test_mode} Not Found!")
-        _cat_log(log_path)
-        return False
-
-    _cat_log(log_path)
-    if return_code != 0:
-        logging.error(f"Run {test_mode} failed with return code {return_code}")
-        return False
-    else:
-        logging.info(f"{test_mode} finished with exit code: {return_code}")
-        return True
-
-
 def shell_source(script):
     try:
         process = subprocess.Popen('/bin/bash -c "source %s; env"' % script, stdout=subprocess.PIPE, shell=True)  # nosec B602
@@ -321,69 +194,6 @@ def install_torch_atb():
     else:
         logging.error(f"whl file not found! current path: {os.getcwd()}")
         return False
-
-
-def run_deepseek_smoke_testcase(deepssek_op):
-    smoke_testcase_path = f"{os.getcwd()}/tests/high_level_test/{deepssek_op}/Smoke/"
-    if os.path.exists(smoke_testcase_path):
-        logging.info(
-            f"---------------------------------------- Starting Run Python Operations Smoke Test For {deepssek_op} ----------------------------------------"
-        )
-        ATB_HOME_PATH = os.environ.get('ATB_HOME_PATH')
-        logging.info(ATB_HOME_PATH)
-        cmd = ["python3", "-m", "unittest", "discover", "-s", smoke_testcase_path, "-p", "test*.py"]
-        if run_test_cmd(cmd, test_mode=f"pythontest for {deepssek_op}"):
-            logging.info(
-                f"---------------------------------------- Run Python Operations Smoke Test For {deepssek_op} Done!----------------------------------------"
-            )
-        for _, _, files in os.walk(smoke_testcase_path):
-            for filename in files:
-                if filename.endswith('.csv'):
-                    logging.info(
-                        f"---------------------------------------- Starting Run CSV Smoke Test For {deepssek_op} ----------------------------------------"
-                    )
-                    cmd = [
-                        "bash",
-                        f"{os.getcwd()}/scripts/build.sh",
-                        "csvopstest",
-                        f"--csvopstest_options= -i {os.path.join(smoke_testcase_path, filename)}",
-                        "--skip_build",
-                    ]
-                    if run_test_cmd(cmd, test_mode=f"csv test for {deepssek_op}"):
-                        logging.info(
-                            f"----------------------------------------Run CSV Smoke Test For {deepssek_op} Done! ----------------------------------------"
-                        )
-
-
-def run_cmd_with_devices(cmd, visible_devices, test_mode=None):
-    env = os.environ.copy()
-    env["ASCEND_RT_VISIBLE_DEVICES"] = visible_devices
-    logging.info(f"[{test_mode}] ASCEND_RT_VISIBLE_DEVICES={visible_devices}")
-    try:
-        log_dir = _get_log_dir()
-    except OSError as e:
-        logging.error(f"Failed to create log directory: {e}")
-        return False
-    log_path = _get_log_path(test_mode, log_dir)
-    try:
-        with open(log_path, 'w', encoding='utf-8') as log_file:
-            process = subprocess.Popen(cmd, env=env, stdout=log_file, stderr=subprocess.STDOUT, shell=False)  # nosec B603
-            _register_process(process)
-            process.communicate()
-            _unregister_process(process)
-        return_code = process.poll()
-    except FileNotFoundError:
-        logging.error(f"{test_mode} Not Found!")
-        _cat_log(log_path)
-        return False
-
-    _cat_log(log_path)
-    if return_code != 0:
-        logging.error(f"Run {test_mode} failed with return code {return_code}")
-        return False
-    else:
-        logging.info(f"{test_mode} finished with exit code: {return_code}")
-        return True
 
 
 def run_group_serial(cmds, visible_devices, error_event=None, cat_on_failure=True):
