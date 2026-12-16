@@ -70,8 +70,16 @@ atb/cxx_abi_1/lib/libexp_ops_static.a
 atb/cxx_abi_1/lib/libexp_mixops_static.a
 whl/torch_atb-0.0.1+abi0-cp310-none-any.whl
 whl/torch_atb-0.0.1+abi0-cp311-none-any.whl
+whl/torch_atb-0.0.1+abi0-cp312-none-any.whl
+whl/torch_atb-0.0.1+abi0-cp313-none-any.whl
+whl/torch_atb-0.0.1+abi0-cp314-none-any.whl
+whl/torch_atb-0.0.1+abi0-cp315-none-any.whl
 whl/torch_atb-0.0.1+abi1-cp310-none-any.whl
 whl/torch_atb-0.0.1+abi1-cp311-none-any.whl
+whl/torch_atb-0.0.1+abi1-cp312-none-any.whl
+whl/torch_atb-0.0.1+abi1-cp313-none-any.whl
+whl/torch_atb-0.0.1+abi1-cp314-none-any.whl
+whl/torch_atb-0.0.1+abi1-cp315-none-any.whl
 scripts/create_version_softlink.sh
 scripts/filelist.csv
 scripts/uninstall.sh

@@ -722,8 +722,8 @@ function fn_install_torch_atb()
     py_major_version=${py_version%%.*}
     py_minor_version=${py_version##*.}
 
-    if [ "$py_major_version" != "3" ] || { [ "$py_minor_version" != "9" ] && [ "$py_minor_version" != "10" ] && [ "$py_minor_version" != "11" ]; }; then
-        echo "ERROR: Unsupported Python version. Only Python 3.9, 3.10, and 3.11 are supported."
+    if [ "$py_major_version" != "3" ] || { [ "$py_minor_version" != "10" ] && [ "$py_minor_version" != "11" ] && [ "$py_minor_version" != "12" ] && [ "$py_minor_version" != "13" ] && [ "$py_minor_version" != "14" ] && [ "$py_minor_version" != "15" ]; }; then
+        echo "ERROR: Unsupported Python version. Only Python 3.10 through 3.15 are supported."
         exit 1
     fi
 
