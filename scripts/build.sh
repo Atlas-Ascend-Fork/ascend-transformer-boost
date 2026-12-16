@@ -713,7 +713,13 @@ function fn_run_csvopstest()
 function fn_run_infratest()
 {
     export_atb_env
-    find $CODE_ROOT/tests/infratest -type f -name "*.py" -exec python3 {} \;
+    find "$CODE_ROOT/tests/infratest" -type f -name "*.py" -exec sh -c '
+        status=0
+        for test_file do
+            python3 "$test_file" || status=1
+        done
+        exit "$status"
+    ' sh {} +
 }
 
 function fn_install_torch_atb()
