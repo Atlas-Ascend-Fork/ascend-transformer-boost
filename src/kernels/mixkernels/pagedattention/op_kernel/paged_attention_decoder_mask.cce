@@ -3780,7 +3780,7 @@ __aicore__ inline void RunPrefill(uint32_t startBlk, uint32_t endBlk, uint32_t n
             }
             paPrefill.DecodeParallel(roundM, roundN0, roundK, roundN1, m_actual, n0_actual, n1_actual, maskType, nIdx,  mask_n, is_ping, prefixBlkPrefill, globalR0);
         }
-        if (cur_q_blk_id == cur_proc_num - 1) {
+        if (cur_q_blk_id == cur_proc_num - 1 && curQblk + 1 < endBlk) {
             curBatch += 1;
             SET_FLAG(S, MTE2, EVENT_ID0);
             WAIT_FLAG(S, MTE2, EVENT_ID0);
