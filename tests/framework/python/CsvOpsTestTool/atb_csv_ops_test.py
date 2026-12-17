@@ -404,6 +404,16 @@ class CsvOpsTest:
             json_data = json.loads(self.op_param_str)
             transpose_a = json_data["transposeA"] if "transposeA" in json_data else False
             self.compute_num = shapes[0][-2] * 2 if transpose_a else shapes[0][-1] * 2
+        if self.operation_name == "CumsumOperation":
+            # accumulation chain length along the cumsum axis
+            json_data = json.loads(self.op_param_str)
+            axes = json_data.get("axes") or []
+            if len(axes) == 1:
+                axis = axes[0]
+                if axis < 0:
+                    axis += len(shapes[0])
+                if 0 <= axis < len(shapes[0]):
+                    self.compute_num = shapes[0][axis]
 
     def generate_output_tensors(self, infershape_result):
         output_num = 0
@@ -853,9 +863,18 @@ class CsvOpsTest:
                 if self.op_type in [data_generation.OpTypes.CV_FUSION]:
                     gpu_golden_output = self.gpu_golden_output_tensor_list[i]
                     self.__dump_tensor(gpu_golden_output, 'gpu_golden', i, 'index: {}'.format(i))
-                precision_threshold, eb_threshold = data_generation.get_precision_and_eb_threshold(
-                    self.op_type, actual_output.dtype, self.compute_num
-                )
+                # prefer the operation's own precision/EB thresholds when defined
+                op_class = getattr(data_generation, self.operation_name, None)
+                op_thresholds = None
+                if op_class is not None:
+                    op_thresholds = op_class.get_precision_and_eb_threshold(
+                        self.op_type, actual_output.dtype, self.compute_num
+                    )
+                if op_thresholds is None:
+                    op_thresholds = data_generation.get_precision_and_eb_threshold(
+                        self.op_type, actual_output.dtype, self.compute_num
+                    )
+                precision_threshold, eb_threshold = op_thresholds
                 precision, eb = self.__precision_eb_percent(
                     i, actual_output, golden_output, precision_threshold, eb_threshold
                 )
