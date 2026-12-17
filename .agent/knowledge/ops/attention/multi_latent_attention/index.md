@@ -9,4 +9,3 @@ knowledge: {status: "complete", last_extracted: "2026-07-06"}
 ## 2. 详细知识条目: 见 atb-knowledge 仓 `docs/ops/attention/multi_latent_attention/index.md`
 ## 3. Runner: ACLNN + OpsRunner（详见路由文件）
 ## 4. Pipeline: BMM1→Softmax→BMM2（详见 atb-knowledge 深度条目）
-```
