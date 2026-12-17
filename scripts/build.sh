@@ -274,12 +274,12 @@ function fn_get_cxx_abi_string()
 
 function fn_copy_tbe_adapter()
 {
-    if [ -z $ATB_BUILD_DEPENDENCY_PATH ]; then
+    if [ -z "$ATB_BUILD_DEPENDENCY_PATH" ]; then
         ATB_BUILD_DEPENDENCY_PATH=/usr/local/Ascend/nnal/atb/latest/atb/$(fn_get_cxx_abi_string)
         echo "warning: ATB_BUILD_DEPENDENCY_PATH is not set. Using default path: /usr/local/Ascend/nnal/atb/latest/atb/$(fn_get_cxx_abi_string)"
     fi
 
-    if [ ! -f $ATB_BUILD_DEPENDENCY_PATH/lib/libtbe_adapter.so ]; then
+    if [ ! -f "$ATB_BUILD_DEPENDENCY_PATH/lib/libtbe_adapter.so" ]; then
         echo "error:$ATB_BUILD_DEPENDENCY_PATH/lib/libtbe_adapter.so does not exist, please set correct ATB_BUILD_DEPENDENCY_PATH"
         return 0
     fi
@@ -294,17 +294,17 @@ function fn_copy_tbe_adapter()
     fi
 
     if [ "${ATB_BUILD_DEPENDENCY_PATH}" != "${LOCAL_TBE_ADAPTER_PATH}" ]; then
-        if [ ! -d "${LOCAL_TBE_ADAPTER_PATH/lib}" ];then
-            mkdir -p $LOCAL_TBE_ADAPTER_PATH/lib
+        if [ ! -d "${LOCAL_TBE_ADAPTER_PATH}/lib" ];then
+            mkdir -p "$LOCAL_TBE_ADAPTER_PATH/lib" || return 1
         fi
-        cp ${ATB_BUILD_DEPENDENCY_PATH}/lib/libtbe_adapter.so $LOCAL_TBE_ADAPTER_PATH/lib
+        cp "${ATB_BUILD_DEPENDENCY_PATH}/lib/libtbe_adapter.so" "$LOCAL_TBE_ADAPTER_PATH/lib"
     fi
 }
 
 function fn_build_tbe_dependency()
 {
     LOCAL_ABI=$(fn_get_cxx_abi_string)
-    if [ -f $OUTPUT_DIR/atb/$LOCAL_ABI/lib/libtbe_adapter.so ];then
+    if [ -f "$OUTPUT_DIR/atb/$LOCAL_ABI/lib/libtbe_adapter.so" ];then
         echo "libtbe_adapter.so is already exist, skip build process."
         return 0
     fi
