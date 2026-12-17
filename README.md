@@ -120,14 +120,14 @@ chmod +x Ascend-cann-${chip_type}-ops_${VERSION}_linux-$(arch).run  # 其中${ch
 
 ### ATB安装部署相关依赖说明
 
-在编译加速库之前，需访问[加速库包安装部署](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/910beta1/API/ascendtb/ascendtb_0034.html)查看加速库相关依赖的版本要求，并进行对应依赖的安装部署。
+在编译加速库之前，需访问[安装部署-CANN 9.2.X](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/920/acce/ascendtb/ascendtb_0034.html)查看加速库相关依赖的版本要求，并进行对应依赖的安装部署。
 
 ### 基础工具版本要求与安装
 
 安装CANN之后，您可安装一些工具方便后续开发，参见以下内容：
 
-* [CANN依赖列表](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/910beta1/softwareinst/instg/instg_0045.html?Mode=PmIns&InstallType=local&OS=Debian&Software=cannToolKit)
-* [CANN安装后操作](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/910beta1/softwareinst/instg/instg_0094.html?Mode=PmIns&InstallType=local&OS=Debian&Software=cannToolKit)
+* [CANN依赖列表](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/920/softwareinst/instg/instg_0045.html?Mode=PmIns&InstallType=local&OS=Debian&Software=cannToolKit)
+* [CANN安装后操作](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/920/softwareinst/instg/instg_0094.html?Mode=PmIns&InstallType=local&OS=Debian&Software=cannToolKit)
 
 ## 三、快速上手
 
@@ -166,7 +166,7 @@ chmod +x Ascend-cann-${chip_type}-ops_${VERSION}_linux-$(arch).run  # 其中${ch
 
 #### Python
 
-在运行python代码前，需要导入ATB Python API模块torch_atb，该插件运行依赖PyTorch和TorchNPU，可访问[加速库包安装部署](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/910beta1/API/ascendtb/ascendtb_0034.html)查看版本要求和安装指导。
+在运行python代码前，需要导入ATB Python API模块torch_atb，该插件运行依赖PyTorch和TorchNPU，可访问[加速库包安装部署](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/920/acce/ascendtb/ascendtb_0034.html)查看版本要求和安装指导。
 安装PyTorch和TorchNPU之后，需要手动安装torch_atb，安装方法包含以下两种：
 
 - 通过`./Ascend-cann-nnal_${version_info}_linux-$(arch).run --install --torch_atb`命令安装
@@ -205,7 +205,7 @@ result=outputs[0].cpu().numpy()
 print(result)
 ```
 
-代码编写指导可访问[算子使用指导（ATB Python API）-华为昇腾社区](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/910beta1/API/ascendtb/ascendtb_0077.html)。
+代码编写指导可访问[算子使用指导（ATB Python API）-华为昇腾社区](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/920/acce/ascendtb/ascendtb_0077.html)。
 
 #### C++
 
@@ -268,7 +268,7 @@ CHECK_STATUS(aclFinalize());
 faupdate demo success!
 ```
 
-代码编写指导：可访问[单算子-华为昇腾社区](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/910beta1/API/ascendtb/ascendtb_0046.html)。
+代码编写指导：可访问[单算子-华为昇腾社区](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/920/acce/ascendtb/ascendtb_0046.html)。
 
 #### 样例安全声明
 
@@ -281,7 +281,7 @@ ATB不推荐用户直接将样例作为业务代码，也不保证此种做法�
 - 加速库日志请参考
   **[日志与调试](https://gitcode.com/cann/ascend-transformer-boost/blob/master/docs/%E6%97%A5%E5%BF%97%E4%B8%8E%E8%B0%83%E8%AF%95.md)**；
 - 加速库日志现在已经部分适配CANN日志，环境变量说明请参考
-  **[CANN社区版文档/环境变量参考](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/910beta1/maintenref/envvar/envref_07_0119.html)**；
+  **[CANN社区版文档/环境变量参考](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/920/maintenref/envvar/docs/zh/env-vars/install.md#%E7%8E%AF%E5%A2%83%E5%8F%98%E9%87%8F%E8%AF%B4%E6%98%8E)**；
 
 ## 四、自定义算子开发
 
@@ -306,11 +306,11 @@ ATB不推荐用户直接将样例作为业务代码，也不保证此种做法�
 - [开发指南](docs/development_guide.md)：以一个融合算子为例，详细介绍了ATB算子开发的流程，以及如何对算子进行功能、精度、性能测试。
 - [贡献指南](docs/contributing.md)：介绍了如何向ATB库贡献代码。
 - [日志与调试](docs/logging_and_debugging.md)：介绍ATB的日志相关环境变量，以及调测方法。
-- [API文档](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/910beta1/API/ascendtb/ascendtb_01_0005.html)：介绍了ATB库的接口和相关术语。
+- [API文档](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/920/acce/ascendtb/ascendtb_01_0005.html)：介绍了ATB库的接口和相关术语。
 - [常见问题与回答](docs/faq.md)：介绍ATB的编译和安装使用过程中遇到的一些常见问题与解决方案。
 - [问题报告](https://gitcode.com/cann/ascend-transformer-boost/issues)：通过Issue提交发现的问题。
 
 ## 七、参考文档
 
-**[CANN社区版文档](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/910beta1/index/index.html)**
-**[ATB社区版文档](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/910beta1/API/ascendtb/ascendtb_0001.html)**
+**[CANN社区版文档](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/920/index/index.html)**
+**[ATB社区版文档](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/920/acce/ascendtb/ascendtb_0001.html)**

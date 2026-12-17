@@ -156,7 +156,7 @@ ATB算子实现主要包括：kernel侧算子实现和host侧tiling实现。
 
 ### tiling开发
 
-tiling开发的核心概念：`TilingData`、`Workspace`、`TilingKey`、`BlockDim`等，可访问[术语表-华为昇腾社区](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/910beta1/programug/Ascendcopdevg/docs/guide/%E7%BC%96%E7%A8%8B%E6%8C%87%E5%8D%97/%E6%A6%82%E5%BF%B5%E5%8E%9F%E7%90%86%E5%92%8C%E6%9C%AF%E8%AF%AD/%E6%9C%AF%E8%AF%AD%E8%A1%A8.md)查看。
+tiling开发的核心概念：`TilingData`、`Workspace`、`TilingKey`、`BlockDim`等，可访问[术语表-华为昇腾社区](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/920/programug/Ascendcopdevg/asc-devkit/docs/zh/guide/technical_appendix/concepts_and_terms/glossary.md)查看。
 
 #### tiling_data.h
 
@@ -256,7 +256,7 @@ Status AddcustomTiling(const LaunchParam &launchParam, KernelInfo &kernelInfo)
 
 ### kernel开发
 
-kernel相关的`Compute`、`CopyIn`、`CopyOut`等概念，可访问[术语表-华为昇腾社区](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/910beta1/programug/Ascendcopdevg/docs/guide/%E7%BC%96%E7%A8%8B%E6%8C%87%E5%8D%97/%E6%A6%82%E5%BF%B5%E5%8E%9F%E7%90%86%E5%92%8C%E6%9C%AF%E8%AF%AD/%E6%9C%AF%E8%AF%AD%E8%A1%A8.md)查看。
+kernel相关的`Compute`、`CopyIn`、`CopyOut`等概念，可访问[术语表-华为昇腾社区](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/920/programug/Ascendcopdevg/asc-devkit/docs/zh/guide/technical_appendix/concepts_and_terms/glossary.md)查看。
 
 #### addcustom.cpp
 
@@ -776,7 +776,7 @@ source output/atb/set_env.sh
 
 ### 测试
 
-`example/op_demo`目录下，存放了多个不依赖测试框架、即编可用的算子调用Demo示例。算子开发完成之后，用户可编写用例对算子进行功能测试，编写方法可参考[算子使用指导](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/910beta1/API/ascendtb/ascendtb_0046.html)。
+`example/op_demo`目录下，存放了多个不依赖测试框架、即编可用的算子调用Demo示例。算子开发完成之后，用户可编写用例对算子进行功能测试，编写方法可参考[算子使用指导](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/920/acce/ascendtb/ascendtb_0046.html)。
 新建`example/op_demo/addcustom`文件夹，算子调用示例的目录结构如下：
 
 ```text

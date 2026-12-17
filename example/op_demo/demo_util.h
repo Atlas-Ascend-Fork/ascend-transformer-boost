@@ -22,10 +22,10 @@
 const int MIN_ACL_ERROR_CODE = 100000;
 const int MAX_ACL_ERROR_CODE = 999999;
 
-const char *const ACL_ERROR_DOC = "https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/850alpha001/API/"
-                                  "appdevgapi/aclcppdevg_03_1345.html";
-const char *const ATB_ERROR_DOC = "https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/850alpha001/API/"
-                                  "ascendtbapi/ascendtb_01_0008.html";
+const char *const ACL_ERROR_DOC = "https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/920/API/"
+                                  "runtimeapi/docs/zh/api_ref/25-01_aclError.md#aclError";
+const char *const ATB_ERROR_DOC = "https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/920/acce/"
+                                  "ascendtb/ascendtb_01_0008.html";
 
 // status 只求值一次：部分接口（如 aclrtSynchronizeStream）出错后再次调用返回
 // 0，多次求值会打印错误的错误码并掩盖真实失败

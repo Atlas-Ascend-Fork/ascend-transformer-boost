@@ -81,4 +81,4 @@ You can set the log storage directory, log file, and compiler version in this fi
 
 ​File name: `scripts/set_env.sh`
 After the acceleration library is installed, the process-level environment variable setting script `set_env.sh` is provided to automatically set environment variables. The environment variables automatically become invalid after the user process ends.
-For details about the variables, see [Environment Variable Reference](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/850alpha001/acce/ascendtb/ascendtb_0032.html).
+For details about the variables, see [Environment Variable Reference](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/920/acce/ascendtb/ascendtb_0032.html).

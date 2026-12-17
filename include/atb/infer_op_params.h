@@ -1108,7 +1108,7 @@ struct AllGatherVParam {
     //! \brief 集群信息的配置文件路径，适用单机以及多机通信场景，当前仅支持hccl后端场景,若单机配置了rankTable，则以ranktable来初始化通信域。
     //!
     //! ranktable配置参考
-    //! https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/80RC1alpha002/devguide/moddevg/tfmigr1/tfmigr1_000029.html
+    //! https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/920/commlib/hcclug/docs/zh/user_guide/cluster_info_config/intro.md
     //!
     std::string rankTableFile;
     //! \brief 通信device组用通信域名标识，多通信域时使用，当前仅支持hccl
@@ -2495,7 +2495,7 @@ struct AllToAllVV2Param {
     //! \brief 集群信息的配置文件路径，适用单机以及多机通信场景，当前仅支持hccl后端场景,若单机配置了rankTable，则以ranktable来初始化通信域。
     //!
     //! ranktable配置参考
-    //! https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/80RC1alpha002/devguide/moddevg/tfmigr1/tfmigr1_000029.html
+    //! https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/920/commlib/hcclug/docs/zh/user_guide/cluster_info_config/intro.md
     //!
     std::string rankTableFile;
     //! \brief 通信device组用通信域名标识，多通信域时使用，当前仅支持hccl

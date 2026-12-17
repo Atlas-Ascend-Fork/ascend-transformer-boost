@@ -121,14 +121,14 @@ You can refer to the [Huawei Ascend documentation](https://www.hiascend.com/docu
 
 ### ATB Installation and Deployment Dependencies
 
-Before building the ATB, refer to [ATB Package Installation and Deployment](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/910/index/index.html) to check the version requirements for dependencies and proceed to install and deploy dependencies.
+Before building the ATB, refer to [Installation and Deployment - CANN 9.2.X](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/920/acce/ascendtb/ascendtb_0034.html) to check the version requirements for dependencies and proceed to install and deploy dependencies.
 
 ### Tool Version Requirements and Installation
 
 After installing CANN, you can install some tools to facilitate subsequent development. For details, see the following:
 
-* [CANN Dependencies](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/910/index/index.html)
-* [Post-Installation Operations for CANN](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/910/index/index.html)
+* [CANN Dependencies](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/920/softwareinst/instg/instg_0045.html)
+* [Post-Installation Operations for CANN](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/920/softwareinst/instg/instg_0094.html)
 
 ## 3. Quick Start
 
@@ -167,7 +167,7 @@ The sample code in this section demonstrates how to call operators using Python 
 
 #### Python
 
-Before running Python code, you need to import the ATB Python API module torch_atb. The operation of this plugin depends on PyTorch and torch_npu. For details about the version requirements and installation guide, see [ATB Package Installation and Deployment](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/910/index/index.html).
+Before running Python code, you need to import the ATB Python API module torch_atb. The operation of this plugin depends on PyTorch and torch_npu. For details about the version requirements and installation guide, see [ATB Package Installation and Deployment](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/920/acce/ascendtb/ascendtb_0034.html).
 After installing PyTorch and torch_npu, you need to manually install torch_atb. There are two installation methods:
 
 - Run the `./Ascend-cann-nnal_${version_info}_linux-$(arch).run --install --torch_atb` command.
@@ -206,7 +206,7 @@ result=outputs[0].cpu().numpy()
 print(result)
 ```
 
-For code writing guidance, refer to [Operator Usage Guide (ATB Python API)](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/910/index/index.html).
+For code writing guidance, refer to [Operator Usage Guide (ATB Python API)](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/920/acce/ascendtb/ascendtb_0077.html).
 
 #### C++
 
@@ -269,7 +269,7 @@ A success message appears as shown below:
 faupdate demo success!
 ```
 
-For code writing guidance, refer to [Single-Operator](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/910/index/index.html).
+For code writing guidance, refer to [Single-Operator](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/920/acce/ascendtb/ascendtb_0046.html).
 
 #### Sample Security Statement
 
@@ -282,7 +282,7 @@ ATB does not recommend that you directly use the sample as the service code, and
 - ATB logs:
   [Logs and Debugging](https://gitcode.com/cann/ascend-transformer-boost/blob/master/docs/%E6%97%A5%E5%BF%97%E4%B8%8E%E8%B0%83%E8%AF%95.md)
 - ATB logs have partially adapted to CANN logs. Details about environment variables:
-  [CANN Community Edition Documentation/Environment Variables](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/910/index/index.html)
+  [CANN Community Edition Documentation/Environment Variables](https://www.hiascend.com/en-sg/document/detail/en/CANNCommunityEdition/920/maintenref/envvar/docs/en/env-vars/install.md#environment-variable-description)
 
 ## 4. Custom Operator Development
 
@@ -307,11 +307,11 @@ For details, see [Contributing](docs/contributing_en.md).
 - [Development Guide](docs/development_guide_en.md): Using a fused operator as an example, this document details the ATB operator development process and how to perform functional, precision, and performance testing on operators.
 - [Contributing](docs/contributing_en.md): Describes how to contribute code.
 - [Logs and Debugging](docs/logging_and_debugging_en.md): Introduces ATB's log-related environment variables and debugging methods.
-- [API Reference](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/910/index/index.html): Lists the ATB APIs and terms.
+- [API Reference](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/920/acce/ascendtb/ascendtb_01_0005.html): Lists the ATB APIs and terms.
 - [FAQ](docs/faq_en.md): Presents common issues and solutions during ATB build, installation, and use.
 - [Issues](https://gitcode.com/cann/ascend-transformer-boost/issues): Submit issues found.
 
 ## 7. References
 
-[CANN Community Edition Documentation](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/910/index/index.html)
-[ATB Community Edition Documentation](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/910/index/index.html)
+[CANN Community Edition Documentation](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/920/index/index.html)
+[ATB Community Edition Documentation](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/920/acce/ascendtb/ascendtb_0001.html)

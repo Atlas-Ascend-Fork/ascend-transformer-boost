@@ -15,11 +15,11 @@
 
 (1) Environment Setup
 
-- For CANN software installation, check [this guide](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/850alpha001/opdevg/Ascendcopdevg/atlas_ascendc_10_0002.html) (you can switch to the latest version in the top-left corner; the same applies below).
+- For CANN software installation, check [this guide](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/920/programug/Ascendcopdevg/docs/en/guide/getting_started/environment_setup.md) (you can switch to the latest version in the top-left corner; the same applies below).
 
 (2) Operator Implementation
 
-- Kernel-side operator implementation and host-side tiling implementation are largely the same as non-ATB operator development (refer to [this guide](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/850alpha001/opdevg/Ascendcopdevg/atlas_ascendc_10_0030.html)). This document mainly highlights the differences.
+- Kernel-side operator implementation and host-side tiling implementation are largely the same as non-ATB operator development (refer to [Heterogeneous System and SIMD/SIMT Programming Model](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/920/programug/Ascendcopdevg/asc-devkit/docs/en/guide/getting_started/quick_start/heterogeneous_system_and_programming_model.md)). This document mainly highlights the differences.
 
 (3) ATB Integration
 
@@ -261,13 +261,13 @@ Note: The following sections will use adding a new fused operator `fastsoftmax` 
 
 ### Tiling
 
-For core concepts in operator development, such as `TilingData`, `Workspace`, `TilingKey`, and `BlockDim`, refer to the [glossary](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/850alpha001/opdevg/Ascendcopdevg/atlas_ascendc_10_00013.html).
+For core concepts in operator development, such as `TilingData`, `Workspace`, `TilingKey`, and `BlockDim`, refer to the [glossary](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/920/programug/Ascendcopdevg/asc-devkit/docs/en/guide/technical_appendix/concepts_and_terms/glossary.md).
 
 #### Code Implementation
 
 The files related to tiling are `tiling_data.h`, `fastsoftmax_tiling.h`, and `fastsoftmax_tiling.cpp`.
 
-Note: The major difference between ATB operator development and [Ascend C operator development](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/850alpha001/opdevg/Ascendcopdevg/atlas_ascendc_10_0001.html) lies in the definition and use of the `TilingData` structure. Ascend C uses `BEGIN_TILING_DATA_DEF` to register the structure, while ATB operator development requires users to directly define it. The functionality of the code is the same; you only need to pay attention to the structure code writing.
+Note: The major difference between ATB operator development and [Ascend C operator development](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/920/programug/Ascendcopdevg/asc-devkit/docs/en/guide/getting_started/ascend_c_overview_and_learning_path.md) lies in the definition and use of the `TilingData` structure. Ascend C uses `BEGIN_TILING_DATA_DEF` to register the structure, while ATB operator development requires users to directly define it. The functionality of the code is the same; you only need to pay attention to the structure code writing.
 
 ##### tiling_data.h
 
@@ -356,12 +356,12 @@ Tiling policies relate to kernel implementation. Tiling guides the memory alloca
 
 ### Kernel Development
 
-For concepts related to the kernel, such as `Compute`, `CopyIn`, and `CopyOut`, refer to the [glossary](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/850alpha001/opdevg/Ascendcopdevg/atlas_ascendc_10_00013.html).
+For concepts related to the kernel, such as `Compute`, `CopyIn`, and `CopyOut`, refer to the [glossary](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/920/programug/Ascendcopdevg/asc-devkit/docs/en/guide/technical_appendix/concepts_and_terms/glossary.md).
 
 #### Code Implementation
 
 A kernel is the operator execution binary file. Kernel implementation refers to the device-side execution code for the operator, which completes all data movement and computation based on the tiling information.
-Note: Due to differences in the definition and use of the `TilingData` structure, there are differences between ATB operator development and [Ascend C operator kernel development](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/850alpha001/opdevg/Ascendcopdevg/atlas_ascendc_10_0063.html).
+Note: Due to differences in the definition and use of the `TilingData` structure, there are differences between ATB operator development and [Ascend C operator kernel development](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/920/programug/Ascendcopdevg/docs/en/guide/programming_guide/programming_model/ai_core_simd_programming/kernel_function.md).
 
 * In Ascend C operator development, you can call `GET_TILING_DATA(tilingData, tiling);` to obtain `TilingData`. In ATB operator development, use the following method:
 
@@ -456,7 +456,7 @@ REG_KERNEL_BASE(FastSoftMaxKernel);
 
 ![image](en/images/kernel流程详解.png)
 
-For details about how to write the kernel function, see [Kernel Functions](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/850alpha001/opdevg/Ascendcopdevg/atlas_ascendc_10_0014.html#ZH-CN_TOPIC_0000002370175061__zh-cn_topic_0000001447989210_section1915102519220).
+For details about how to write the kernel function, see [Kernel Functions](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/920/programug/Ascendcopdevg/docs/en/guide/programming_guide/programming_model/ai_core_simd_programming/kernel_function.md).
 
 ### ATB Operator Integration
 
@@ -805,7 +805,7 @@ source output/atb/set_env.sh
 After developing an ATB operator, you can write test cases to test its functionality. The ATB provides both Python and C++ methods for this purpose. You can refer to the following documents:
 
 - [Instructions for Writing Calling Samples](../README_en.md#call-sample)
-- [Instructions for Writing Single-Operator Call Samples](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/850alpha001/acce/ascendtb/ascendtb_0046.html)
+- [Instructions for Writing Single-Operator Call Samples](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/920/acce/ascendtb/ascendtb_0046.html)
 
 #### Precision Test
 

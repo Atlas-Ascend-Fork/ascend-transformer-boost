@@ -15,11 +15,11 @@
 
 （1）环境准备
 
-- CANN软件安装请参考[环境准备](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/910beta1/programug/Ascendcopdevg/docs/guide/%E5%85%A5%E9%97%A8%E6%95%99%E7%A8%8B/%E7%8E%AF%E5%A2%83%E5%87%86%E5%A4%87.md)(左上角可切换至最新版本，后文同此操作)。
+- CANN软件安装请参考[环境准备](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/920/programug/Ascendcopdevg/docs/zh/guide/getting_started/environment_setup.md)(左上角可切换至最新版本，后文同此操作)。
 
 （2）算子实现
 
-- Kernel侧算子实现和host侧tiling实现，与非ATB算子开发大体相同（可参考[算子实现](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/910beta1/programug/Ascendcopdevg/docs/guide/%E7%AE%97%E5%AD%90%E5%AE%9E%E8%B7%B5%E5%8F%82%E8%80%83/%E5%BC%82%E6%9E%84%E8%AE%A1%E7%AE%97.md)），本文档主要给出不同之处。
+- Kernel侧算子实现和host侧tiling实现，与非ATB算子开发大体相同（可参考[异构系统与SIMD/SIMT编程模型介绍](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/920/programug/Ascendcopdevg/asc-devkit/docs/zh/guide/getting_started/quick_start/heterogeneous_system_and_programming_model.md)），本文档主要给出不同之处。
 
 （3）ATB接入
 
@@ -261,13 +261,13 @@
 
 ### tiling开发
 
-算子开发的核心概念：`TilingData`、`Workspace`、`TilingKey`、`BlockDim`等，可访问[术语表-华为昇腾社区](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/910beta1/programug/Ascendcopdevg/docs/guide/%E7%BC%96%E7%A8%8B%E6%8C%87%E5%8D%97/%E6%A6%82%E5%BF%B5%E5%8E%9F%E7%90%86%E5%92%8C%E6%9C%AF%E8%AF%AD/%E6%9C%AF%E8%AF%AD%E8%A1%A8.md)查看。
+算子开发的核心概念：`TilingData`、`Workspace`、`TilingKey`、`BlockDim`等，可访问[术语表-华为昇腾社区](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/920/programug/Ascendcopdevg/asc-devkit/docs/zh/guide/technical_appendix/concepts_and_terms/glossary.md)查看。
 
 #### 代码实现
 
 与tiling相关的文件是`tiling_data.h`、`fastsoftmax_tiling.h`、`fastsoftmax_tiling.cpp`文件。
 
-**注意**：ATB算子开发与[Ascend C算子开发](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/910beta1/programug/Ascendcopdevg/docs/guide/%E5%85%A5%E9%97%A8%E6%95%99%E7%A8%8B/%E4%BB%80%E4%B9%88%E6%98%AFAscend-C.md)不同点主要在于**TilingData**结构的定义和使用上，Ascend C使用`BEGIN_TILING_DATA_DEF`注册结构体，ATB算子开发需要用户直接定义。代码内容的功能都是一致的，只需要注意与结构体相关部分的代码编写。
+**注意**：ATB算子开发与[Ascend C算子开发](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/920/programug/Ascendcopdevg/asc-devkit/docs/zh/guide/getting_started/ascend_c_overview_and_learning_path.md)不同点主要在于**TilingData**结构的定义和使用上，Ascend C使用`BEGIN_TILING_DATA_DEF`注册结构体，ATB算子开发需要用户直接定义。代码内容的功能都是一致的，只需要注意与结构体相关部分的代码编写。
 
 ##### tiling_data.h
 
@@ -354,12 +354,12 @@ tiling的策略与kernel的实现配套，tiling指导kernel的内存分配和�
 
 ### kernel开发
 
-kernel相关的`Compute`、`CopyIn`、`CopyOut`等概念，可访问[术语表-华为昇腾社区](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/910beta1/programug/Ascendcopdevg/docs/guide/%E7%BC%96%E7%A8%8B%E6%8C%87%E5%8D%97/%E6%A6%82%E5%BF%B5%E5%8E%9F%E7%90%86%E5%92%8C%E6%9C%AF%E8%AF%AD/%E6%9C%AF%E8%AF%AD%E8%A1%A8.md)查看。
+kernel相关的`Compute`、`CopyIn`、`CopyOut`等概念，可访问[术语表-华为昇腾社区](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/920/programug/Ascendcopdevg/asc-devkit/docs/zh/guide/technical_appendix/concepts_and_terms/glossary.md)查看。
 
 #### 代码实现
 
 Kernel即算子执行二进制文件，kernel实现即算子device执行代码实现，根据tiling信息完成所有数据的搬运和计算。
-**注意**：因`TilingData`结构的定义和使用方式不同而造成ATB算子与[Ascend C算子kernel开发](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/910beta1/programug/Ascendcopdevg/docs/guide/%E7%BC%96%E7%A8%8B%E6%8C%87%E5%8D%97/%E9%99%84%E5%BD%95/%E5%B7%A5%E7%A8%8B%E5%8C%96%E7%AE%97%E5%AD%90%E5%BC%80%E5%8F%91/Kernel%E4%BE%A7%E7%AE%97%E5%AD%90%E5%AE%9E%E7%8E%B0.md)有不同点。
+**注意**：因`TilingData`结构的定义和使用方式不同而造成ATB算子与[Ascend C算子kernel开发](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/920/programug/Ascendcopdevg/docs/zh/guide/programming_guide/programming_model/ai_core_simd_programming/kernel_function.md)有不同点。
 
 * 在Ascend C算子开发中，调用`GET_TILING_DATA(tilingData, tiling);`获取`TilingData`；而ATB算子开发中，使用如下方式：
 
@@ -453,7 +453,7 @@ REG_KERNEL_BASE(FastSoftMaxKernel);
 #### 流程详解
 
 ![image](zh/images/kernel流程详解.png)
-具体编写说明，可查看[核函数-华为昇腾社区](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/910beta1/programug/Ascendcopdevg/docs/guide/%E7%BC%96%E7%A8%8B%E6%8C%87%E5%8D%97/%E7%BC%96%E7%A8%8B%E6%A8%A1%E5%9E%8B/AI-Core-SIMD%E7%BC%96%E7%A8%8B/%E6%A0%B8%E5%87%BD%E6%95%B0.md)。
+具体编写说明，可查看[核函数-华为昇腾社区](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/920/programug/Ascendcopdevg/docs/zh/guide/programming_guide/programming_model/ai_core_simd_programming/kernel_function.md)。
 
 ### ATB算子接入
 
@@ -802,7 +802,7 @@ source output/atb/set_env.sh
 ATB算子开发完成之后，用户可编写用例对算子进行功能测试，ATB仓提供了python和C++两种方式。您可参考如下资料进行编写：
 
 - [调用示例编写说明](../README.md#调用示例说明)
-- [单算子调用示例编写](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/910beta1/API/ascendtb/ascendtb_0046.html)
+- [单算子调用示例编写](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/920/acce/ascendtb/ascendtb_0046.html)
 
 #### 精度测试
 

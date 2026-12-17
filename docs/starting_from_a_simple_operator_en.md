@@ -157,7 +157,7 @@ This process involves operator implementation on the kernel and tiling on the ho
 
 ### Tiling
 
-For core concepts in tiling, such as `TilingData`, `Workspace`, `TilingKey`, and `BlockDim`, refer to the [glossary](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/850alpha001/opdevg/Ascendcopdevg/atlas_ascendc_10_00013.html).
+For core concepts in tiling, such as `TilingData`, `Workspace`, `TilingKey`, and `BlockDim`, refer to the [glossary](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/920/programug/Ascendcopdevg/asc-devkit/docs/en/guide/technical_appendix/concepts_and_terms/glossary.md).
 
 #### tiling_data.h
 
@@ -257,7 +257,7 @@ Status AddcustomTiling(const LaunchParam &launchParam, KernelInfo &kernelInfo)
 
 ### Kernel Development
 
-For concepts related to the kernel, such as `Compute`, `CopyIn`, and `CopyOut`, refer to the [glossary](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/850alpha001/opdevg/Ascendcopdevg/atlas_ascendc_10_00013.html).
+For concepts related to the kernel, such as `Compute`, `CopyIn`, and `CopyOut`, refer to the [glossary](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/920/programug/Ascendcopdevg/asc-devkit/docs/en/guide/technical_appendix/concepts_and_terms/glossary.md).
 
 #### addcustom.cpp
 
@@ -777,7 +777,7 @@ source output/atb/set_env.sh
 
 ### Testing
 
-In the `example/op_demo` directory, there are multiple operator call demos that do not depend on a test framework and can run immediately after build. After developing an operator, you can write test cases to test its functionality. For details about how to write test cases, check [this guide](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/850alpha001/acce/ascendtb/ascendtb_0046.html).
+In the `example/op_demo` directory, there are multiple operator call demos that do not depend on a test framework and can run immediately after build. After developing an operator, you can write test cases to test its functionality. For details about how to write test cases, check [this guide](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/920/acce/ascendtb/ascendtb_0046.html).
 Create the `example/op_demo/addcustom` folder. The directory structure of the operator call sample is as follows:
 
 ```

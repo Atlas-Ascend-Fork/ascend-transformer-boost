@@ -243,7 +243,7 @@ This section describes the single-operator (operation) debugging of the ATB, whi
 
 ### msDebug
 
-msDebug allows you to set breakpoints, perform single-step run, view kernel function variables, and view memory data on the NPUs for Huawei Ascend single-operator programs, enabling simultaneous debugging of CPU and NPU code within the same application. Just as `Ascend C` is an extension of `C`, using msDebug for debugging is a natural extension of using `gdb/lldb` for debugging. [Documentation](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/83RC1alpha001/devaids/optool/atlasopdev_16_0062.html)
+msDebug allows you to set breakpoints, perform single-step run, view kernel function variables, and view memory data on the NPUs for Huawei Ascend single-operator programs, enabling simultaneous debugging of CPU and NPU code within the same application. Just as `Ascend C` is an extension of `C`, using msDebug for debugging is a natural extension of using `gdb/lldb` for debugging. [Documentation](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/920/devaids/optool/docs/en/quick_start/msdebug_quick_start.md)
 
 1. Verify that the function is available in the environment.
 
@@ -255,7 +255,7 @@ msDebug allows you to set breakpoints, perform single-step run, view kernel func
   ./Ascend-hdk-<chip_type>-npu-driver_<version>_linux-<arch>.run --full
   ```
 
-* Method 2: Specify the `--debug` parameter during driver installation. For detailed installation instructions, see [Installing NPU Driver Firmware](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/83RC1alpha001/softwareinst/instg/instg_0005.html?Mode=PmIns&OS=Ubuntu&Software=cannToolKit).
+* Method 2: Specify the `--debug` parameter during driver installation. For detailed installation instructions, see [Installing NPU Driver Firmware](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/920/softwareinst/instg/instg_0005.html?Mode=PmIns&OS=Ubuntu&Software=cannToolKit).
 
   ```
   ./Ascend-hdk-<chip_type>-npu-driver_<version>_linux-<arch>.run --debug
@@ -334,7 +334,7 @@ ATB's `AscendC_Dump` allows users to add `AscendC::printf` and `AscendC::DumpTen
    First, check whether CANN/ascend-toolkit is installed and environment variables are configured: `echo $ASCEND_HOME_PATH`. If the path is not returned, re-run `source ${install_path}/set_env.sh`, where `${install_path}` is the CANN software installation directory.
 2. Add `AscendC::printf` and `AscendC::DumpTensor` to the kernel function of the corresponding operator.
 
-   * `AscendC::printf`: This interface supports formatted output for debugging with CPUs and NPUs. Call the `printf` API to print required log information at the target position in the operator kernel implementation code. [Documentation](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/83RC1alpha001/API/ascendcopapi/atlasascendc_api_07_0193.html)
+   * `AscendC::printf`: This interface supports formatted output for debugging with CPUs and NPUs. Call the `printf` API to print required log information at the target position in the operator kernel implementation code. [Ascend C API list](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/920/API/ascendcopapi/docs/en/api/api_list.md)
 
      * Interface: `void AscendC::printf(__gm__ const char* fmt, Args&&... args)`
      * Parameter description:
@@ -344,7 +344,7 @@ ATB's `AscendC_Dump` allows users to add `AscendC::printf` and `AscendC::DumpTen
         | fmt    | Input     | Format control string, which contains two types of objects: common characters and conversion descriptions. Supported conversion types:<br>`%d/%i`: Output decimal integers. Supported data types: bool, int8_t, int16_t, int32_t, int64_t<br>`%f`: Output a real number. Supported data types: float, half, bfloat16_t<br>`%x`: Output hexadecimal integers. Supported data types: int8_t, int16_t, int32_t, int64_t, uint8_t, uint16_t, uint32_t, uint64_t<br> `%s`: Output a string.<br> `%u`: Output unsigned data. Supported data types: bool, uint8_t, uint16_t, uint32_t, uint64_t<br>`%p`: Output pointer addresses.|
         | args   | Input     | Additional parameters (a parameter list with variable quantities and types). Depending on the `fmt` string, the function may require a series of additional parameters. Each parameter contains a value to be inserted and replaces each % tag specified in the `fmt` parameter. The number of parameters must match the number of `%` tags.                                                                                                                                                                                                                                                                                             |
 
-   * `AscendC::DumpTensor`: Use this interface to dump the contents of a specified tensor. By now, it only supports printing tensor information stored in Unified Buffer, L1 Buffer, L0C Buffer, and Global Memory. [Documentation](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/83RC1alpha001/API/ascendcopapi/atlasascendc_api_07_0192.html)
+   * `AscendC::DumpTensor`: Use this interface to dump the contents of a specified tensor. By now, it only supports printing tensor information stored in Unified Buffer, L1 Buffer, L0C Buffer, and Global Memory. [Ascend C API list](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/920/API/ascendcopapi/docs/en/api/api_list.md)
      * Function interfaces:
 
          ```
