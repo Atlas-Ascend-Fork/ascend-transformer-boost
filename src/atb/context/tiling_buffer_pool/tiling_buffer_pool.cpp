@@ -50,10 +50,18 @@ void TilingBufferPool::Destroy()
 
 uint8_t *TilingBufferPool::GetBuffer()
 {
+    if (totalBuffer_ == nullptr || blockNum_ == 0) {
+        ATB_LOG(ERROR) << "TilingBufferPool get buffer fail, totalBuffer is nullptr or blockNum is 0, blockNum:"
+                       << blockNum_;
+        return nullptr;
+    }
+    if (blockIndex_ >= blockNum_) {
+        blockIndex_ = 0;
+    }
     uint8_t *nextBuffer = totalBuffer_ + blockSize_ * blockIndex_;
 
     blockIndex_++;
-    if (blockIndex_ == blockNum_) {
+    if (blockIndex_ >= blockNum_) {
         blockIndex_ = 0;
     }
 
