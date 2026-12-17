@@ -53,9 +53,10 @@ atb::Context *GetAtbContext()
 atb::Tensor ConvertToAtbTensor(torch::Tensor &torchTensor)
 {
     static const std::map<at::ScalarType, aclDataType> TORCH_TO_ACL_DTYPE_MAP = {
-        {at::ScalarType::Bool, ACL_BOOL},    {at::ScalarType::Byte, ACL_UINT8},    {at::ScalarType::Char, ACL_INT8},
-        {at::ScalarType::Half, ACL_FLOAT16}, {at::ScalarType::Float, ACL_FLOAT},   {at::ScalarType::Int, ACL_INT32},
-        {at::ScalarType::Long, ACL_INT64},   {at::ScalarType::BFloat16, ACL_BF16}, {at::ScalarType::Short, ACL_INT16},
+        {at::ScalarType::Bool, ACL_BOOL},     {at::ScalarType::Byte, ACL_UINT8},    {at::ScalarType::Char, ACL_INT8},
+        {at::ScalarType::Half, ACL_FLOAT16},  {at::ScalarType::Float, ACL_FLOAT},   {at::ScalarType::Int, ACL_INT32},
+        {at::ScalarType::Long, ACL_INT64},    {at::ScalarType::BFloat16, ACL_BF16}, {at::ScalarType::Short, ACL_INT16},
+        {at::ScalarType::UInt32, ACL_UINT32},
     };
 
     atb::Tensor atbTensor;
@@ -92,9 +93,10 @@ atb::Tensor ConvertToAtbTensor(torch::Tensor &torchTensor)
 torch::Tensor CreateTorchTensorFromTensorDesc(const atb::TensorDesc &tensorDesc)
 {
     static const std::map<aclDataType, at::ScalarType> ACL_TO_TORCH_DTYPE_MAP = {
-        {ACL_BOOL, at::ScalarType::Bool},    {ACL_UINT8, at::ScalarType::Byte},    {ACL_INT8, at::ScalarType::Char},
-        {ACL_FLOAT16, at::ScalarType::Half}, {ACL_FLOAT, at::ScalarType::Float},   {ACL_INT32, at::ScalarType::Int},
-        {ACL_INT64, at::ScalarType::Long},   {ACL_BF16, at::ScalarType::BFloat16}, {ACL_INT16, at::ScalarType::Short},
+        {ACL_BOOL, at::ScalarType::Bool},     {ACL_UINT8, at::ScalarType::Byte},    {ACL_INT8, at::ScalarType::Char},
+        {ACL_FLOAT16, at::ScalarType::Half},  {ACL_FLOAT, at::ScalarType::Float},   {ACL_INT32, at::ScalarType::Int},
+        {ACL_INT64, at::ScalarType::Long},    {ACL_BF16, at::ScalarType::BFloat16}, {ACL_INT16, at::ScalarType::Short},
+        {ACL_UINT32, at::ScalarType::UInt32},
     };
     at::TensorOptions options = at::TensorOptions();
     auto it = ACL_TO_TORCH_DTYPE_MAP.find(tensorDesc.dtype);
