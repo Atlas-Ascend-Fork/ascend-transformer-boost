@@ -190,28 +190,25 @@ TEST(TestOpActivationRelu, TestGetBestKernelRelu1)
  */
 TEST(TestOpActivationRelu, TestActivationReluF32RandCaseAutoTiling)
 {
-    Mki::Test::MkiOpTest opTest;
-    opTest.Golden(std::bind(&Mki::Test::Golden::InOutTensorEqual, ATOL, RTOL, std::placeholders::_1));
     OpParam::Activation opParam = {OpParam::Activation::ACTIVATION_RELU};
     Mki::Test::UtOpDesc opDesc = {"ActivationOperation", opParam};
-
-    Mki::Test::MkiOpTest opTest1;
-    opTest1.Golden(std::bind(&Mki::Test::Golden::InOutTensorEqual, ATOL, RTOL, std::placeholders::_1));
     Mki::Test::UtOpDesc opDesc1 = {"ActivationOperation", opParam};
-
-    Mki::Test::MkiOpTest opTest2;
-    opTest1.Golden(std::bind(&Mki::Test::Golden::InOutTensorEqual, ATOL, RTOL, std::placeholders::_1));
     Mki::Test::UtOpDesc opDesc2 = {"ActivationOperation", opParam};
 
     auto test1 = [&]() {
+        Mki::Test::MkiOpTest opTest;
+        opTest.Golden(std::bind(&Mki::Test::Golden::InOutTensorEqual, ATOL, RTOL, std::placeholders::_1));
         return opTest.Run(opDesc, {TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {1000}});
     };
 
     auto test2 = [&]() {
+        Mki::Test::MkiOpTest opTest1;
+        opTest1.Golden(std::bind(&Mki::Test::Golden::InOutTensorEqual, ATOL, RTOL, std::placeholders::_1));
         return opTest1.Run(opDesc1, {TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {1000000}});
     };
 
     auto test3 = [&]() {
+        Mki::Test::MkiOpTest opTest2;
         return opTest2.Run(opDesc2, {TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {1000}}, "ReluF32Kernel");
     };
 
@@ -222,6 +219,6 @@ TEST(TestOpActivationRelu, TestActivationReluF32RandCaseAutoTiling)
         Status status1 = result1.get();
         Status status2 = result2.get();
         Status status3 = result3.get();
-        ASSERT_EQ(status1.Ok() && status2.Ok() && status3.Ok() , true);
+        ASSERT_EQ(status1.Ok() && status2.Ok() && status3.Ok(), true);
     }
 }

@@ -26,8 +26,7 @@ static constexpr float HALF_FLOAT_MAX = 10.0;
 using namespace AsdOps;
 using namespace Mki;
 
-template <typename T = float>
-bool JudgeSoftmax(T *output, size_t size, float target)
+template <typename T = float> bool JudgeSoftmax(T *output, size_t size, float target)
 {
     float count = 0;
     for (size_t i = 0; i < size; i++) {
@@ -45,8 +44,7 @@ bool JudgeSoftmax(T *output, size_t size, float target)
     }
 }
 
-template <typename T = float>
-Status SoftMaxGolden(SVector<int64_t> &axes, const Mki::Test::GoldenContext &context)
+template <typename T = float> Status SoftMaxGolden(SVector<int64_t> &axes, const Mki::Test::GoldenContext &context)
 {
     const Tensor &inTensor = context.hostInTensors.at(0);
     const Tensor &outTensor = context.hostOutTensors.at(0);
@@ -61,8 +59,8 @@ Status SoftMaxGolden(SVector<int64_t> &axes, const Mki::Test::GoldenContext &con
     }
 
     T *output = static_cast<T *>(outTensor.data);
-    return JudgeSoftmax(output, outTensor.Numel(), target) ?
-        Status::OkStatus() : Status::FailStatus(-1, "judge failed");
+    return JudgeSoftmax(output, outTensor.Numel(), target) ? Status::OkStatus() :
+                                                             Status::FailStatus(-1, "judge failed");
 }
 
 TEST(TestOpSoftmax, SoftmaxCase0)
@@ -379,21 +377,6 @@ TEST(TestOpSoftmax, TestSoftmaxCaseAutoTiling)
     Mki::Test::UtOpDesc opDesc1 = {"SoftmaxOperation", opParam};
     Mki::Test::UtOpDesc opDesc2 = {"SoftmaxOperation", opParam};
 
-    Mki::Test::MkiOpTest opTest;
-    opTest.Golden(std::bind(SoftMaxGolden, opParam.axes, std::placeholders::_1));
-    opTest.FloatRand(HALF_FLOAT_MIN, HALF_FLOAT_MAX);
-    opTest.SetOutputNum(1);
-
-    Mki::Test::MkiOpTest opTest1;
-    opTest1.Golden(std::bind(SoftMaxGolden, opParam.axes, std::placeholders::_1));
-    opTest1.FloatRand(HALF_FLOAT_MIN, HALF_FLOAT_MAX);
-    opTest1.SetOutputNum(1);
-
-    Mki::Test::MkiOpTest opTest2;
-    opTest2.Golden(std::bind(SoftMaxGolden, opParam.axes, std::placeholders::_1));
-    opTest2.FloatRand(HALF_FLOAT_MIN, HALF_FLOAT_MAX);
-    opTest2.SetOutputNum(1);
-
     SVector<TensorDesc> inTensorDescs;
     inTensorDescs.push_back({TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {2, 3, 4, 5}});
     SVector<TensorDesc> inTensorDescs1;
@@ -402,15 +385,27 @@ TEST(TestOpSoftmax, TestSoftmaxCaseAutoTiling)
     inTensorDescs2.push_back({TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {2, 3, 4, 5}});
 
     auto test1 = [&]() {
+        Mki::Test::MkiOpTest opTest;
+        opTest.Golden(std::bind(SoftMaxGolden, opParam.axes, std::placeholders::_1));
+        opTest.FloatRand(HALF_FLOAT_MIN, HALF_FLOAT_MAX);
+        opTest.SetOutputNum(1);
         return opTest.Run(opDesc, inTensorDescs);
     };
 
     auto test2 = [&]() {
-        return opTest1.Run(opDesc1, inTensorDescs1);
+        Mki::Test::MkiOpTest opTest;
+        opTest.Golden(std::bind(SoftMaxGolden, opParam.axes, std::placeholders::_1));
+        opTest.FloatRand(HALF_FLOAT_MIN, HALF_FLOAT_MAX);
+        opTest.SetOutputNum(1);
+        return opTest.Run(opDesc1, inTensorDescs1);
     };
 
     auto test3 = [&]() {
-        return opTest2.Run(opDesc2, inTensorDescs2);
+        Mki::Test::MkiOpTest opTest;
+        opTest.Golden(std::bind(SoftMaxGolden, opParam.axes, std::placeholders::_1));
+        opTest.FloatRand(HALF_FLOAT_MIN, HALF_FLOAT_MAX);
+        opTest.SetOutputNum(1);
+        return opTest.Run(opDesc2, inTensorDescs2);
     };
 
     for (uint32_t i = 0; i < 100; i++) {
@@ -420,6 +415,6 @@ TEST(TestOpSoftmax, TestSoftmaxCaseAutoTiling)
         Status status1 = result1.get();
         Status status2 = result2.get();
         Status status3 = result3.get();
-        ASSERT_EQ(status1.Ok() && status2.Ok() && status3.Ok() , true);
+        ASSERT_EQ(status1.Ok() && status2.Ok() && status3.Ok(), true);
     }
 }

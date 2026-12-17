@@ -1,12 +1,12 @@
 /*
-* Copyright (c) 2024 Huawei Technologies Co., Ltd.
-* This program is free software, you can redistribute it and/or modify it under the terms and conditions of
-* CANN Open Software License Agreement Version 2.0 (the "License").
-* Please refer to the License for details. You may not use this file except in compliance with the License.
-* THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
-* INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
-* See LICENSE in the root of the software repository for the full text of the License.
-*/
+ * Copyright (c) 2024 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 #include <cmath>
 #include <cstdlib>
 #include <ATen/ATen.h>
@@ -18,6 +18,7 @@
 #include "mixkernels/unpad_flash_attention_nz/tiling/flash_attention_nz_tiling.h"
 #include "device_version_check.h"
 #include "test_common.h"
+#include "mki/utils/rt/rt.h"
 #include "test_utils/op_test.h"
 #include "test_utils/op_test_tools.h"
 
@@ -44,6 +45,26 @@ Status FlashAttentionNzGolden(void *gt, void *gt_high, const Mki::Test::GoldenCo
 }
 } // namespace AtbOps
 
+namespace {
+void FreeKvDeviceCache(Mki::Test::MkiOpTest &opTest)
+{
+    auto freeTensorVec = [](std::vector<Tensor> &tensors) {
+        for (auto &tensor : tensors) {
+            if (tensor.data != nullptr) {
+                MkiRtMemFreeDevice(tensor.data);
+                tensor.data = nullptr;
+            }
+        }
+        tensors.clear();
+    };
+
+    freeTensorVec(opTest.kCacheBatchWise);
+    freeTensorVec(opTest.vCacheBatchWise);
+    freeTensorVec(opTest.kSepCacheBatchWise);
+    freeTensorVec(opTest.vSepCacheBatchWise);
+}
+} // namespace
+
 TEST(TestFlashAttentionNz, FlashAttentionTestKVPtr_normmask_dim3)
 {
     // should generate data first
@@ -52,8 +73,8 @@ TEST(TestFlashAttentionNz, FlashAttentionTestKVPtr_normmask_dim3)
     ASSERT_NE(atbHome, nullptr);
     std::string atbHomeDir(atbHome);
     std::string subDir = "attention_nz";
-    std::string dataGen = "python3 " + atbHomeDir + "/../../../tests/unittest/kernels/mix/" + 
-                          subDir + "/data/unpad_FA_nz_data_gen_renew.py 2 513 8 1 32 128 2048 0 0 3 0 0";
+    std::string dataGen = "python3 " + atbHomeDir + "/../../../tests/unittest/kernels/mix/" + subDir +
+                          "/data/unpad_FA_nz_data_gen_renew.py 2 513 8 1 32 128 2048 0 0 3 0 0";
     int ret = system(dataGen.c_str());
     ASSERT_EQ(WEXITSTATUS(ret), 0);
     Mki::Test::MkiOpTest opTest;
@@ -63,7 +84,7 @@ TEST(TestFlashAttentionNz, FlashAttentionTestKVPtr_normmask_dim3)
     uint32_t edim = scalars[1];
     uint32_t qHead = scalars[2];
     uint32_t kvHead = scalars[3];
-    uint32_t maxSeq = scalars[4];  
+    uint32_t maxSeq = scalars[4];
     std::vector<int32_t> q_seqlen(batch, 0);
     std::vector<int32_t> kv_seqlen(batch, 0);
     PrepareVectors(q_seqlen, kv_seqlen, opTest, atbHomeDir, subDir);
@@ -75,12 +96,13 @@ TEST(TestFlashAttentionNz, FlashAttentionTestKVPtr_normmask_dim3)
     std::vector<uint32_t> expect_high(((qHead * edim + 15) / 16) * qnTokens * 16, 0);
     PrepareExpect(expect, expect_high, opTest, atbHomeDir, subDir);
     opTest.Golden(std::bind(FlashAttentionNzGolden, expect.data(), expect_high.data(), std::placeholders::_1));
-    
-    TensorDesc kvTensorDesc = {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_FRACTAL_NZ, {(edim * kvHead + 15)/ 16, (maxSeq + 15) / 16 * 16, 16}};
+
+    TensorDesc kvTensorDesc = {
+        TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_FRACTAL_NZ, {(edim * kvHead + 15) / 16, (maxSeq + 15) / 16 * 16, 16}};
     std::vector<std::string> kvFiles;
     PrepareKvFiles(batch, kvFiles, opTest, atbHomeDir, subDir);
     opTest.PrepareKVcacheBatchwiseTensors(batch, kvTensorDesc, kvFiles);
-    
+
     OpParam::UnpadFlashAttentionNz opParam;
     opParam.type = OpParam::UnpadFlashAttentionNz::UNPAD_FLASH_ATTENTION_NZ_DECODER;
     opParam.qSeqLen = q_seqlen;
@@ -91,33 +113,34 @@ TEST(TestFlashAttentionNz, FlashAttentionTestKVPtr_normmask_dim3)
     opParam.kTensorList = opTest.kCacheBatchWise;
     opParam.vTensorList = opTest.vCacheBatchWise;
     Mki::Test::UtOpDesc opDesc = {"UnpadFlashAttentionNzOperation", opParam};
-    
+
     SVector<TensorDesc> inTensorDesc = {
-        {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_FRACTAL_NZ, {DEFAULT_BATCH, (qHead * edim + 15) / 16,
-                                                  qnTokens, 16}},       // q
-        {TENSOR_DTYPE_INT64, TENSOR_FORMAT_ND, {}}, // k
-        {TENSOR_DTYPE_INT64, TENSOR_FORMAT_ND, {}}, // v
-        {TENSOR_DTYPE_UINT32, TENSOR_FORMAT_ND, {1}},                                     // layer
-        {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_FRACTAL_NZ, {batch, (maxSeq + 15) / 16,
-                                                  (maxSeq + 15) / 16 * 16, 16}},                       // mask
-        {TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {}},                                       // optional alibi coeff
-        {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {}}, // optional logn for scale attention score
+        {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_FRACTAL_NZ, {DEFAULT_BATCH, (qHead * edim + 15) / 16, qnTokens, 16}}, // q
+        {TENSOR_DTYPE_INT64, TENSOR_FORMAT_ND, {}},                                                                // k
+        {TENSOR_DTYPE_INT64, TENSOR_FORMAT_ND, {}},                                                                // v
+        {TENSOR_DTYPE_UINT32, TENSOR_FORMAT_ND, {1}}, // layer
+        {TENSOR_DTYPE_FLOAT16,
+         TENSOR_FORMAT_FRACTAL_NZ,
+         {batch, (maxSeq + 15) / 16, (maxSeq + 15) / 16 * 16, 16}}, // mask
+        {TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {}},                 // optional alibi coeff
+        {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {}},               // optional logn for scale attention score
     };
     SVector<std::string> inDataFiles = Mki::Test::GetInDataFiles(atbHomeDir, subDir);
     Status status = opTest.RunWithDataFileKVPtr(opDesc, inTensorDesc, inDataFiles);
+    FreeKvDeviceCache(opTest);
     ASSERT_EQ(status.Ok(), true);
 }
 
 TEST(TestFlashAttentionNz, FlashAttentionTestKVPtr_normmask_dim2)
 {
-        // should generate data first
+    // should generate data first
     CHECK_DEVICE_VERSION_ASCEND310P();
     const char *atbHome = std::getenv("ATB_HOME_PATH");
     ASSERT_NE(atbHome, nullptr);
     std::string atbHomeDir(atbHome);
     std::string subDir = "attention_nz";
-    std::string dataGen = "python3 " + atbHomeDir + "/../../../tests/unittest/kernels/mix/" + 
-                          subDir + "/data/unpad_FA_nz_data_gen_renew.py 5 1025 8 1 8 128 2048 0 0 2 0 0";
+    std::string dataGen = "python3 " + atbHomeDir + "/../../../tests/unittest/kernels/mix/" + subDir +
+                          "/data/unpad_FA_nz_data_gen_renew.py 5 1025 8 1 8 128 2048 0 0 2 0 0";
     int ret = system(dataGen.c_str());
     ASSERT_EQ(WEXITSTATUS(ret), 0);
     Mki::Test::MkiOpTest opTest;
@@ -127,7 +150,7 @@ TEST(TestFlashAttentionNz, FlashAttentionTestKVPtr_normmask_dim2)
     uint32_t edim = scalars[1];
     uint32_t qHead = scalars[2];
     uint32_t kvHead = scalars[3];
-    uint32_t maxSeq = scalars[4];  
+    uint32_t maxSeq = scalars[4];
     std::vector<int32_t> q_seqlen(batch, 0);
     std::vector<int32_t> kv_seqlen(batch, 0);
     PrepareVectors(q_seqlen, kv_seqlen, opTest, atbHomeDir, subDir);
@@ -139,8 +162,9 @@ TEST(TestFlashAttentionNz, FlashAttentionTestKVPtr_normmask_dim2)
     std::vector<uint32_t> expect_high(((qHead * edim + 15) / 16) * qnTokens * 16, 0);
     PrepareExpect(expect, expect_high, opTest, atbHomeDir, subDir);
     opTest.Golden(std::bind(FlashAttentionNzGolden, expect.data(), expect_high.data(), std::placeholders::_1));
-    
-    TensorDesc kvTensorDesc = {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_FRACTAL_NZ, {(edim * kvHead + 15)/ 16, (maxSeq + 15) / 16 * 16, 16}};
+
+    TensorDesc kvTensorDesc = {
+        TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_FRACTAL_NZ, {(edim * kvHead + 15) / 16, (maxSeq + 15) / 16 * 16, 16}};
     std::vector<std::string> kvFiles;
     PrepareKvFiles(batch, kvFiles, opTest, atbHomeDir, subDir);
     opTest.PrepareKVcacheBatchwiseTensors(batch, kvTensorDesc, kvFiles);
@@ -155,33 +179,32 @@ TEST(TestFlashAttentionNz, FlashAttentionTestKVPtr_normmask_dim2)
     opParam.kTensorList = opTest.kCacheBatchWise;
     opParam.vTensorList = opTest.vCacheBatchWise;
     Mki::Test::UtOpDesc opDesc = {"UnpadFlashAttentionNzOperation", opParam};
-    
+
     SVector<TensorDesc> inTensorDesc = {
-        {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_FRACTAL_NZ, {DEFAULT_BATCH, (qHead * edim + 15) / 16,
-                                                  qnTokens, 16}},       // q
-        {TENSOR_DTYPE_INT64, TENSOR_FORMAT_ND, {}}, // k
-        {TENSOR_DTYPE_INT64, TENSOR_FORMAT_ND, {}}, // v
-        {TENSOR_DTYPE_UINT32, TENSOR_FORMAT_ND, {1}},                                     // layer
-        {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_FRACTAL_NZ, {1, (maxSeq + 15) / 16,
-                                                  (maxSeq + 15) / 16 * 16, 16}},                       // mask
-        {TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {}},                                       // optional alibi coeff
+        {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_FRACTAL_NZ, {DEFAULT_BATCH, (qHead * edim + 15) / 16, qnTokens, 16}}, // q
+        {TENSOR_DTYPE_INT64, TENSOR_FORMAT_ND, {}},                                                                // k
+        {TENSOR_DTYPE_INT64, TENSOR_FORMAT_ND, {}},                                                                // v
+        {TENSOR_DTYPE_UINT32, TENSOR_FORMAT_ND, {1}},                                                           // layer
+        {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_FRACTAL_NZ, {1, (maxSeq + 15) / 16, (maxSeq + 15) / 16 * 16, 16}}, // mask
+        {TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {}},   // optional alibi coeff
         {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {}}, // optional logn for scale attention score
     };
     SVector<std::string> inDataFiles = Mki::Test::GetInDataFiles(atbHomeDir, subDir);
     Status status = opTest.RunWithDataFileKVPtr(opDesc, inTensorDesc, inDataFiles);
+    FreeKvDeviceCache(opTest);
     ASSERT_EQ(status.Ok(), true);
 }
 
 TEST(TestFlashAttentionNz, FlashAttentionTestKVPtr_alibimask_dim4)
 {
-        // should generate data first
+    // should generate data first
     CHECK_DEVICE_VERSION_ASCEND310P();
     const char *atbHome = std::getenv("ATB_HOME_PATH");
     ASSERT_NE(atbHome, nullptr);
     std::string atbHomeDir(atbHome);
     std::string subDir = "attention_nz";
-    std::string dataGen = "python3 " + atbHomeDir + "/../../../tests/unittest/kernels/mix/" + 
-                          subDir + "/data/unpad_FA_nz_data_gen_renew.py 16 1024 12 1 12 128 2048 0 1 4 0 0";
+    std::string dataGen = "python3 " + atbHomeDir + "/../../../tests/unittest/kernels/mix/" + subDir +
+                          "/data/unpad_FA_nz_data_gen_renew.py 16 1024 12 1 12 128 2048 0 1 4 0 0";
     int ret = system(dataGen.c_str());
     ASSERT_EQ(WEXITSTATUS(ret), 0);
     Mki::Test::MkiOpTest opTest;
@@ -191,7 +214,7 @@ TEST(TestFlashAttentionNz, FlashAttentionTestKVPtr_alibimask_dim4)
     uint32_t edim = scalars[1];
     uint32_t qHead = scalars[2];
     uint32_t kvHead = scalars[3];
-    uint32_t maxSeq = scalars[4];  
+    uint32_t maxSeq = scalars[4];
     std::vector<int32_t> q_seqlen(batch, 0);
     std::vector<int32_t> kv_seqlen(batch, 0);
     PrepareVectors(q_seqlen, kv_seqlen, opTest, atbHomeDir, subDir);
@@ -203,12 +226,13 @@ TEST(TestFlashAttentionNz, FlashAttentionTestKVPtr_alibimask_dim4)
     std::vector<uint32_t> expect_high(((qHead * edim + 15) / 16) * qnTokens * 16, 0);
     PrepareExpect(expect, expect_high, opTest, atbHomeDir, subDir);
     opTest.Golden(std::bind(FlashAttentionNzGolden, expect.data(), expect_high.data(), std::placeholders::_1));
-    
-    TensorDesc kvTensorDesc = {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_FRACTAL_NZ, {(edim * kvHead + 15)/ 16, (maxSeq + 15) / 16 * 16, 16}};
+
+    TensorDesc kvTensorDesc = {
+        TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_FRACTAL_NZ, {(edim * kvHead + 15) / 16, (maxSeq + 15) / 16 * 16, 16}};
     std::vector<std::string> kvFiles;
     PrepareKvFiles(batch, kvFiles, opTest, atbHomeDir, subDir);
     opTest.PrepareKVcacheBatchwiseTensors(batch, kvTensorDesc, kvFiles);
-    
+
     OpParam::UnpadFlashAttentionNz opParam;
     opParam.type = OpParam::UnpadFlashAttentionNz::UNPAD_FLASH_ATTENTION_NZ_DECODER;
     opParam.qSeqLen = q_seqlen;
@@ -220,33 +244,34 @@ TEST(TestFlashAttentionNz, FlashAttentionTestKVPtr_alibimask_dim4)
     opParam.vTensorList = opTest.vCacheBatchWise;
     opParam.maskType = OpParam::UnpadFlashAttentionNz::MASK_TYPE_ALIBI;
     Mki::Test::UtOpDesc opDesc = {"UnpadFlashAttentionNzOperation", opParam};
-    
+
     SVector<TensorDesc> inTensorDesc = {
-        {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_FRACTAL_NZ, {DEFAULT_BATCH, (qHead * edim + 15) / 16,
-                                                  qnTokens, 16}},       // q
-        {TENSOR_DTYPE_INT64, TENSOR_FORMAT_ND, {}}, // k
-        {TENSOR_DTYPE_INT64, TENSOR_FORMAT_ND, {}}, // v
-        {TENSOR_DTYPE_UINT32, TENSOR_FORMAT_ND, {1}},                                     // layer
-        {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_FRACTAL_NZ, {batch * kvHead, (maxSeq + 15) / 16,
-                                                  (maxSeq + 15) / 16 * 16, 16}},                       // mask
-        {TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {}},                                       // optional alibi coeff
-        {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {}}, // optional logn for scale attention score
+        {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_FRACTAL_NZ, {DEFAULT_BATCH, (qHead * edim + 15) / 16, qnTokens, 16}}, // q
+        {TENSOR_DTYPE_INT64, TENSOR_FORMAT_ND, {}},                                                                // k
+        {TENSOR_DTYPE_INT64, TENSOR_FORMAT_ND, {}},                                                                // v
+        {TENSOR_DTYPE_UINT32, TENSOR_FORMAT_ND, {1}}, // layer
+        {TENSOR_DTYPE_FLOAT16,
+         TENSOR_FORMAT_FRACTAL_NZ,
+         {batch * kvHead, (maxSeq + 15) / 16, (maxSeq + 15) / 16 * 16, 16}}, // mask
+        {TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {}},                          // optional alibi coeff
+        {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {}},                        // optional logn for scale attention score
     };
     SVector<std::string> inDataFiles = Mki::Test::GetInDataFiles(atbHomeDir, subDir);
     Status status = opTest.RunWithDataFileKVPtr(opDesc, inTensorDesc, inDataFiles);
+    FreeKvDeviceCache(opTest);
     ASSERT_EQ(status.Ok(), true);
 }
 
 TEST(TestFlashAttentionNz, FlashAttentionTestKVPtr_alibimask_dim3)
 {
-        // should generate data first
+    // should generate data first
     CHECK_DEVICE_VERSION_ASCEND310P();
     const char *atbHome = std::getenv("ATB_HOME_PATH");
     ASSERT_NE(atbHome, nullptr);
     std::string atbHomeDir(atbHome);
     std::string subDir = "attention_nz";
-    std::string dataGen = "python3 " + atbHomeDir + "/../../../tests/unittest/kernels/mix/" + 
-                          subDir + "/data/unpad_FA_nz_data_gen_renew.py 28 88 32 1 32 128 256 0 1 3 0 0";
+    std::string dataGen = "python3 " + atbHomeDir + "/../../../tests/unittest/kernels/mix/" + subDir +
+                          "/data/unpad_FA_nz_data_gen_renew.py 28 88 32 1 32 128 256 0 1 3 0 0";
     int ret = system(dataGen.c_str());
     ASSERT_EQ(WEXITSTATUS(ret), 0);
     Mki::Test::MkiOpTest opTest;
@@ -256,7 +281,7 @@ TEST(TestFlashAttentionNz, FlashAttentionTestKVPtr_alibimask_dim3)
     uint32_t edim = scalars[1];
     uint32_t qHead = scalars[2];
     uint32_t kvHead = scalars[3];
-    uint32_t maxSeq = scalars[4];  
+    uint32_t maxSeq = scalars[4];
     std::vector<int32_t> q_seqlen(batch, 0);
     std::vector<int32_t> kv_seqlen(batch, 0);
     PrepareVectors(q_seqlen, kv_seqlen, opTest, atbHomeDir, subDir);
@@ -268,12 +293,13 @@ TEST(TestFlashAttentionNz, FlashAttentionTestKVPtr_alibimask_dim3)
     std::vector<uint32_t> expect_high(((qHead * edim + 15) / 16) * qnTokens * 16, 0);
     PrepareExpect(expect, expect_high, opTest, atbHomeDir, subDir);
     opTest.Golden(std::bind(FlashAttentionNzGolden, expect.data(), expect_high.data(), std::placeholders::_1));
-    
-    TensorDesc kvTensorDesc = {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_FRACTAL_NZ, {(edim * kvHead + 15)/ 16, (maxSeq + 15) / 16 * 16, 16}};
+
+    TensorDesc kvTensorDesc = {
+        TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_FRACTAL_NZ, {(edim * kvHead + 15) / 16, (maxSeq + 15) / 16 * 16, 16}};
     std::vector<std::string> kvFiles;
     PrepareKvFiles(batch, kvFiles, opTest, atbHomeDir, subDir);
     opTest.PrepareKVcacheBatchwiseTensors(batch, kvTensorDesc, kvFiles);
-    
+
     OpParam::UnpadFlashAttentionNz opParam;
     opParam.type = OpParam::UnpadFlashAttentionNz::UNPAD_FLASH_ATTENTION_NZ_DECODER;
     opParam.qSeqLen = q_seqlen;
@@ -285,20 +311,21 @@ TEST(TestFlashAttentionNz, FlashAttentionTestKVPtr_alibimask_dim3)
     opParam.vTensorList = opTest.vCacheBatchWise;
     opParam.maskType = OpParam::UnpadFlashAttentionNz::MASK_TYPE_ALIBI;
     Mki::Test::UtOpDesc opDesc = {"UnpadFlashAttentionNzOperation", opParam};
-    
+
     SVector<TensorDesc> inTensorDesc = {
-        {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_FRACTAL_NZ, {DEFAULT_BATCH, (qHead * edim + 15) / 16,
-                                                  qnTokens, 16}},       // q
-        {TENSOR_DTYPE_INT64, TENSOR_FORMAT_ND, {}}, // k
-        {TENSOR_DTYPE_INT64, TENSOR_FORMAT_ND, {}}, // v
-        {TENSOR_DTYPE_UINT32, TENSOR_FORMAT_ND, {1}},                                     // layer
-        {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_FRACTAL_NZ, {kvHead, (maxSeq + 15) / 16,
-                                                  (maxSeq + 15) / 16 * 16, 16}},                       // mask
-        {TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {}},                                       // optional alibi coeff
-        {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {}}, // optional logn for scale attention score
+        {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_FRACTAL_NZ, {DEFAULT_BATCH, (qHead * edim + 15) / 16, qnTokens, 16}}, // q
+        {TENSOR_DTYPE_INT64, TENSOR_FORMAT_ND, {}},                                                                // k
+        {TENSOR_DTYPE_INT64, TENSOR_FORMAT_ND, {}},                                                                // v
+        {TENSOR_DTYPE_UINT32, TENSOR_FORMAT_ND, {1}}, // layer
+        {TENSOR_DTYPE_FLOAT16,
+         TENSOR_FORMAT_FRACTAL_NZ,
+         {kvHead, (maxSeq + 15) / 16, (maxSeq + 15) / 16 * 16, 16}}, // mask
+        {TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {}},                  // optional alibi coeff
+        {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {}},                // optional logn for scale attention score
     };
     SVector<std::string> inDataFiles = Mki::Test::GetInDataFiles(atbHomeDir, subDir);
     Status status = opTest.RunWithDataFileKVPtr(opDesc, inTensorDesc, inDataFiles);
+    FreeKvDeviceCache(opTest);
     ASSERT_EQ(status.Ok(), true);
 }
 /**
@@ -316,19 +343,24 @@ TEST(TestFlashAttentionNz, TestFlashAttentionNzCanSupport)
     int64_t kvRealHeads = kvHeads > 0 ? kvHeads : headnum;
     int64_t qntokens = 256;
     LaunchParam launchParam;
-    launchParam.AddInTensor({TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_FRACTAL_NZ, {batch, (headnum * edim + 15) / 16,
-                                                                         (qntokens + 15) / 16 * 16, 16}});
-    launchParam.AddInTensor({TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_FRACTAL_NZ, {layer, batch, (edim * kvRealHeads + 15)/ 16,
-                                                                         (maxSeqlen + 15) / 16 * 16, 16}});
-    launchParam.AddInTensor({TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_FRACTAL_NZ, {layer, batch, (edim * kvRealHeads + 15)/ 16,
-                                                                         (maxSeqlen + 15) / 16 * 16, 16}});
+    launchParam.AddInTensor({TENSOR_DTYPE_FLOAT16,
+                             TENSOR_FORMAT_FRACTAL_NZ,
+                             {batch, (headnum * edim + 15) / 16, (qntokens + 15) / 16 * 16, 16}});
+    launchParam.AddInTensor({TENSOR_DTYPE_FLOAT16,
+                             TENSOR_FORMAT_FRACTAL_NZ,
+                             {layer, batch, (edim * kvRealHeads + 15) / 16, (maxSeqlen + 15) / 16 * 16, 16}});
+    launchParam.AddInTensor({TENSOR_DTYPE_FLOAT16,
+                             TENSOR_FORMAT_FRACTAL_NZ,
+                             {layer, batch, (edim * kvRealHeads + 15) / 16, (maxSeqlen + 15) / 16 * 16, 16}});
     launchParam.AddInTensor({TENSOR_DTYPE_UINT32, TENSOR_FORMAT_ND, {1}});
-    launchParam.AddInTensor({TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_FRACTAL_NZ, {batch, (maxSeqlen + 15) / 16,
-                                                                          (maxSeqlen + 15) / 16 * 16, 16}}); // mask
+    launchParam.AddInTensor({TENSOR_DTYPE_FLOAT16,
+                             TENSOR_FORMAT_FRACTAL_NZ,
+                             {batch, (maxSeqlen + 15) / 16, (maxSeqlen + 15) / 16 * 16, 16}}); // mask
     launchParam.AddInTensor({TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {}});
     launchParam.AddInTensor({TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {}}); // optional logn for scale attention score
-    launchParam.AddOutTensor({TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_FRACTAL_NZ, {batch, (headnum * edim + 15) / 16,
-                                                                          (qntokens + 15) / 16 * 16, 16}});
+    launchParam.AddOutTensor({TENSOR_DTYPE_FLOAT16,
+                              TENSOR_FORMAT_FRACTAL_NZ,
+                              {batch, (headnum * edim + 15) / 16, (qntokens + 15) / 16 * 16, 16}});
     OpParam::UnpadFlashAttentionNz opParam;
     opParam.type = OpParam::UnpadFlashAttentionNz::UNPAD_FLASH_ATTENTION_NZ;
     opParam.kvSeqLen = {maxSeqlen};
@@ -365,19 +397,24 @@ TEST(TestFlashAttentionNz, TestFlashAttentionNzInitHostLaunchBuffer)
     int64_t kvRealHeads = kvHeads > 0 ? kvHeads : headnum;
     int64_t qntokens = 256;
     LaunchParam launchParam;
-    launchParam.AddInTensor({TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_FRACTAL_NZ, {batch, (headnum * edim + 15) / 16,
-                                                                         (qntokens + 15) / 16 * 16, 16}});
-    launchParam.AddInTensor({TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_FRACTAL_NZ, {layer, batch, (edim * kvRealHeads + 15)/ 16,
-                                                                         (maxSeqlen + 15) / 16 * 16, 16}});
-    launchParam.AddInTensor({TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_FRACTAL_NZ, {layer, batch, (edim * kvRealHeads + 15)/ 16,
-                                                                         (maxSeqlen + 15) / 16 * 16, 16}});
+    launchParam.AddInTensor({TENSOR_DTYPE_FLOAT16,
+                             TENSOR_FORMAT_FRACTAL_NZ,
+                             {batch, (headnum * edim + 15) / 16, (qntokens + 15) / 16 * 16, 16}});
+    launchParam.AddInTensor({TENSOR_DTYPE_FLOAT16,
+                             TENSOR_FORMAT_FRACTAL_NZ,
+                             {layer, batch, (edim * kvRealHeads + 15) / 16, (maxSeqlen + 15) / 16 * 16, 16}});
+    launchParam.AddInTensor({TENSOR_DTYPE_FLOAT16,
+                             TENSOR_FORMAT_FRACTAL_NZ,
+                             {layer, batch, (edim * kvRealHeads + 15) / 16, (maxSeqlen + 15) / 16 * 16, 16}});
     launchParam.AddInTensor({TENSOR_DTYPE_UINT32, TENSOR_FORMAT_ND, {1}});
-    launchParam.AddInTensor({TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_FRACTAL_NZ, {batch, (maxSeqlen + 15) / 16,
-                                                                          (maxSeqlen + 15) / 16 * 16, 16}}); // mask
+    launchParam.AddInTensor({TENSOR_DTYPE_FLOAT16,
+                             TENSOR_FORMAT_FRACTAL_NZ,
+                             {batch, (maxSeqlen + 15) / 16, (maxSeqlen + 15) / 16 * 16, 16}}); // mask
     launchParam.AddInTensor({TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {}});
-    launchParam.AddInTensor({TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {}}); // optional logn for scale attention score                                        
-    launchParam.AddOutTensor({TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_FRACTAL_NZ, {batch, (headnum * edim + 15) / 16,
-                                                                          (qntokens + 15) / 16 * 16, 16}});
+    launchParam.AddInTensor({TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {}}); // optional logn for scale attention score
+    launchParam.AddOutTensor({TENSOR_DTYPE_FLOAT16,
+                              TENSOR_FORMAT_FRACTAL_NZ,
+                              {batch, (headnum * edim + 15) / 16, (qntokens + 15) / 16 * 16, 16}});
     OpParam::UnpadFlashAttentionNz opParam;
     opParam.type = OpParam::UnpadFlashAttentionNz::UNPAD_FLASH_ATTENTION_NZ;
     Mki::Test::UtOpDesc opDesc = {"UnpadFlashAttentionNzOperation", opParam};
@@ -442,19 +479,24 @@ TEST(TestFlashAttentionNz, TestFlashAttentionNzTiling)
     int64_t kvRealHeads = kvHeads > 0 ? kvHeads : headnum;
     int64_t qntokens = 256;
     LaunchParam launchParam;
-    launchParam.AddInTensor({TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_FRACTAL_NZ, {batch, (headnum * edim + 15) / 16,
-                                                                         (qntokens + 15) / 16 * 16, 16}});
-    launchParam.AddInTensor({TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_FRACTAL_NZ, {layer, batch, (edim * kvRealHeads + 15)/ 16,
-                                                                         (maxSeqlen + 15) / 16 * 16, 16}});
-    launchParam.AddInTensor({TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_FRACTAL_NZ, {layer, batch, (edim * kvRealHeads + 15)/ 16,
-                                                                         (maxSeqlen + 15) / 16 * 16, 16}});
+    launchParam.AddInTensor({TENSOR_DTYPE_FLOAT16,
+                             TENSOR_FORMAT_FRACTAL_NZ,
+                             {batch, (headnum * edim + 15) / 16, (qntokens + 15) / 16 * 16, 16}});
+    launchParam.AddInTensor({TENSOR_DTYPE_FLOAT16,
+                             TENSOR_FORMAT_FRACTAL_NZ,
+                             {layer, batch, (edim * kvRealHeads + 15) / 16, (maxSeqlen + 15) / 16 * 16, 16}});
+    launchParam.AddInTensor({TENSOR_DTYPE_FLOAT16,
+                             TENSOR_FORMAT_FRACTAL_NZ,
+                             {layer, batch, (edim * kvRealHeads + 15) / 16, (maxSeqlen + 15) / 16 * 16, 16}});
     launchParam.AddInTensor({TENSOR_DTYPE_UINT32, TENSOR_FORMAT_ND, {1}});
-    launchParam.AddInTensor({TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_FRACTAL_NZ, {batch, (maxSeqlen + 15) / 16,
-                                                                          (maxSeqlen + 15) / 16 * 16, 16}}); // mask
+    launchParam.AddInTensor({TENSOR_DTYPE_FLOAT16,
+                             TENSOR_FORMAT_FRACTAL_NZ,
+                             {batch, (maxSeqlen + 15) / 16, (maxSeqlen + 15) / 16 * 16, 16}}); // mask
     launchParam.AddInTensor({TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {}});
     launchParam.AddInTensor({TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {}}); // optional logn for scale attention score
-    launchParam.AddOutTensor({TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_FRACTAL_NZ, {batch, (headnum * edim + 15) / 16,
-                                                                          (qntokens + 15) / 16 * 16, 16}});
+    launchParam.AddOutTensor({TENSOR_DTYPE_FLOAT16,
+                              TENSOR_FORMAT_FRACTAL_NZ,
+                              {batch, (headnum * edim + 15) / 16, (qntokens + 15) / 16 * 16, 16}});
     OpParam::UnpadFlashAttentionNz opParam;
     opParam.type = OpParam::UnpadFlashAttentionNz::UNPAD_FLASH_ATTENTION_NZ;
     opParam.headSize = headnum;
@@ -490,19 +532,24 @@ TEST(TestFlashAttentionNz, TestFlashAttentionNzGetBestKernel)
     int64_t kvRealHeads = kvHeads > 0 ? kvHeads : headnum;
     int64_t qntokens = 256;
     LaunchParam launchParam;
-    launchParam.AddInTensor({TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_FRACTAL_NZ, {batch, (headnum * edim + 15) / 16,
-                                                                         (qntokens + 15) / 16 * 16, 16}});
-    launchParam.AddInTensor({TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_FRACTAL_NZ, {layer, batch, (edim * kvRealHeads + 15)/ 16,
-                                                                         (maxSeqlen + 15) / 16 * 16, 16}});
-    launchParam.AddInTensor({TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_FRACTAL_NZ, {layer, batch, (edim * kvRealHeads + 15)/ 16,
-                                                                         (maxSeqlen + 15) / 16 * 16, 16}});
+    launchParam.AddInTensor({TENSOR_DTYPE_FLOAT16,
+                             TENSOR_FORMAT_FRACTAL_NZ,
+                             {batch, (headnum * edim + 15) / 16, (qntokens + 15) / 16 * 16, 16}});
+    launchParam.AddInTensor({TENSOR_DTYPE_FLOAT16,
+                             TENSOR_FORMAT_FRACTAL_NZ,
+                             {layer, batch, (edim * kvRealHeads + 15) / 16, (maxSeqlen + 15) / 16 * 16, 16}});
+    launchParam.AddInTensor({TENSOR_DTYPE_FLOAT16,
+                             TENSOR_FORMAT_FRACTAL_NZ,
+                             {layer, batch, (edim * kvRealHeads + 15) / 16, (maxSeqlen + 15) / 16 * 16, 16}});
     launchParam.AddInTensor({TENSOR_DTYPE_UINT32, TENSOR_FORMAT_ND, {1}});
-    launchParam.AddInTensor({TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_FRACTAL_NZ, {batch, (maxSeqlen + 15) / 16,
-                                                                          (maxSeqlen + 15) / 16 * 16, 16}}); // mask
+    launchParam.AddInTensor({TENSOR_DTYPE_FLOAT16,
+                             TENSOR_FORMAT_FRACTAL_NZ,
+                             {batch, (maxSeqlen + 15) / 16, (maxSeqlen + 15) / 16 * 16, 16}}); // mask
     launchParam.AddInTensor({TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {}});
     launchParam.AddInTensor({TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {}}); // optional logn for scale attention score
-    launchParam.AddOutTensor({TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_FRACTAL_NZ, {batch, (headnum * edim + 15) / 16,
-                                                                          (qntokens + 15) / 16 * 16, 16}});
+    launchParam.AddOutTensor({TENSOR_DTYPE_FLOAT16,
+                              TENSOR_FORMAT_FRACTAL_NZ,
+                              {batch, (headnum * edim + 15) / 16, (qntokens + 15) / 16 * 16, 16}});
     OpParam::UnpadFlashAttentionNz opParam;
     opParam.type = OpParam::UnpadFlashAttentionNz::UNPAD_FLASH_ATTENTION_NZ;
     Mki::Test::UtOpDesc opDesc = {"UnpadFlashAttentionNzOperation", opParam};
@@ -526,22 +573,28 @@ TEST(TestFlashAttentionNz, TestFlashAttentionNzInferShape)
     int64_t kvRealHeads = kvHeads > 0 ? kvHeads : headnum;
     int64_t qntokens = 256;
     AtbOps::SVector<AtbOps::Tensor> outTensor;
-    outTensor.push_back({TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_FRACTAL_NZ, {batch, (headnum * edim + 15) / 16,
-                                                                          (qntokens + 15) / 16 * 16, 16}});
+    outTensor.push_back({TENSOR_DTYPE_FLOAT16,
+                         TENSOR_FORMAT_FRACTAL_NZ,
+                         {batch, (headnum * edim + 15) / 16, (qntokens + 15) / 16 * 16, 16}});
     LaunchParam launchParam;
-    launchParam.AddInTensor({TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_FRACTAL_NZ, {batch, (headnum * edim + 15) / 16,
-                                                                         (qntokens + 15) / 16 * 16, 16}});
-    launchParam.AddInTensor({TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_FRACTAL_NZ, {layer, batch, (edim * kvRealHeads + 15)/ 16,
-                                                                         (maxSeqlen + 15) / 16 * 16, 16}});
-    launchParam.AddInTensor({TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_FRACTAL_NZ, {layer, batch, (edim * kvRealHeads + 15)/ 16,
-                                                                         (maxSeqlen + 15) / 16 * 16, 16}});
+    launchParam.AddInTensor({TENSOR_DTYPE_FLOAT16,
+                             TENSOR_FORMAT_FRACTAL_NZ,
+                             {batch, (headnum * edim + 15) / 16, (qntokens + 15) / 16 * 16, 16}});
+    launchParam.AddInTensor({TENSOR_DTYPE_FLOAT16,
+                             TENSOR_FORMAT_FRACTAL_NZ,
+                             {layer, batch, (edim * kvRealHeads + 15) / 16, (maxSeqlen + 15) / 16 * 16, 16}});
+    launchParam.AddInTensor({TENSOR_DTYPE_FLOAT16,
+                             TENSOR_FORMAT_FRACTAL_NZ,
+                             {layer, batch, (edim * kvRealHeads + 15) / 16, (maxSeqlen + 15) / 16 * 16, 16}});
     launchParam.AddInTensor({TENSOR_DTYPE_UINT32, TENSOR_FORMAT_ND, {1}});
-    launchParam.AddInTensor({TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_FRACTAL_NZ, {batch, (maxSeqlen + 15) / 16,
-                                                                          (maxSeqlen + 15) / 16 * 16, 16}}); // mask
+    launchParam.AddInTensor({TENSOR_DTYPE_FLOAT16,
+                             TENSOR_FORMAT_FRACTAL_NZ,
+                             {batch, (maxSeqlen + 15) / 16, (maxSeqlen + 15) / 16 * 16, 16}}); // mask
     launchParam.AddInTensor({TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {}});
     launchParam.AddInTensor({TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {}}); // optional logn for scale attention score
-    launchParam.AddOutTensor({TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_FRACTAL_NZ, {batch, (headnum * edim + 15) / 16,
-                                                                          (qntokens + 15) / 16 * 16, 16}});
+    launchParam.AddOutTensor({TENSOR_DTYPE_FLOAT16,
+                              TENSOR_FORMAT_FRACTAL_NZ,
+                              {batch, (headnum * edim + 15) / 16, (qntokens + 15) / 16 * 16, 16}});
     OpParam::UnpadFlashAttentionNz opParam;
     opParam.type = OpParam::UnpadFlashAttentionNz::UNPAD_FLASH_ATTENTION_NZ;
     opParam.kvSeqLen = {maxSeqlen};
@@ -581,19 +634,24 @@ TEST(TestFlashAttentionNz, TestFlashAttentionNzInferShapeFailed)
     AtbOps::SVector<AtbOps::Tensor> outTensor;
     outTensor.push_back({TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {1, 1}});
     LaunchParam launchParam;
-    launchParam.AddInTensor({TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_FRACTAL_NZ, {batch, (headnum * edim + 15) / 16,
-                                                                         (qntokens + 15) / 16 * 16, 16}});
-    launchParam.AddInTensor({TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_FRACTAL_NZ, {layer, batch, (edim * kvRealHeads + 15)/ 16,
-                                                                         (maxSeqlen + 15) / 16 * 16, 16}});
-    launchParam.AddInTensor({TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_FRACTAL_NZ, {layer, batch, (edim * kvRealHeads + 15)/ 16,
-                                                                         (maxSeqlen + 15) / 16 * 16, 16}});
+    launchParam.AddInTensor({TENSOR_DTYPE_FLOAT16,
+                             TENSOR_FORMAT_FRACTAL_NZ,
+                             {batch, (headnum * edim + 15) / 16, (qntokens + 15) / 16 * 16, 16}});
+    launchParam.AddInTensor({TENSOR_DTYPE_FLOAT16,
+                             TENSOR_FORMAT_FRACTAL_NZ,
+                             {layer, batch, (edim * kvRealHeads + 15) / 16, (maxSeqlen + 15) / 16 * 16, 16}});
+    launchParam.AddInTensor({TENSOR_DTYPE_FLOAT16,
+                             TENSOR_FORMAT_FRACTAL_NZ,
+                             {layer, batch, (edim * kvRealHeads + 15) / 16, (maxSeqlen + 15) / 16 * 16, 16}});
     launchParam.AddInTensor({TENSOR_DTYPE_UINT32, TENSOR_FORMAT_ND, {1}});
-    launchParam.AddInTensor({TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_FRACTAL_NZ, {batch, (maxSeqlen + 15) / 16,
-                                                                          (maxSeqlen + 15) / 16 * 16, 16}}); // mask
+    launchParam.AddInTensor({TENSOR_DTYPE_FLOAT16,
+                             TENSOR_FORMAT_FRACTAL_NZ,
+                             {batch, (maxSeqlen + 15) / 16, (maxSeqlen + 15) / 16 * 16, 16}}); // mask
     launchParam.AddInTensor({TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {}});
     launchParam.AddInTensor({TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {}}); // optional logn for scale attention score
-    launchParam.AddOutTensor({TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_FRACTAL_NZ, {batch, (headnum * edim + 15) / 16,
-                                                                          (qntokens + 15) / 16 * 16, 16}});
+    launchParam.AddOutTensor({TENSOR_DTYPE_FLOAT16,
+                              TENSOR_FORMAT_FRACTAL_NZ,
+                              {batch, (headnum * edim + 15) / 16, (qntokens + 15) / 16 * 16, 16}});
     OpParam::UnpadFlashAttentionNz opParam;
     opParam.type = OpParam::UnpadFlashAttentionNz::UNPAD_FLASH_ATTENTION_NZ;
     opParam.kvSeqLen = {maxSeqlen};
@@ -618,14 +676,14 @@ TEST(TestFlashAttentionNz, TestFlashAttentionNzInferShapeFailed)
 
 TEST(TestFlashAttentionNz, FlashAttentionTestKVPtr_alibimask_dim4_BNSD)
 {
-        // should generate data first
+    // should generate data first
     CHECK_DEVICE_VERSION_ASCEND310P();
     const char *atbHome = std::getenv("ATB_HOME_PATH");
     ASSERT_NE(atbHome, nullptr);
     std::string atbHomeDir(atbHome);
     std::string subDir = "attention_nz";
-    std::string dataGen = "python3 " + atbHomeDir + "/../../../tests/unittest/kernels/mix/" + 
-                          subDir + "/data/unpad_FA_nz_data_gen_renew.py 16 1024 12 1 12 128 2048 0 1 4 0 1";
+    std::string dataGen = "python3 " + atbHomeDir + "/../../../tests/unittest/kernels/mix/" + subDir +
+                          "/data/unpad_FA_nz_data_gen_renew.py 16 1024 12 1 12 128 2048 0 1 4 0 1";
     int ret = system(dataGen.c_str());
     ASSERT_EQ(WEXITSTATUS(ret), 0);
     Mki::Test::MkiOpTest opTest;
@@ -635,7 +693,7 @@ TEST(TestFlashAttentionNz, FlashAttentionTestKVPtr_alibimask_dim4_BNSD)
     uint32_t edim = scalars[1];
     uint32_t qHead = scalars[2];
     uint32_t kvHead = scalars[3];
-    uint32_t maxSeq = scalars[4];  
+    uint32_t maxSeq = scalars[4];
     std::vector<int32_t> q_seqlen(batch, 0);
     std::vector<int32_t> kv_seqlen(batch, 0);
     PrepareVectors(q_seqlen, kv_seqlen, opTest, atbHomeDir, subDir);
@@ -647,12 +705,13 @@ TEST(TestFlashAttentionNz, FlashAttentionTestKVPtr_alibimask_dim4_BNSD)
     std::vector<uint32_t> expect_high(((qHead * edim + 15) / 16) * qnTokens * 16, 0);
     PrepareExpect(expect, expect_high, opTest, atbHomeDir, subDir);
     opTest.Golden(std::bind(FlashAttentionNzGolden, expect.data(), expect_high.data(), std::placeholders::_1));
-    
-    TensorDesc kvTensorDesc = {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_FRACTAL_NZ, {(edim * kvHead + 15)/ 16, (maxSeq + 15) / 16 * 16, 16}};
+
+    TensorDesc kvTensorDesc = {
+        TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_FRACTAL_NZ, {(edim * kvHead + 15) / 16, (maxSeq + 15) / 16 * 16, 16}};
     std::vector<std::string> kvFiles;
     PrepareKvFiles(batch, kvFiles, opTest, atbHomeDir, subDir);
     opTest.PrepareKVcacheBatchwiseTensors(batch, kvTensorDesc, kvFiles);
-    
+
     OpParam::UnpadFlashAttentionNz opParam;
     opParam.type = OpParam::UnpadFlashAttentionNz::UNPAD_FLASH_ATTENTION_NZ_DECODER;
     opParam.qSeqLen = q_seqlen;
@@ -665,33 +724,34 @@ TEST(TestFlashAttentionNz, FlashAttentionTestKVPtr_alibimask_dim4_BNSD)
     opParam.maskType = OpParam::UnpadFlashAttentionNz::MASK_TYPE_ALIBI;
     opParam.dataDimOrder = OpParam::UnpadFlashAttentionNz::TYPE_BNSD;
     Mki::Test::UtOpDesc opDesc = {"UnpadFlashAttentionNzOperation", opParam};
-    
+
     SVector<TensorDesc> inTensorDesc = {
-        {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_FRACTAL_NZ, {DEFAULT_BATCH, (qHead * edim + 15) / 16,
-                                                  qnTokens, 16}},       // q
-        {TENSOR_DTYPE_INT64, TENSOR_FORMAT_ND, {}}, // k
-        {TENSOR_DTYPE_INT64, TENSOR_FORMAT_ND, {}}, // v
-        {TENSOR_DTYPE_UINT32, TENSOR_FORMAT_ND, {1}},                                     // layer
-        {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_FRACTAL_NZ, {batch * kvHead, (maxSeq + 15) / 16,
-                                                  (maxSeq + 15) / 16 * 16, 16}},                       // mask
-        {TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {}},                                       // optional alibi coeff
-        {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {}}, // optional logn for scale attention score
+        {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_FRACTAL_NZ, {DEFAULT_BATCH, (qHead * edim + 15) / 16, qnTokens, 16}}, // q
+        {TENSOR_DTYPE_INT64, TENSOR_FORMAT_ND, {}},                                                                // k
+        {TENSOR_DTYPE_INT64, TENSOR_FORMAT_ND, {}},                                                                // v
+        {TENSOR_DTYPE_UINT32, TENSOR_FORMAT_ND, {1}}, // layer
+        {TENSOR_DTYPE_FLOAT16,
+         TENSOR_FORMAT_FRACTAL_NZ,
+         {batch * kvHead, (maxSeq + 15) / 16, (maxSeq + 15) / 16 * 16, 16}}, // mask
+        {TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {}},                          // optional alibi coeff
+        {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {}},                        // optional logn for scale attention score
     };
     SVector<std::string> inDataFiles = Mki::Test::GetInDataFiles(atbHomeDir, subDir);
     Status status = opTest.RunWithDataFileKVPtr(opDesc, inTensorDesc, inDataFiles);
+    FreeKvDeviceCache(opTest);
     ASSERT_EQ(status.Ok(), true);
 }
 
 TEST(TestFlashAttentionNz, FlashAttentionTestKVPtr_alibimask_dim3_BNSD)
 {
-        // should generate data first
+    // should generate data first
     CHECK_DEVICE_VERSION_ASCEND310P();
     const char *atbHome = std::getenv("ATB_HOME_PATH");
     ASSERT_NE(atbHome, nullptr);
     std::string atbHomeDir(atbHome);
     std::string subDir = "attention_nz";
-    std::string dataGen = "python3 " + atbHomeDir + "/../../../tests/unittest/kernels/mix/" + 
-                          subDir + "/data/unpad_FA_nz_data_gen_renew.py 28 88 32 1 32 128 256 0 1 3 0 1";
+    std::string dataGen = "python3 " + atbHomeDir + "/../../../tests/unittest/kernels/mix/" + subDir +
+                          "/data/unpad_FA_nz_data_gen_renew.py 28 88 32 1 32 128 256 0 1 3 0 1";
     int ret = system(dataGen.c_str());
     ASSERT_EQ(WEXITSTATUS(ret), 0);
     Mki::Test::MkiOpTest opTest;
@@ -701,7 +761,7 @@ TEST(TestFlashAttentionNz, FlashAttentionTestKVPtr_alibimask_dim3_BNSD)
     uint32_t edim = scalars[1];
     uint32_t qHead = scalars[2];
     uint32_t kvHead = scalars[3];
-    uint32_t maxSeq = scalars[4];  
+    uint32_t maxSeq = scalars[4];
     std::vector<int32_t> q_seqlen(batch, 0);
     std::vector<int32_t> kv_seqlen(batch, 0);
     PrepareVectors(q_seqlen, kv_seqlen, opTest, atbHomeDir, subDir);
@@ -713,12 +773,13 @@ TEST(TestFlashAttentionNz, FlashAttentionTestKVPtr_alibimask_dim3_BNSD)
     std::vector<uint32_t> expect_high(((qHead * edim + 15) / 16) * qnTokens * 16, 0);
     PrepareExpect(expect, expect_high, opTest, atbHomeDir, subDir);
     opTest.Golden(std::bind(FlashAttentionNzGolden, expect.data(), expect_high.data(), std::placeholders::_1));
-    
-    TensorDesc kvTensorDesc = {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_FRACTAL_NZ, {(edim * kvHead + 15)/ 16, (maxSeq + 15) / 16 * 16, 16}};
+
+    TensorDesc kvTensorDesc = {
+        TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_FRACTAL_NZ, {(edim * kvHead + 15) / 16, (maxSeq + 15) / 16 * 16, 16}};
     std::vector<std::string> kvFiles;
     PrepareKvFiles(batch, kvFiles, opTest, atbHomeDir, subDir);
     opTest.PrepareKVcacheBatchwiseTensors(batch, kvTensorDesc, kvFiles);
-    
+
     OpParam::UnpadFlashAttentionNz opParam;
     opParam.type = OpParam::UnpadFlashAttentionNz::UNPAD_FLASH_ATTENTION_NZ_DECODER;
     opParam.qSeqLen = q_seqlen;
@@ -731,19 +792,20 @@ TEST(TestFlashAttentionNz, FlashAttentionTestKVPtr_alibimask_dim3_BNSD)
     opParam.maskType = OpParam::UnpadFlashAttentionNz::MASK_TYPE_ALIBI;
     opParam.dataDimOrder = OpParam::UnpadFlashAttentionNz::TYPE_BNSD;
     Mki::Test::UtOpDesc opDesc = {"UnpadFlashAttentionNzOperation", opParam};
-    
+
     SVector<TensorDesc> inTensorDesc = {
-        {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_FRACTAL_NZ, {DEFAULT_BATCH, (qHead * edim + 15) / 16,
-                                                  qnTokens, 16}},       // q
-        {TENSOR_DTYPE_INT64, TENSOR_FORMAT_ND, {}}, // k
-        {TENSOR_DTYPE_INT64, TENSOR_FORMAT_ND, {}}, // v
-        {TENSOR_DTYPE_UINT32, TENSOR_FORMAT_ND, {1}},                                     // layer
-        {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_FRACTAL_NZ, {kvHead, (maxSeq + 15) / 16,
-                                                  (maxSeq + 15) / 16 * 16, 16}},                       // mask
-        {TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {}},                                       // optional alibi coeff
-        {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {}}, // optional logn for scale attention score
+        {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_FRACTAL_NZ, {DEFAULT_BATCH, (qHead * edim + 15) / 16, qnTokens, 16}}, // q
+        {TENSOR_DTYPE_INT64, TENSOR_FORMAT_ND, {}},                                                                // k
+        {TENSOR_DTYPE_INT64, TENSOR_FORMAT_ND, {}},                                                                // v
+        {TENSOR_DTYPE_UINT32, TENSOR_FORMAT_ND, {1}}, // layer
+        {TENSOR_DTYPE_FLOAT16,
+         TENSOR_FORMAT_FRACTAL_NZ,
+         {kvHead, (maxSeq + 15) / 16, (maxSeq + 15) / 16 * 16, 16}}, // mask
+        {TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {}},                  // optional alibi coeff
+        {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {}},                // optional logn for scale attention score
     };
     SVector<std::string> inDataFiles = Mki::Test::GetInDataFiles(atbHomeDir, subDir);
     Status status = opTest.RunWithDataFileKVPtr(opDesc, inTensorDesc, inDataFiles);
+    FreeKvDeviceCache(opTest);
     ASSERT_EQ(status.Ok(), true);
 }

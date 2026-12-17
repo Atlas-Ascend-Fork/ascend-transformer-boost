@@ -36,7 +36,7 @@ static Status CumsumGolden(const Mki::Test::GoldenContext &context)
 {
     const Mki::Test::UtOpDesc &opDesc = context.opDesc;
     OpParam::Cumsum param = AnyCast<OpParam::Cumsum>(opDesc.specificParam);
-    
+
     const Tensor &inTensor1 = context.hostInTensors.at(0);
     int64_t axis = param.axis[0];
     at::Tensor atInRefTensor1 = at::from_blob(inTensor1.data, ToIntArrayRef(inTensor1.desc.dims), at::kHalf);
@@ -58,7 +58,7 @@ static Status CumsumGolden(const Mki::Test::GoldenContext &context)
     }
     return Status::OkStatus();
 }
-}
+} // namespace
 
 TEST(TestOpCumsum, TestCumsumF16Int64Case0)
 {
@@ -199,18 +199,6 @@ TEST(TestOpCumsum, TestCumsumF16Int64CaseAutoTiling)
 {
     CHECK_DEVICE_VERSION_NOT_ASCEND910A();
     CHECK_DEVICE_VERSION_NOT_ASCEND310B();
-    Mki::Test::MkiOpTest opTest;
-    opTest.Golden(&CumsumGolden);
-    opTest.FloatRand(HALF_FLOAT_MIN, HALF_FLOAT_MAX);
-
-    Mki::Test::MkiOpTest opTest1;
-    opTest1.Golden(&CumsumGolden);
-    opTest1.FloatRand(HALF_FLOAT_MIN, HALF_FLOAT_MAX);
-
-    Mki::Test::MkiOpTest opTest2;
-    opTest2.Golden(&CumsumGolden);
-    opTest2.FloatRand(HALF_FLOAT_MIN, HALF_FLOAT_MAX);
-
     OpParam::Cumsum opParam;
     opParam.axis = {0};
     opParam.exclusive = false;
@@ -225,15 +213,24 @@ TEST(TestOpCumsum, TestCumsumF16Int64CaseAutoTiling)
     SVector<TensorDesc> inTensorDesc2 = {{TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {m, n}}};
 
     auto test1 = [&]() {
+        Mki::Test::MkiOpTest opTest;
+        opTest.Golden(&CumsumGolden);
+        opTest.FloatRand(HALF_FLOAT_MIN, HALF_FLOAT_MAX);
         return opTest.Run(opDesc, inTensorDesc);
     };
 
     auto test2 = [&]() {
-        return opTest1.Run(opDesc1, inTensorDesc1);
+        Mki::Test::MkiOpTest opTest;
+        opTest.Golden(&CumsumGolden);
+        opTest.FloatRand(HALF_FLOAT_MIN, HALF_FLOAT_MAX);
+        return opTest.Run(opDesc1, inTensorDesc1);
     };
 
     auto test3 = [&]() {
-        return opTest2.Run(opDesc2, inTensorDesc2);
+        Mki::Test::MkiOpTest opTest;
+        opTest.Golden(&CumsumGolden);
+        opTest.FloatRand(HALF_FLOAT_MIN, HALF_FLOAT_MAX);
+        return opTest.Run(opDesc2, inTensorDesc2);
     };
 
     for (uint32_t i = 0; i < 100; i++) {
@@ -243,6 +240,6 @@ TEST(TestOpCumsum, TestCumsumF16Int64CaseAutoTiling)
         Status status1 = result1.get();
         Status status2 = result2.get();
         Status status3 = result3.get();
-        ASSERT_EQ(status1.Ok() && status2.Ok() && status3.Ok() , true);
+        ASSERT_EQ(status1.Ok() && status2.Ok() && status3.Ok(), true);
     }
 }

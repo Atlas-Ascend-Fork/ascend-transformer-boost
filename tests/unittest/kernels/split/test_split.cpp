@@ -54,7 +54,8 @@ Status SplitGolden(OpParam::Split opParam, const Mki::Test::GoldenContext &conte
     std::vector<fp16_t *> atRefOutArrays(0);
     for (int i = 0; i < context.hostOutTensors.size(); i++) {
         atOutArrays.push_back((fp16_t *)atOutTensors[i].storage().data_ptr().get());
-        atRefOutArrays.push_back((fp16_t *)refOutTensors[i].storage().data_ptr().get() + refOutTensors[i].storage_offset());
+        atRefOutArrays.push_back((fp16_t *)refOutTensors[i].storage().data_ptr().get() +
+                                 refOutTensors[i].storage_offset());
     }
     for (size_t i = 0; i < context.hostOutTensors.size(); i++) {
         for (int j = 0; j < outTensors[i].Numel(); j++) {
@@ -94,7 +95,8 @@ Status SplitInt64Golden(OpParam::Split opParam, const Mki::Test::GoldenContext &
     std::vector<int64_t *> atRefOutArrays(0);
     for (int i = 0; i < context.hostOutTensors.size(); i++) {
         atOutArrays.push_back((int64_t *)atOutTensors[i].storage().data_ptr().get());
-        atRefOutArrays.push_back((int64_t *)refOutTensors[i].storage().data_ptr().get() + refOutTensors[i].storage_offset());
+        atRefOutArrays.push_back((int64_t *)refOutTensors[i].storage().data_ptr().get() +
+                                 refOutTensors[i].storage_offset());
     }
     for (size_t i = 0; i < context.hostOutTensors.size(); i++) {
         for (int j = 0; j < outTensors[i].Numel(); j++) {
@@ -521,19 +523,7 @@ TEST(TestOpSplit, TestCanSupportSplit7)
  */
 TEST(TestOpSplit, TestSplitCaseAutoTiling)
 {
-    Mki::Test::MkiOpTest opTest;
     OpParam::Split opParam = {1, 3};
-    opTest.FloatRand(HALF_FLOAT_MIN, HALF_FLOAT_MAX);
-    opTest.Golden(std::bind(SplitGolden, opParam, std::placeholders::_1));
-
-    Mki::Test::MkiOpTest opTest1;
-    opTest1.FloatRand(HALF_FLOAT_MIN, HALF_FLOAT_MAX);
-    opTest1.Golden(std::bind(SplitGolden, opParam, std::placeholders::_1));
-
-    Mki::Test::MkiOpTest opTest2;
-    opTest2.FloatRand(HALF_FLOAT_MIN, HALF_FLOAT_MAX);
-    opTest2.Golden(std::bind(SplitGolden, opParam, std::placeholders::_1));
-
     Mki::Test::UtOpDesc opDesc = {"SplitOperation", opParam};
     int64_t m = 3;
     SVector<TensorDesc> inTensorDesc = {{TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {m, m, m}}};
@@ -545,15 +535,24 @@ TEST(TestOpSplit, TestSplitCaseAutoTiling)
     SVector<TensorDesc> inTensorDesc2 = {{TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {m, m, m}}};
 
     auto test1 = [&]() {
+        Mki::Test::MkiOpTest opTest;
+        opTest.FloatRand(HALF_FLOAT_MIN, HALF_FLOAT_MAX);
+        opTest.Golden(std::bind(SplitGolden, opParam, std::placeholders::_1));
         return opTest.Run(opDesc, inTensorDesc);
     };
 
     auto test2 = [&]() {
-        return opTest1.Run(opDesc1, inTensorDesc1);
+        Mki::Test::MkiOpTest opTest;
+        opTest.FloatRand(HALF_FLOAT_MIN, HALF_FLOAT_MAX);
+        opTest.Golden(std::bind(SplitGolden, opParam, std::placeholders::_1));
+        return opTest.Run(opDesc1, inTensorDesc1);
     };
 
     auto test3 = [&]() {
-        return opTest2.Run(opDesc2, inTensorDesc2);
+        Mki::Test::MkiOpTest opTest;
+        opTest.FloatRand(HALF_FLOAT_MIN, HALF_FLOAT_MAX);
+        opTest.Golden(std::bind(SplitGolden, opParam, std::placeholders::_1));
+        return opTest.Run(opDesc2, inTensorDesc2);
     };
 
     for (uint32_t i = 0; i < 100; i++) {
@@ -563,6 +562,6 @@ TEST(TestOpSplit, TestSplitCaseAutoTiling)
         Status status1 = result1.get();
         Status status2 = result2.get();
         Status status3 = result3.get();
-        ASSERT_EQ(status1.Ok() && status2.Ok() && status3.Ok() , true);
+        ASSERT_EQ(status1.Ok() && status2.Ok() && status3.Ok(), true);
     }
 }

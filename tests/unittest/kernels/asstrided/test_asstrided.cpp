@@ -39,13 +39,15 @@ Status AsStridedF16Golden(OpParam::AsStrided &param, const Mki::Test::GoldenCont
     const Tensor outTensor = context.hostOutTensors.at(0);
     at::Tensor atOutTensor = at::from_blob(outTensor.data, ToIntArrayRef(outTensor.desc.dims), at::kHalf);
 
-    at::Tensor refOutTensor = as_strided(
-        atInRefTensorX,
-        ToIntArrayRef(std::vector<int64_t>(atInRefTensorSize.data_ptr<int64_t>(),
-                                           atInRefTensorSize.data_ptr<int64_t>() + atInRefTensorSize.numel())),
-        ToIntArrayRef(std::vector<int64_t>(atInRefTensorStride.data_ptr<int64_t>(),
-                                           atInRefTensorStride.data_ptr<int64_t>() + atInRefTensorStride.numel())),
-        0).contiguous();
+    at::Tensor refOutTensor =
+        as_strided(
+            atInRefTensorX,
+            ToIntArrayRef(std::vector<int64_t>(atInRefTensorSize.data_ptr<int64_t>(),
+                                               atInRefTensorSize.data_ptr<int64_t>() + atInRefTensorSize.numel())),
+            ToIntArrayRef(std::vector<int64_t>(atInRefTensorStride.data_ptr<int64_t>(),
+                                               atInRefTensorStride.data_ptr<int64_t>() + atInRefTensorStride.numel())),
+            0)
+            .contiguous();
     fp16_t *atOutArray = (fp16_t *)atOutTensor.storage().data_ptr().get();
     fp16_t *atRefOutArray = (fp16_t *)refOutTensor.storage().data_ptr().get(); // golden
 
@@ -72,13 +74,15 @@ Status AsStridedF32Golden(OpParam::AsStrided &param, const Mki::Test::GoldenCont
     const Tensor outTensor = context.hostOutTensors.at(0);
     at::Tensor atOutTensor = at::from_blob(outTensor.data, ToIntArrayRef(outTensor.desc.dims), at::kFloat);
 
-    at::Tensor refOutTensor = as_strided(
-        atInRefTensorX,
-        ToIntArrayRef(std::vector<int64_t>(atInRefTensorSize.data_ptr<int64_t>(),
-                                           atInRefTensorSize.data_ptr<int64_t>() + atInRefTensorSize.numel())),
-        ToIntArrayRef(std::vector<int64_t>(atInRefTensorStride.data_ptr<int64_t>(),
-                                           atInRefTensorStride.data_ptr<int64_t>() + atInRefTensorStride.numel())),
-        0).contiguous();
+    at::Tensor refOutTensor =
+        as_strided(
+            atInRefTensorX,
+            ToIntArrayRef(std::vector<int64_t>(atInRefTensorSize.data_ptr<int64_t>(),
+                                               atInRefTensorSize.data_ptr<int64_t>() + atInRefTensorSize.numel())),
+            ToIntArrayRef(std::vector<int64_t>(atInRefTensorStride.data_ptr<int64_t>(),
+                                               atInRefTensorStride.data_ptr<int64_t>() + atInRefTensorStride.numel())),
+            0)
+            .contiguous();
     float *atOutArray = (float *)atOutTensor.storage().data_ptr().get();
     float *atRefOutArray = (float *)refOutTensor.storage().data_ptr().get(); // golden
 
@@ -105,13 +109,15 @@ Status AsStridedInt64Golden(OpParam::AsStrided &param, const Mki::Test::GoldenCo
     const Tensor outTensor = context.hostOutTensors.at(0);
     at::Tensor atOutTensor = at::from_blob(outTensor.data, ToIntArrayRef(outTensor.desc.dims), at::kHalf);
 
-    at::Tensor refOutTensor = as_strided(
-        atInRefTensorX,
-        ToIntArrayRef(std::vector<int64_t>(atInRefTensorSize.data_ptr<int64_t>(),
-                                           atInRefTensorSize.data_ptr<int64_t>() + atInRefTensorSize.numel())),
-        ToIntArrayRef(std::vector<int64_t>(atInRefTensorStride.data_ptr<int64_t>(),
-                                           atInRefTensorStride.data_ptr<int64_t>() + atInRefTensorStride.numel())),
-        param.offset.at(0)).contiguous();
+    at::Tensor refOutTensor =
+        as_strided(
+            atInRefTensorX,
+            ToIntArrayRef(std::vector<int64_t>(atInRefTensorSize.data_ptr<int64_t>(),
+                                               atInRefTensorSize.data_ptr<int64_t>() + atInRefTensorSize.numel())),
+            ToIntArrayRef(std::vector<int64_t>(atInRefTensorStride.data_ptr<int64_t>(),
+                                               atInRefTensorStride.data_ptr<int64_t>() + atInRefTensorStride.numel())),
+            param.offset.at(0))
+            .contiguous();
     int64_t *atOutArray = (int64_t *)atOutTensor.storage().data_ptr().get();
     int64_t *atRefOutArray = (int64_t *)refOutTensor.storage().data_ptr().get(); // golden
 
@@ -148,8 +154,7 @@ TEST(TestOpAsStrided, asstridedTest1)
     int64_t n = 3;
     int64_t k = 4;
     Mki::SVector<Tensor> inTensorList = {
-        {{TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {m, n, k}}, static_cast<void *>(inputX), sizeof(inputX)}
-    };
+        {{TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {m, n, k}}, static_cast<void *>(inputX), sizeof(inputX)}};
     Status status = opTest.Run(opDesc, inTensorList);
     ASSERT_EQ(status.Ok(), true);
 }
@@ -173,8 +178,7 @@ TEST(TestOpAsStrided, asstridedTest2)
     int64_t m = 2;
     int64_t n = 3;
     Mki::SVector<Tensor> inTensorList = {
-        {{TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {m, n, m, m}}, static_cast<void *>(inputX), sizeof(inputX)}
-    };
+        {{TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {m, n, m, m}}, static_cast<void *>(inputX), sizeof(inputX)}};
     Status status = opTest.Run(opDesc, inTensorList);
     ASSERT_EQ(status.Ok(), true);
 }
@@ -198,8 +202,7 @@ TEST(TestOpAsStrided, asstridedTest3)
     int64_t m = 2;
     int64_t n = 3;
     Mki::SVector<Tensor> inTensorList = {
-        {{TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {m, n, m, m}}, static_cast<void *>(inputX), sizeof(inputX)}
-    };
+        {{TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {m, n, m, m}}, static_cast<void *>(inputX), sizeof(inputX)}};
     Status status = opTest.Run(opDesc, inTensorList);
     ASSERT_EQ(status.Ok(), true);
 }
@@ -239,7 +242,7 @@ TEST(TestOpAsStrided, asstridedTest6)
     CHECK_DEVICE_VERSION_ASCEND910B();
     Mki::Test::MkiOpTest opTest;
     float inputX[24] = {1.0,  2.0,  3.0,  4.0,  5.0,  6.0,  7.0,  8.0,  9.0,  10.0, 11.0, 12.0,
-                   13.0, 14.0, 15.0, 16.0, 17.0, 18.0, 19.0, 20.0, 21.0, 22.0, 23.0, 24.0};
+                        13.0, 14.0, 15.0, 16.0, 17.0, 18.0, 19.0, 20.0, 21.0, 22.0, 23.0, 24.0};
     OpParam::AsStrided opParam;
     opParam.size = {1, 2, 4};
     opParam.stride = {1, 12, 0};
@@ -249,8 +252,7 @@ TEST(TestOpAsStrided, asstridedTest6)
     int64_t m = 2;
     int64_t n = 3;
     Mki::SVector<Tensor> inTensorList = {
-        {{TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {m, n, m, m}}, static_cast<void *>(inputX), sizeof(inputX)}
-    };
+        {{TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {m, n, m, m}}, static_cast<void *>(inputX), sizeof(inputX)}};
     Status status = opTest.Run(opDesc, inTensorList);
     ASSERT_EQ(status.Ok(), true);
 }
@@ -482,39 +484,35 @@ TEST(TestOpAsStrided, TestInferShapeAsStrided5)
  */
 TEST(TestOpAsStrided, TestAsStridedCaseAutoTiling)
 {
-    Mki::Test::MkiOpTest opTest;
-    opTest.LongRand(RAND_INT64_MIN, RAND_INT64_MAX);
-
-    Mki::Test::MkiOpTest opTest1;
-    opTest1.LongRand(RAND_INT64_MIN, RAND_INT64_MAX);
-
-    Mki::Test::MkiOpTest opTest2;
-    opTest2.LongRand(RAND_INT64_MIN, RAND_INT64_MAX);
-
     int64_t m = 10, n = 12, k = 14;
     OpParam::AsStrided opParam;
     opParam.size = {n, m, k};
     opParam.stride = {k, n * k, 1};
     opParam.offset = {0};
 
-    opTest.Golden(std::bind(AsStridedInt64Golden, opParam, std::placeholders::_1));
-    opTest1.Golden(std::bind(AsStridedInt64Golden, opParam, std::placeholders::_1));
-    opTest2.Golden(std::bind(AsStridedInt64Golden, opParam, std::placeholders::_1));
-
     Mki::Test::UtOpDesc opDesc = {"AsStridedOperation", opParam};
     Mki::Test::UtOpDesc opDesc1 = {"AsStridedOperation", opParam};
     Mki::Test::UtOpDesc opDesc2 = {"AsStridedOperation", opParam};
 
     auto test1 = [&]() {
+        Mki::Test::MkiOpTest opTest;
+        opTest.LongRand(RAND_INT64_MIN, RAND_INT64_MAX);
+        opTest.Golden(std::bind(AsStridedInt64Golden, opParam, std::placeholders::_1));
         return opTest.Run(opDesc, {TENSOR_DTYPE_INT64, TENSOR_FORMAT_ND, {m, n, k}});
     };
 
     auto test2 = [&]() {
-        return opTest1.Run(opDesc1, {TENSOR_DTYPE_INT64, TENSOR_FORMAT_ND, {m, n, k}});
+        Mki::Test::MkiOpTest opTest;
+        opTest.LongRand(RAND_INT64_MIN, RAND_INT64_MAX);
+        opTest.Golden(std::bind(AsStridedInt64Golden, opParam, std::placeholders::_1));
+        return opTest.Run(opDesc1, {TENSOR_DTYPE_INT64, TENSOR_FORMAT_ND, {m, n, k}});
     };
 
     auto test3 = [&]() {
-        return opTest2.Run(opDesc2, {TENSOR_DTYPE_INT64, TENSOR_FORMAT_ND, {m, n, k}});
+        Mki::Test::MkiOpTest opTest;
+        opTest.LongRand(RAND_INT64_MIN, RAND_INT64_MAX);
+        opTest.Golden(std::bind(AsStridedInt64Golden, opParam, std::placeholders::_1));
+        return opTest.Run(opDesc2, {TENSOR_DTYPE_INT64, TENSOR_FORMAT_ND, {m, n, k}});
     };
 
     for (uint32_t i = 0; i < 100; i++) {
@@ -524,6 +522,6 @@ TEST(TestOpAsStrided, TestAsStridedCaseAutoTiling)
         Status status1 = result1.get();
         Status status2 = result2.get();
         Status status3 = result3.get();
-        ASSERT_EQ(status1.Ok() && status2.Ok() && status3.Ok() , true);
+        ASSERT_EQ(status1.Ok() && status2.Ok() && status3.Ok(), true);
     }
 }

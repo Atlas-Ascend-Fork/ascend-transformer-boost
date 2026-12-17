@@ -169,7 +169,7 @@ Status AddF16Golden(const Mki::Test::GoldenContext &context)
 TEST(TestOpElewiseAdd, AddCase7)
 {
     Mki::Test::MkiOpTest opTest;
-    opTest.FloatRand(HALF_FLOAT_MIN, HALF_FLOAT_MAX/2);
+    opTest.FloatRand(HALF_FLOAT_MIN, HALF_FLOAT_MAX / 2);
     opTest.Golden(&AddF16Golden);
     OpParam::Elewise opParam = {};
     opParam.elewiseType = OpParam::Elewise::ELEWISE_ADD;
@@ -450,18 +450,6 @@ TEST(TestOpElewiseAdd, TestCanSupport8)
  */
 TEST(TestOpElewiseAdd, TestOpElewiseAddCaseAutoTiling)
 {
-    Mki::Test::MkiOpTest opTest;
-    opTest.FloatRand(HALF_FLOAT_MIN, HALF_FLOAT_MAX);
-    opTest.Golden(&AddGolden);
-
-    Mki::Test::MkiOpTest opTest1;
-    opTest1.FloatRand(HALF_FLOAT_MIN, HALF_FLOAT_MAX);
-    opTest.Golden(&AddGolden);
-
-    Mki::Test::MkiOpTest opTest2;
-    opTest2.FloatRand(HALF_FLOAT_MIN, HALF_FLOAT_MAX);
-    opTest2.Golden(&AddGolden);
-
     OpParam::Elewise opParam = {};
     opParam.elewiseType = OpParam::Elewise::ELEWISE_ADD;
 
@@ -473,20 +461,28 @@ TEST(TestOpElewiseAdd, TestOpElewiseAddCaseAutoTiling)
     SVector<TensorDesc> inTensorDesc = {{TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {n, k}},
                                         {TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {n, k}}};
     SVector<TensorDesc> inTensorDesc1 = {{TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {n, k}},
-                                        {TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {n, k}}};
+                                         {TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {n, k}}};
     SVector<TensorDesc> inTensorDesc2 = {{TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {n, k}},
-                                        {TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {n, k}}};
+                                         {TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {n, k}}};
 
     auto test1 = [&]() {
+        Mki::Test::MkiOpTest opTest;
+        opTest.FloatRand(HALF_FLOAT_MIN, HALF_FLOAT_MAX);
+        opTest.Golden(&AddGolden);
         return opTest.Run(opDesc, inTensorDesc);
     };
 
     auto test2 = [&]() {
-        return opTest1.Run(opDesc1, inTensorDesc1);
+        Mki::Test::MkiOpTest opTest;
+        opTest.FloatRand(HALF_FLOAT_MIN, HALF_FLOAT_MAX);
+        return opTest.Run(opDesc1, inTensorDesc1);
     };
 
     auto test3 = [&]() {
-        return opTest2.Run(opDesc2, inTensorDesc2);
+        Mki::Test::MkiOpTest opTest;
+        opTest.FloatRand(HALF_FLOAT_MIN, HALF_FLOAT_MAX);
+        opTest.Golden(&AddGolden);
+        return opTest.Run(opDesc2, inTensorDesc2);
     };
 
     for (uint32_t i = 0; i < 100; i++) {
@@ -496,6 +492,6 @@ TEST(TestOpElewiseAdd, TestOpElewiseAddCaseAutoTiling)
         Status status1 = result1.get();
         Status status2 = result2.get();
         Status status3 = result3.get();
-        ASSERT_EQ(status1.Ok() && status2.Ok() && status3.Ok() , true);
+        ASSERT_EQ(status1.Ok() && status2.Ok() && status3.Ok(), true);
     }
 }

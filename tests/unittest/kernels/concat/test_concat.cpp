@@ -37,8 +37,8 @@ Status ConcatGolden(OpParam::Concat opParam, const Mki::Test::GoldenContext &con
     const Tensor outTensor = context.hostOutTensors.at(0);
     at::Tensor atOutTensor = at::from_blob(outTensor.data, ToIntArrayRef(outTensor.desc.dims), at::kHalf);
 
-    opParam.concatDim = opParam.concatDim < 0 ? (opParam.concatDim + static_cast<int>(inTensor1.desc.dims.size())) :
-        opParam.concatDim;
+    opParam.concatDim =
+        opParam.concatDim < 0 ? (opParam.concatDim + static_cast<int>(inTensor1.desc.dims.size())) : opParam.concatDim;
 
     at::Tensor refOutTensor = torch::cat({atInRefTensor1, atInRefTensor2}, opParam.concatDim);
     fp16_t *atOutArray = (fp16_t *)atOutTensor.storage().data_ptr().get();
@@ -260,19 +260,7 @@ TEST(TestOpConcat, TestInferShapeConcat3)
  */
 TEST(TestOpConcat, TestOpConcatCaseAutoTiling)
 {
-    Mki::Test::MkiOpTest opTest;
     OpParam::Concat opParam = {1};
-    opTest.FloatRand(HALF_FLOAT_MIN, HALF_FLOAT_MAX);
-    opTest.Golden(std::bind(ConcatGolden, opParam, std::placeholders::_1));
-
-    Mki::Test::MkiOpTest opTest1;
-    opTest1.FloatRand(HALF_FLOAT_MIN, HALF_FLOAT_MAX);
-    opTest1.Golden(std::bind(ConcatGolden, opParam, std::placeholders::_1));
-
-    Mki::Test::MkiOpTest opTest2;
-    opTest2.FloatRand(HALF_FLOAT_MIN, HALF_FLOAT_MAX);
-    opTest2.Golden(std::bind(ConcatGolden, opParam, std::placeholders::_1));
-
     Mki::Test::UtOpDesc opDesc = {"ConcatOperation", opParam};
     Mki::Test::UtOpDesc opDesc1 = {"ConcatOperation", opParam};
     Mki::Test::UtOpDesc opDesc2 = {"ConcatOperation", opParam};
@@ -282,20 +270,29 @@ TEST(TestOpConcat, TestOpConcatCaseAutoTiling)
     SVector<TensorDesc> inTensorDesc = {{TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {m, n}},
                                         {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {m, n}}};
     SVector<TensorDesc> inTensorDesc1 = {{TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {m, n}},
-                                        {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {m, n}}};
+                                         {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {m, n}}};
     SVector<TensorDesc> inTensorDesc2 = {{TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {m, n}},
-                                        {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {m, n}}};
+                                         {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {m, n}}};
 
     auto test1 = [&]() {
+        Mki::Test::MkiOpTest opTest;
+        opTest.FloatRand(HALF_FLOAT_MIN, HALF_FLOAT_MAX);
+        opTest.Golden(std::bind(ConcatGolden, opParam, std::placeholders::_1));
         return opTest.Run(opDesc, inTensorDesc);
     };
 
     auto test2 = [&]() {
-        return opTest1.Run(opDesc1, inTensorDesc1);
+        Mki::Test::MkiOpTest opTest;
+        opTest.FloatRand(HALF_FLOAT_MIN, HALF_FLOAT_MAX);
+        opTest.Golden(std::bind(ConcatGolden, opParam, std::placeholders::_1));
+        return opTest.Run(opDesc1, inTensorDesc1);
     };
 
     auto test3 = [&]() {
-        return opTest2.Run(opDesc2, inTensorDesc2);
+        Mki::Test::MkiOpTest opTest;
+        opTest.FloatRand(HALF_FLOAT_MIN, HALF_FLOAT_MAX);
+        opTest.Golden(std::bind(ConcatGolden, opParam, std::placeholders::_1));
+        return opTest.Run(opDesc2, inTensorDesc2);
     };
 
     for (uint32_t i = 0; i < 100; i++) {
@@ -305,6 +302,6 @@ TEST(TestOpConcat, TestOpConcatCaseAutoTiling)
         Status status1 = result1.get();
         Status status2 = result2.get();
         Status status3 = result3.get();
-        ASSERT_EQ(status1.Ok() && status2.Ok() && status3.Ok() , true);
+        ASSERT_EQ(status1.Ok() && status2.Ok() && status3.Ok(), true);
     }
 }

@@ -35,8 +35,7 @@ constexpr float EXTENT_OF_ERROR = 0.001;
 
 template <typename T>
 bool GatherGolden(std::vector<T> input, std::vector<int64_t> indices, int64_t axis,
-                  std::vector<SVector<int64_t>> shapes,
-                  std::vector<T> &output)
+                  std::vector<SVector<int64_t>> shapes, std::vector<T> &output)
 {
     if (axis < 0) {
         MKI_LOG(ERROR) << "wrong input of axis";
@@ -111,9 +110,7 @@ Status GatherV2F16Compare(float atol, float rtol, const Mki::Test::GoldenContext
     std::vector<float> inputFloat(atInTensorFloat.data_ptr<float>(),
                                   atInTensorFloat.data_ptr<float>() + atInTensorFloat.numel());
     std::vector<fp16_t> input(inputFloat.size());
-    std::transform(inputFloat.begin(), inputFloat.end(), input.begin(), [] (float f) {
-        return static_cast<fp16_t>(f);
-    });
+    std::transform(inputFloat.begin(), inputFloat.end(), input.begin(), [](float f) { return static_cast<fp16_t>(f); });
     std::vector<int64_t> indicesVector(atIndices.data_ptr<int64_t>(),
                                        atIndices.data_ptr<int64_t>() + atIndices.numel());
 
@@ -134,7 +131,7 @@ Status GatherV2F16Compare(float atol, float rtol, const Mki::Test::GoldenContext
 
     return Status::OkStatus();
 }
-}
+} // namespace
 
 TEST(TestOpGather, TestGatherV2F16Case0)
 {
@@ -336,20 +333,6 @@ TEST(TestOpGather, TestCanSupportGather2)
 TEST(TestOpGather, TestGatherV2F16CaseAutoTiling)
 {
     CHECK_DEVICE_VERSION_NOT_ASCEND310B();
-    Mki::Test::MkiOpTest opTest;
-    opTest.Golden(std::bind(&GatherV2F16Compare, ATOL, RTOL, std::placeholders::_1));
-    opTest.FloatRand(HALF_FLOAT_MIN, HALF_FLOAT_MAX);
-    opTest.LongRand(0, 3);
-
-    Mki::Test::MkiOpTest opTest1;
-    opTest1.Golden(std::bind(&GatherV2F16Compare, ATOL, RTOL, std::placeholders::_1));
-    opTest1.FloatRand(HALF_FLOAT_MIN, HALF_FLOAT_MAX);
-    opTest1.LongRand(0, 3);
-
-    Mki::Test::MkiOpTest opTest2;
-    opTest2.Golden(std::bind(&GatherV2F16Compare, ATOL, RTOL, std::placeholders::_1));
-    opTest2.FloatRand(HALF_FLOAT_MIN, HALF_FLOAT_MAX);
-    opTest2.LongRand(0, 3);
 
     OpParam::Gather opParam;
     opParam.axis = {0};
@@ -366,26 +349,38 @@ TEST(TestOpGather, TestGatherV2F16CaseAutoTiling)
     SVector<TensorDesc> inTensorDescs2;
     inTensorDescs2.push_back({TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {4, 8}});
     inTensorDescs2.push_back({TENSOR_DTYPE_INT64, TENSOR_FORMAT_ND, {1, 3}});
-    
+
     auto test1 = [&]() {
+        Mki::Test::MkiOpTest opTest;
+        opTest.Golden(std::bind(&GatherV2F16Compare, ATOL, RTOL, std::placeholders::_1));
+        opTest.FloatRand(HALF_FLOAT_MIN, HALF_FLOAT_MAX);
+        opTest.LongRand(0, 3);
         return opTest.Run(opDesc, inTensorDescs);
     };
 
     auto test2 = [&]() {
-        return opTest1.Run(opDesc1, inTensorDescs1);
+        Mki::Test::MkiOpTest opTest;
+        opTest.Golden(std::bind(&GatherV2F16Compare, ATOL, RTOL, std::placeholders::_1));
+        opTest.FloatRand(HALF_FLOAT_MIN, HALF_FLOAT_MAX);
+        opTest.LongRand(0, 3);
+        return opTest.Run(opDesc1, inTensorDescs1);
     };
 
     auto test3 = [&]() {
-        return opTest2.Run(opDesc2, inTensorDescs2);
-    };   
+        Mki::Test::MkiOpTest opTest;
+        opTest.Golden(std::bind(&GatherV2F16Compare, ATOL, RTOL, std::placeholders::_1));
+        opTest.FloatRand(HALF_FLOAT_MIN, HALF_FLOAT_MAX);
+        opTest.LongRand(0, 3);
+        return opTest.Run(opDesc2, inTensorDescs2);
+    };
 
     for (uint32_t i = 0; i < 100; i++) {
         std::future<Status> result1 = std::async(test1);
         std::future<Status> result2 = std::async(test2);
         std::future<Status> result3 = std::async(test3);
-        Status status1 = result1.get(); 
+        Status status1 = result1.get();
         Status status2 = result2.get();
         Status status3 = result3.get();
-        ASSERT_EQ(status1.Ok() && status2.Ok() && status3.Ok() , true);
+        ASSERT_EQ(status1.Ok() && status2.Ok() && status3.Ok(), true);
     }
 }

@@ -1,12 +1,12 @@
 /*
-* Copyright (c) 2024 Huawei Technologies Co., Ltd.
-* This program is free software, you can redistribute it and/or modify it under the terms and conditions of
-* CANN Open Software License Agreement Version 2.0 (the "License").
-* Please refer to the License for details. You may not use this file except in compliance with the License.
-* THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
-* INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
-* See LICENSE in the root of the software repository for the full text of the License.
-*/
+ * Copyright (c) 2024 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 #include <cstdlib>
 #include <fstream>
 #include <ATen/ATen.h>
@@ -22,6 +22,7 @@
 #include "op_desc_json.h"
 #include "device_version_check.h"
 #include "test_common.h"
+#include "mki/utils/rt/rt.h"
 
 constexpr float ATOL = 0.001;
 constexpr float RTOL = 0.001;
@@ -31,6 +32,26 @@ constexpr float HALF_FLOAT_MAX = 1.0;
 using namespace Mki;
 using namespace AtbOps;
 using namespace Mki;
+
+namespace {
+void FreeKvDeviceCache(Mki::Test::MkiOpTest &opTest)
+{
+    auto freeTensorVec = [](std::vector<Tensor> &tensors) {
+        for (auto &tensor : tensors) {
+            if (tensor.data != nullptr) {
+                MkiRtMemFreeDevice(tensor.data);
+                tensor.data = nullptr;
+            }
+        }
+        tensors.clear();
+    };
+
+    freeTensorVec(opTest.kCacheBatchWise);
+    freeTensorVec(opTest.vCacheBatchWise);
+    freeTensorVec(opTest.kSepCacheBatchWise);
+    freeTensorVec(opTest.vSepCacheBatchWise);
+}
+} // namespace
 
 namespace AtbOps {
 Status FlashAttentionNdGolden(void *gt, void *gt_high, std::string &dtype, const Mki::Test::GoldenContext &context)
@@ -50,7 +71,7 @@ Status FlashAttentionNdGolden(void *gt, void *gt_high, std::string &dtype, const
     at::Tensor atOutTensor_float = atOutTensor.to(at::kFloat);
     return Mki::Test::MatchAtTensor(atOutTensor_float, atGtTensor_float, atGtHighTensor, dtype);
 }
-}
+} // namespace AtbOps
 
 TEST(TestFlashAttentionNd, TestFlashAttentionNdCanSupport)
 {
@@ -233,8 +254,8 @@ TEST(TestFlashAttentionNd, FlashAttentionTestKVPtr_mask1_fp16)
     ASSERT_NE(atbHome, nullptr);
     std::string atbHomeDir(atbHome);
     std::string subDir = "attention";
-    std::string dataGen = "python3 " + atbHomeDir + "/../../../tests/unittest/kernels/mix/" +
-                          subDir + "/data/unpad_FA_data_gen_renew.py 16 1024 12 1 12 128 2048 0 0 1 1 0";
+    std::string dataGen = "python3 " + atbHomeDir + "/../../../tests/unittest/kernels/mix/" + subDir +
+                          "/data/unpad_FA_data_gen_renew.py 16 1024 12 1 12 128 2048 0 0 1 1 0";
     int ret = system(dataGen.c_str());
     ASSERT_EQ(WEXITSTATUS(ret), 0);
     Mki::Test::MkiOpTest opTest;
@@ -245,7 +266,7 @@ TEST(TestFlashAttentionNd, FlashAttentionTestKVPtr_mask1_fp16)
     uint32_t edim = scalars[1];
     uint32_t qHead = scalars[2];
     uint32_t kvHead = scalars[3];
-    uint32_t maxSeq = scalars[4];  
+    uint32_t maxSeq = scalars[4];
     std::vector<int32_t> q_seqlen(batch, 0);
     std::vector<int32_t> kv_seqlen(batch, 0);
     std::vector<int32_t> batch_state(batch, 0);
@@ -259,15 +280,15 @@ TEST(TestFlashAttentionNd, FlashAttentionTestKVPtr_mask1_fp16)
     PrepareExpect(expect, expect_high, opTest, atbHomeDir, subDir);
     std::string dtype = "fp16";
     opTest.Golden(std::bind(FlashAttentionNdGolden, expect.data(), expect_high.data(), dtype, std::placeholders::_1));
-    
+
     TensorDesc kvTensorDesc = {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {maxSeq, kvHead * edim}};
     std::vector<std::string> kvFiles;
     PrepareKvFiles(batch, kvFiles, opTest, atbHomeDir, subDir);
     opTest.PrepareKVcacheBatchwiseTensors(batch, kvTensorDesc, kvFiles);
-    
+
     OpParam::UnpadFlashAttention opParam;
-    opParam.type = batchDynamic ? OpParam::UnpadFlashAttention::UNPAD_DYNAMIC_BATCH_FLASH_ATTENTION_DECODER
-                                : OpParam::UnpadFlashAttention::UNPAD_FLASH_ATTENTION_DECODER_ND;
+    opParam.type = batchDynamic ? OpParam::UnpadFlashAttention::UNPAD_DYNAMIC_BATCH_FLASH_ATTENTION_DECODER :
+                                  OpParam::UnpadFlashAttention::UNPAD_FLASH_ATTENTION_DECODER_ND;
     opParam.qSeqLen = q_seqlen;
     opParam.kvSeqLen = kv_seqlen;
     opParam.batchRunStatus = batch_state;
@@ -277,23 +298,24 @@ TEST(TestFlashAttentionNd, FlashAttentionTestKVPtr_mask1_fp16)
     opParam.kTensorList = opTest.kCacheBatchWise;
     opParam.vTensorList = opTest.vCacheBatchWise;
     Mki::Test::UtOpDesc opDesc = {"UnpadFlashAttentionOperation", opParam};
-    
+
     SVector<TensorDesc> inTensorDesc = {
-        {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {qnTokens, qHead * edim}},       // q
-        {TENSOR_DTYPE_INT64, TENSOR_FORMAT_ND, {}}, // k
-        {TENSOR_DTYPE_INT64, TENSOR_FORMAT_ND, {}}, // v
-        {TENSOR_DTYPE_UINT32, TENSOR_FORMAT_ND, {1}},                                     // layer
-        {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {batch, maxSeq, maxSeq}},                       // mask
-        {TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {}},                                       // optional alibi coeff
-        {TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {}},                                       // optional alibi coeff
-        {TENSOR_DTYPE_INT32, TENSOR_FORMAT_ND, {}},                                       // optional alibi coeff
-        {TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {}},                                       // optional alibi coeff
-        {TENSOR_DTYPE_INT32, TENSOR_FORMAT_ND, {}},                                       // optional alibi coeff
-        {TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {}},                                       // optional alibi coeff
+        {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {qnTokens, qHead * edim}}, // q
+        {TENSOR_DTYPE_INT64, TENSOR_FORMAT_ND, {}},                         // k
+        {TENSOR_DTYPE_INT64, TENSOR_FORMAT_ND, {}},                         // v
+        {TENSOR_DTYPE_UINT32, TENSOR_FORMAT_ND, {1}},                       // layer
+        {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {batch, maxSeq, maxSeq}},  // mask
+        {TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {}},                         // optional alibi coeff
+        {TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {}},                         // optional alibi coeff
+        {TENSOR_DTYPE_INT32, TENSOR_FORMAT_ND, {}},                         // optional alibi coeff
+        {TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {}},                         // optional alibi coeff
+        {TENSOR_DTYPE_INT32, TENSOR_FORMAT_ND, {}},                         // optional alibi coeff
+        {TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {}},                         // optional alibi coeff
         {TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {batch}},
     };
     SVector<std::string> inDataFiles = Mki::Test::GetInDataFiles(atbHomeDir, subDir);
     Status status = opTest.RunWithDataFileKVPtr(opDesc, inTensorDesc, inDataFiles);
+    FreeKvDeviceCache(opTest);
     ASSERT_EQ(status.Ok(), true);
 }
 
@@ -305,8 +327,8 @@ TEST(TestFlashAttentionNd, FlashAttentionTestKVPtr_mask2_fp16)
     ASSERT_NE(atbHome, nullptr);
     std::string atbHomeDir(atbHome);
     std::string subDir = "attention";
-    std::string dataGen = "python3 " + atbHomeDir + "/../../../tests/unittest/kernels/mix/" + 
-                          subDir + "/data/unpad_FA_data_gen_renew.py 2 513 8 1 32 128 2048 0 0 2 1 0";
+    std::string dataGen = "python3 " + atbHomeDir + "/../../../tests/unittest/kernels/mix/" + subDir +
+                          "/data/unpad_FA_data_gen_renew.py 2 513 8 1 32 128 2048 0 0 2 1 0";
     int ret = system(dataGen.c_str());
     ASSERT_EQ(WEXITSTATUS(ret), 0);
     Mki::Test::MkiOpTest opTest;
@@ -317,7 +339,7 @@ TEST(TestFlashAttentionNd, FlashAttentionTestKVPtr_mask2_fp16)
     uint32_t edim = scalars[1];
     uint32_t qHead = scalars[2];
     uint32_t kvHead = scalars[3];
-    uint32_t maxSeq = scalars[4];  
+    uint32_t maxSeq = scalars[4];
     std::vector<int32_t> q_seqlen(batch, 0);
     std::vector<int32_t> kv_seqlen(batch, 0);
     std::vector<int32_t> batch_state(batch, 0);
@@ -331,14 +353,14 @@ TEST(TestFlashAttentionNd, FlashAttentionTestKVPtr_mask2_fp16)
     PrepareExpect(expect, expect_high, opTest, atbHomeDir, subDir);
     std::string dtype = "fp16";
     opTest.Golden(std::bind(FlashAttentionNdGolden, expect.data(), expect_high.data(), dtype, std::placeholders::_1));
-    
+
     TensorDesc kvTensorDesc = {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {maxSeq, kvHead * edim}};
     std::vector<std::string> kvFiles;
     PrepareKvFiles(batch, kvFiles, opTest, atbHomeDir, subDir);
     opTest.PrepareKVcacheBatchwiseTensors(batch, kvTensorDesc, kvFiles);
     OpParam::UnpadFlashAttention opParam;
-    opParam.type = batchDynamic ? OpParam::UnpadFlashAttention::UNPAD_DYNAMIC_BATCH_FLASH_ATTENTION_DECODER
-                                : OpParam::UnpadFlashAttention::UNPAD_FLASH_ATTENTION_DECODER_ND;
+    opParam.type = batchDynamic ? OpParam::UnpadFlashAttention::UNPAD_DYNAMIC_BATCH_FLASH_ATTENTION_DECODER :
+                                  OpParam::UnpadFlashAttention::UNPAD_FLASH_ATTENTION_DECODER_ND;
     opParam.qSeqLen = q_seqlen;
     opParam.kvSeqLen = kv_seqlen;
     opParam.batchRunStatus = batch_state;
@@ -348,23 +370,24 @@ TEST(TestFlashAttentionNd, FlashAttentionTestKVPtr_mask2_fp16)
     opParam.kTensorList = opTest.kCacheBatchWise;
     opParam.vTensorList = opTest.vCacheBatchWise;
     Mki::Test::UtOpDesc opDesc = {"UnpadFlashAttentionOperation", opParam};
-    
+
     SVector<TensorDesc> inTensorDesc = {
-        {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {qnTokens, qHead * edim}},       // q
-        {TENSOR_DTYPE_INT64, TENSOR_FORMAT_ND, {}}, // k
-        {TENSOR_DTYPE_INT64, TENSOR_FORMAT_ND, {}}, // v
-        {TENSOR_DTYPE_UINT32, TENSOR_FORMAT_ND, {1}},                                     // layer
-        {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {maxSeq, maxSeq}},                       // mask
-        {TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {}},                                       // optional alibi coeff
-        {TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {}},                                       // optional alibi coeff
-        {TENSOR_DTYPE_INT32, TENSOR_FORMAT_ND, {}},                                       // optional alibi coeff
-        {TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {}},                                       // optional alibi coeff
-        {TENSOR_DTYPE_INT32, TENSOR_FORMAT_ND, {}},                                       // optional alibi coeff
-        {TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {}},                                       // optional alibi coeff
+        {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {qnTokens, qHead * edim}}, // q
+        {TENSOR_DTYPE_INT64, TENSOR_FORMAT_ND, {}},                         // k
+        {TENSOR_DTYPE_INT64, TENSOR_FORMAT_ND, {}},                         // v
+        {TENSOR_DTYPE_UINT32, TENSOR_FORMAT_ND, {1}},                       // layer
+        {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {maxSeq, maxSeq}},         // mask
+        {TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {}},                         // optional alibi coeff
+        {TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {}},                         // optional alibi coeff
+        {TENSOR_DTYPE_INT32, TENSOR_FORMAT_ND, {}},                         // optional alibi coeff
+        {TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {}},                         // optional alibi coeff
+        {TENSOR_DTYPE_INT32, TENSOR_FORMAT_ND, {}},                         // optional alibi coeff
+        {TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {}},                         // optional alibi coeff
         {TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {batch}},
     };
     SVector<std::string> inDataFiles = Mki::Test::GetInDataFiles(atbHomeDir, subDir);
     Status status = opTest.RunWithDataFileKVPtr(opDesc, inTensorDesc, inDataFiles);
+    FreeKvDeviceCache(opTest);
     ASSERT_EQ(status.Ok(), true);
 }
 
@@ -376,8 +399,8 @@ TEST(TestFlashAttentionNd, FlashAttentionTestKVPtr_mask3_fp16)
     ASSERT_NE(atbHome, nullptr);
     std::string atbHomeDir(atbHome);
     std::string subDir = "attention";
-    std::string dataGen = "python3 " + atbHomeDir + "/../../../tests/unittest/kernels/mix/" + 
-                          subDir + "/data/unpad_FA_data_gen_renew.py 128 1367 16 1 16 128 2048 0 0 3 1 0";
+    std::string dataGen = "python3 " + atbHomeDir + "/../../../tests/unittest/kernels/mix/" + subDir +
+                          "/data/unpad_FA_data_gen_renew.py 128 1367 16 1 16 128 2048 0 0 3 1 0";
     int ret = system(dataGen.c_str());
     ASSERT_EQ(WEXITSTATUS(ret), 0);
     Mki::Test::MkiOpTest opTest;
@@ -388,7 +411,7 @@ TEST(TestFlashAttentionNd, FlashAttentionTestKVPtr_mask3_fp16)
     uint32_t edim = scalars[1];
     uint32_t qHead = scalars[2];
     uint32_t kvHead = scalars[3];
-    uint32_t maxSeq = scalars[4];  
+    uint32_t maxSeq = scalars[4];
     std::vector<int32_t> q_seqlen(batch, 0);
     std::vector<int32_t> kv_seqlen(batch, 0);
     std::vector<int32_t> batch_state(batch, 0);
@@ -402,15 +425,15 @@ TEST(TestFlashAttentionNd, FlashAttentionTestKVPtr_mask3_fp16)
     PrepareExpect(expect, expect_high, opTest, atbHomeDir, subDir);
     std::string dtype = "fp16";
     opTest.Golden(std::bind(FlashAttentionNdGolden, expect.data(), expect_high.data(), dtype, std::placeholders::_1));
-    
+
     TensorDesc kvTensorDesc = {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {maxSeq, kvHead * edim}};
     std::vector<std::string> kvFiles;
     PrepareKvFiles(batch, kvFiles, opTest, atbHomeDir, subDir);
     opTest.PrepareKVcacheBatchwiseTensors(batch, kvTensorDesc, kvFiles);
-    
+
     OpParam::UnpadFlashAttention opParam;
-    opParam.type = batchDynamic ? OpParam::UnpadFlashAttention::UNPAD_DYNAMIC_BATCH_FLASH_ATTENTION_DECODER
-                                : OpParam::UnpadFlashAttention::UNPAD_FLASH_ATTENTION_DECODER_ND;
+    opParam.type = batchDynamic ? OpParam::UnpadFlashAttention::UNPAD_DYNAMIC_BATCH_FLASH_ATTENTION_DECODER :
+                                  OpParam::UnpadFlashAttention::UNPAD_FLASH_ATTENTION_DECODER_ND;
     opParam.qSeqLen = q_seqlen;
     opParam.kvSeqLen = kv_seqlen;
     opParam.batchRunStatus = batch_state;
@@ -423,20 +446,21 @@ TEST(TestFlashAttentionNd, FlashAttentionTestKVPtr_mask3_fp16)
     Mki::Test::UtOpDesc opDesc = {"UnpadFlashAttentionOperation", opParam};
     SVector<TensorDesc> inTensorDesc = {
         {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {qnTokens, qHead * edim}},       // q
-        {TENSOR_DTYPE_INT64, TENSOR_FORMAT_ND, {}}, // k
-        {TENSOR_DTYPE_INT64, TENSOR_FORMAT_ND, {}}, // v
-        {TENSOR_DTYPE_UINT32, TENSOR_FORMAT_ND, {1}},                                     // layer
-        {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {batch, qHead, maxSeq, maxSeq}},                       // mask
-        {TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {}},                                       // optional alibi coeff
-        {TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {}},                                       // optional alibi coeff
-        {TENSOR_DTYPE_INT32, TENSOR_FORMAT_ND, {}},                                       // optional alibi coeff
-        {TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {}},                                       // optional alibi coeff
-        {TENSOR_DTYPE_INT32, TENSOR_FORMAT_ND, {}},                                       // optional alibi coeff
-        {TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {}},                                       // optional alibi coeff
+        {TENSOR_DTYPE_INT64, TENSOR_FORMAT_ND, {}},                               // k
+        {TENSOR_DTYPE_INT64, TENSOR_FORMAT_ND, {}},                               // v
+        {TENSOR_DTYPE_UINT32, TENSOR_FORMAT_ND, {1}},                             // layer
+        {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {batch, qHead, maxSeq, maxSeq}}, // mask
+        {TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {}},                               // optional alibi coeff
+        {TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {}},                               // optional alibi coeff
+        {TENSOR_DTYPE_INT32, TENSOR_FORMAT_ND, {}},                               // optional alibi coeff
+        {TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {}},                               // optional alibi coeff
+        {TENSOR_DTYPE_INT32, TENSOR_FORMAT_ND, {}},                               // optional alibi coeff
+        {TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {}},                               // optional alibi coeff
         {TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {batch}},
     };
     SVector<std::string> inDataFiles = Mki::Test::GetInDataFiles(atbHomeDir, subDir);
     Status status = opTest.RunWithDataFileKVPtr(opDesc, inTensorDesc, inDataFiles);
+    FreeKvDeviceCache(opTest);
     ASSERT_EQ(status.Ok(), true);
 }
 
@@ -448,8 +472,8 @@ TEST(TestFlashAttentionNd, FlashAttentionTestKVPtr_mask4_fp16)
     ASSERT_NE(atbHome, nullptr);
     std::string atbHomeDir(atbHome);
     std::string subDir = "attention";
-    std::string dataGen = "python3 " + atbHomeDir + "/../../../tests/unittest/kernels/mix/" + 
-                          subDir + "/data/unpad_FA_data_gen_renew.py 128 1634 8 1 8 128 2048 0 0 4 1 0";
+    std::string dataGen = "python3 " + atbHomeDir + "/../../../tests/unittest/kernels/mix/" + subDir +
+                          "/data/unpad_FA_data_gen_renew.py 128 1634 8 1 8 128 2048 0 0 4 1 0";
     int ret = system(dataGen.c_str());
     ASSERT_EQ(WEXITSTATUS(ret), 0);
     Mki::Test::MkiOpTest opTest;
@@ -460,7 +484,7 @@ TEST(TestFlashAttentionNd, FlashAttentionTestKVPtr_mask4_fp16)
     uint32_t edim = scalars[1];
     uint32_t qHead = scalars[2];
     uint32_t kvHead = scalars[3];
-    uint32_t maxSeq = scalars[4];  
+    uint32_t maxSeq = scalars[4];
     std::vector<int32_t> q_seqlen(batch, 0);
     std::vector<int32_t> kv_seqlen(batch, 0);
     std::vector<int32_t> batch_state(batch, 0);
@@ -474,15 +498,15 @@ TEST(TestFlashAttentionNd, FlashAttentionTestKVPtr_mask4_fp16)
     PrepareExpect(expect, expect_high, opTest, atbHomeDir, subDir);
     std::string dtype = "fp16";
     opTest.Golden(std::bind(FlashAttentionNdGolden, expect.data(), expect_high.data(), dtype, std::placeholders::_1));
-    
+
     TensorDesc kvTensorDesc = {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {maxSeq, kvHead * edim}};
     std::vector<std::string> kvFiles;
     PrepareKvFiles(batch, kvFiles, opTest, atbHomeDir, subDir);
     opTest.PrepareKVcacheBatchwiseTensors(batch, kvTensorDesc, kvFiles);
-    
+
     OpParam::UnpadFlashAttention opParam;
-    opParam.type = batchDynamic ? OpParam::UnpadFlashAttention::UNPAD_DYNAMIC_BATCH_FLASH_ATTENTION_DECODER
-                                : OpParam::UnpadFlashAttention::UNPAD_FLASH_ATTENTION_DECODER_ND;
+    opParam.type = batchDynamic ? OpParam::UnpadFlashAttention::UNPAD_DYNAMIC_BATCH_FLASH_ATTENTION_DECODER :
+                                  OpParam::UnpadFlashAttention::UNPAD_FLASH_ATTENTION_DECODER_ND;
     opParam.qSeqLen = q_seqlen;
     opParam.kvSeqLen = kv_seqlen;
     opParam.batchRunStatus = batch_state;
@@ -494,21 +518,22 @@ TEST(TestFlashAttentionNd, FlashAttentionTestKVPtr_mask4_fp16)
     opParam.maskType = OpParam::UnpadFlashAttention::MASK_TYPE_ALIBI;
     Mki::Test::UtOpDesc opDesc = {"UnpadFlashAttentionOperation", opParam};
     SVector<TensorDesc> inTensorDesc = {
-        {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {qnTokens, qHead * edim}},       // q
-        {TENSOR_DTYPE_INT64, TENSOR_FORMAT_ND, {}}, // k
-        {TENSOR_DTYPE_INT64, TENSOR_FORMAT_ND, {}}, // v
-        {TENSOR_DTYPE_UINT32, TENSOR_FORMAT_ND, {1}},                                     // layer
-        {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {qHead, maxSeq, maxSeq}},                       // mask
-        {TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {}},                                       // optional alibi coeff
-        {TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {}},                                       // optional alibi coeff
-        {TENSOR_DTYPE_INT32, TENSOR_FORMAT_ND, {}},                                       // optional alibi coeff
-        {TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {}},                                       // optional alibi coeff
-        {TENSOR_DTYPE_INT32, TENSOR_FORMAT_ND, {}},                                       // optional alibi coeff
-        {TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {}},                                       // optional alibi coeff
+        {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {qnTokens, qHead * edim}}, // q
+        {TENSOR_DTYPE_INT64, TENSOR_FORMAT_ND, {}},                         // k
+        {TENSOR_DTYPE_INT64, TENSOR_FORMAT_ND, {}},                         // v
+        {TENSOR_DTYPE_UINT32, TENSOR_FORMAT_ND, {1}},                       // layer
+        {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {qHead, maxSeq, maxSeq}},  // mask
+        {TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {}},                         // optional alibi coeff
+        {TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {}},                         // optional alibi coeff
+        {TENSOR_DTYPE_INT32, TENSOR_FORMAT_ND, {}},                         // optional alibi coeff
+        {TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {}},                         // optional alibi coeff
+        {TENSOR_DTYPE_INT32, TENSOR_FORMAT_ND, {}},                         // optional alibi coeff
+        {TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {}},                         // optional alibi coeff
         {TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {batch}},
     };
     SVector<std::string> inDataFiles = Mki::Test::GetInDataFiles(atbHomeDir, subDir);
     Status status = opTest.RunWithDataFileKVPtr(opDesc, inTensorDesc, inDataFiles);
+    FreeKvDeviceCache(opTest);
     ASSERT_EQ(status.Ok(), true);
 }
 
@@ -520,8 +545,8 @@ TEST(TestFlashAttentionNd, FlashAttentionTestKVPtr_mask5_fp16)
     ASSERT_NE(atbHome, nullptr);
     std::string atbHomeDir(atbHome);
     std::string subDir = "attention";
-    std::string dataGen = "python3 " + atbHomeDir + "/../../../tests/unittest/kernels/mix/" + 
-                          subDir + "/data/unpad_FA_data_gen_renew.py 16 114 32 1 32 128 256 0 0 5 1 0";
+    std::string dataGen = "python3 " + atbHomeDir + "/../../../tests/unittest/kernels/mix/" + subDir +
+                          "/data/unpad_FA_data_gen_renew.py 16 114 32 1 32 128 256 0 0 5 1 0";
     int ret = system(dataGen.c_str());
     ASSERT_EQ(WEXITSTATUS(ret), 0);
     Mki::Test::MkiOpTest opTest;
@@ -532,7 +557,7 @@ TEST(TestFlashAttentionNd, FlashAttentionTestKVPtr_mask5_fp16)
     uint32_t edim = scalars[1];
     uint32_t qHead = scalars[2];
     uint32_t kvHead = scalars[3];
-    uint32_t maxSeq = scalars[4];  
+    uint32_t maxSeq = scalars[4];
     std::vector<int32_t> q_seqlen(batch, 0);
     std::vector<int32_t> kv_seqlen(batch, 0);
     std::vector<int32_t> batch_state(batch, 0);
@@ -546,15 +571,15 @@ TEST(TestFlashAttentionNd, FlashAttentionTestKVPtr_mask5_fp16)
     PrepareExpect(expect, expect_high, opTest, atbHomeDir, subDir);
     std::string dtype = "fp16";
     opTest.Golden(std::bind(FlashAttentionNdGolden, expect.data(), expect_high.data(), dtype, std::placeholders::_1));
-    
+
     TensorDesc kvTensorDesc = {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {maxSeq, kvHead * edim}};
     std::vector<std::string> kvFiles;
     PrepareKvFiles(batch, kvFiles, opTest, atbHomeDir, subDir);
     opTest.PrepareKVcacheBatchwiseTensors(batch, kvTensorDesc, kvFiles);
-    
+
     OpParam::UnpadFlashAttention opParam;
-    opParam.type = batchDynamic ? OpParam::UnpadFlashAttention::UNPAD_DYNAMIC_BATCH_FLASH_ATTENTION_DECODER
-                                : OpParam::UnpadFlashAttention::UNPAD_FLASH_ATTENTION_DECODER_ND;
+    opParam.type = batchDynamic ? OpParam::UnpadFlashAttention::UNPAD_DYNAMIC_BATCH_FLASH_ATTENTION_DECODER :
+                                  OpParam::UnpadFlashAttention::UNPAD_FLASH_ATTENTION_DECODER_ND;
     opParam.qSeqLen = q_seqlen;
     opParam.kvSeqLen = kv_seqlen;
     opParam.batchRunStatus = batch_state;
@@ -564,23 +589,24 @@ TEST(TestFlashAttentionNd, FlashAttentionTestKVPtr_mask5_fp16)
     opParam.kTensorList = opTest.kCacheBatchWise;
     opParam.vTensorList = opTest.vCacheBatchWise;
     Mki::Test::UtOpDesc opDesc = {"UnpadFlashAttentionOperation", opParam};
-    
+
     SVector<TensorDesc> inTensorDesc = {
-        {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {qnTokens, qHead * edim}},       // q
-        {TENSOR_DTYPE_INT64, TENSOR_FORMAT_ND, {}}, // k
-        {TENSOR_DTYPE_INT64, TENSOR_FORMAT_ND, {}}, // v
-        {TENSOR_DTYPE_UINT32, TENSOR_FORMAT_ND, {1}},                                     // layer
-        {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {batch, 1, maxSeq}},                       // mask
-        {TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {}},                                       // optional alibi coeff
-        {TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {}},                                       // optional alibi coeff
-        {TENSOR_DTYPE_INT32, TENSOR_FORMAT_ND, {}},                                       // optional alibi coeff
-        {TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {}},                                       // optional alibi coeff
-        {TENSOR_DTYPE_INT32, TENSOR_FORMAT_ND, {}},                                       // optional alibi coeff
-        {TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {}},                                       // optional alibi coeff
+        {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {qnTokens, qHead * edim}}, // q
+        {TENSOR_DTYPE_INT64, TENSOR_FORMAT_ND, {}},                         // k
+        {TENSOR_DTYPE_INT64, TENSOR_FORMAT_ND, {}},                         // v
+        {TENSOR_DTYPE_UINT32, TENSOR_FORMAT_ND, {1}},                       // layer
+        {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {batch, 1, maxSeq}},       // mask
+        {TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {}},                         // optional alibi coeff
+        {TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {}},                         // optional alibi coeff
+        {TENSOR_DTYPE_INT32, TENSOR_FORMAT_ND, {}},                         // optional alibi coeff
+        {TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {}},                         // optional alibi coeff
+        {TENSOR_DTYPE_INT32, TENSOR_FORMAT_ND, {}},                         // optional alibi coeff
+        {TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {}},                         // optional alibi coeff
         {TENSOR_DTYPE_FLOAT, TENSOR_FORMAT_ND, {batch}},
     };
     SVector<std::string> inDataFiles = Mki::Test::GetInDataFiles(atbHomeDir, subDir);
     Status status = opTest.RunWithDataFileKVPtr(opDesc, inTensorDesc, inDataFiles);
+    FreeKvDeviceCache(opTest);
     ASSERT_EQ(status.Ok(), true);
 }
 
@@ -594,12 +620,12 @@ TEST(TestFlashAttentionNd, FlashAttentionTestKVPtr_relayAttention_case1)
     std::string subDir = "attention";
     bool isRelay = true;
     std::vector<int> shareIdx;
-    for(int i = 0; i < 60; i++) {
-        if(i % 3 == 0) {
+    for (int i = 0; i < 60; i++) {
+        if (i % 3 == 0) {
             shareIdx.push_back(0);
-        } else if (i % 2 == 0){
+        } else if (i % 2 == 0) {
             shareIdx.push_back(1);
-        } else if (i % 5 == 0){
+        } else if (i % 5 == 0) {
             shareIdx.push_back(-1);
         } else {
             shareIdx.push_back(2);
@@ -607,17 +633,19 @@ TEST(TestFlashAttentionNd, FlashAttentionTestKVPtr_relayAttention_case1)
     }
     uint32_t shareLength = 10;
     std::vector<int> shareLen;
-    for(int i = 0; i < shareLength; i++){
+    for (int i = 0; i < shareLength; i++) {
         shareLen.push_back(1024);
     }
-    std::ofstream shareIdxBin(atbHomeDir + "/../../../tests/unittest/kernels/mix/" + subDir + "/data/share_idx.bin", std::ios::binary);
+    std::ofstream shareIdxBin(atbHomeDir + "/../../../tests/unittest/kernels/mix/" + subDir + "/data/share_idx.bin",
+                              std::ios::binary);
     shareIdxBin.write((const char *)shareIdx.data(), shareIdx.size() * sizeof(int));
     shareIdxBin.close();
-    std::ofstream shareLenBin(atbHomeDir + "/../../../tests/unittest/kernels/mix/" + subDir + "/data/share_len.bin", std::ios::binary);
+    std::ofstream shareLenBin(atbHomeDir + "/../../../tests/unittest/kernels/mix/" + subDir + "/data/share_len.bin",
+                              std::ios::binary);
     shareLenBin.write((const char *)shareLen.data(), shareLen.size() * sizeof(int));
     shareLenBin.close();
-    std::string dataGen = "python3 " + atbHomeDir + "/../../../tests/unittest/kernels/mix/" + 
-                          subDir + "/data/unpad_FA_data_gen_renew.py 60 2048 8 1 32 128 2048 0 0 5 1 0 1";
+    std::string dataGen = "python3 " + atbHomeDir + "/../../../tests/unittest/kernels/mix/" + subDir +
+                          "/data/unpad_FA_data_gen_renew.py 60 2048 8 1 32 128 2048 0 0 5 1 0 1";
     int ret = system(dataGen.c_str());
     ASSERT_EQ(WEXITSTATUS(ret), 0);
     Mki::Test::MkiOpTest opTest;
@@ -628,7 +656,7 @@ TEST(TestFlashAttentionNd, FlashAttentionTestKVPtr_relayAttention_case1)
     uint32_t edim = scalars[1];
     uint32_t qHead = scalars[2];
     uint32_t kvHead = scalars[3];
-    uint32_t maxSeq = scalars[4];  
+    uint32_t maxSeq = scalars[4];
     std::vector<int32_t> q_seqlen(batch, 0);
     std::vector<int32_t> kv_seqlen(batch, 0);
     std::vector<int32_t> batch_state(batch, 0);
@@ -642,7 +670,7 @@ TEST(TestFlashAttentionNd, FlashAttentionTestKVPtr_relayAttention_case1)
     PrepareExpect(expect, expect_high, opTest, atbHomeDir, subDir);
     std::string dtype = "fp16";
     opTest.Golden(std::bind(FlashAttentionNdGolden, expect.data(), expect_high.data(), dtype, std::placeholders::_1));
-    
+
     TensorDesc kvTensorDesc = {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {maxSeq, kvHead * edim}};
     std::vector<std::string> kvFiles;
     opTest.shareIdx = shareIdx;
@@ -665,13 +693,14 @@ TEST(TestFlashAttentionNd, FlashAttentionTestKVPtr_relayAttention_case1)
     opParam.kvShareLen = shareLen;
     opParam.maskType = OpParam::UnpadFlashAttention::MASK_TYPE_NONE;
     Mki::Test::UtOpDesc opDesc = {"UnpadFlashAttentionOperation", opParam};
-    
+
     SVector<TensorDesc> inTensorDesc = {
-        {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {qnTokens, qHead * edim}},       // q
+        {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {qnTokens, qHead * edim}}, // q
         {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {}},                       // mask
     };
     SVector<std::string> inDataFiles = Mki::Test::GetInDataFiles(atbHomeDir, subDir);
     Status status = opTest.RunWithDataFileKVPtr(opDesc, inTensorDesc, inDataFiles);
+    FreeKvDeviceCache(opTest);
     ASSERT_EQ(status.Ok(), true);
 }
 
@@ -685,12 +714,12 @@ TEST(TestFlashAttentionNd, FlashAttentionTestKVPtr_relayAttention_case2)
     std::string subDir = "attention";
     bool isRelay = true;
     std::vector<int> shareIdx;
-    for(int i = 0; i < 20; i++) {
-        if(i % 3 == 0) {
+    for (int i = 0; i < 20; i++) {
+        if (i % 3 == 0) {
             shareIdx.push_back(0);
-        } else if (i % 2 == 0){
+        } else if (i % 2 == 0) {
             shareIdx.push_back(1);
-        } else if (i % 5 == 0){
+        } else if (i % 5 == 0) {
             shareIdx.push_back(-1);
         } else {
             shareIdx.push_back(2);
@@ -698,17 +727,19 @@ TEST(TestFlashAttentionNd, FlashAttentionTestKVPtr_relayAttention_case2)
     }
     uint32_t shareLength = 10;
     std::vector<int> shareLen;
-    for(int i = 0; i < shareLength; i++){
+    for (int i = 0; i < shareLength; i++) {
         shareLen.push_back(1024);
     }
-    std::ofstream shareIdxBin(atbHomeDir + "/../../../tests/unittest/kernels/mix/" + subDir + "/data/share_idx.bin", std::ios::binary);
+    std::ofstream shareIdxBin(atbHomeDir + "/../../../tests/unittest/kernels/mix/" + subDir + "/data/share_idx.bin",
+                              std::ios::binary);
     shareIdxBin.write((const char *)shareIdx.data(), shareIdx.size() * sizeof(int));
     shareIdxBin.close();
-    std::ofstream shareLenBin(atbHomeDir + "/../../../tests/unittest/kernels/mix/" + subDir + "/data/share_len.bin", std::ios::binary);
+    std::ofstream shareLenBin(atbHomeDir + "/../../../tests/unittest/kernels/mix/" + subDir + "/data/share_len.bin",
+                              std::ios::binary);
     shareLenBin.write((const char *)shareLen.data(), shareLen.size() * sizeof(int));
     shareLenBin.close();
-    std::string dataGen = "python3 " + atbHomeDir + "/../../../tests/unittest/kernels/mix/" + 
-                          subDir + "/data/unpad_FA_data_gen_renew.py 20 2048 1 1 8 128 2048 0 0 5 1 0 1";
+    std::string dataGen = "python3 " + atbHomeDir + "/../../../tests/unittest/kernels/mix/" + subDir +
+                          "/data/unpad_FA_data_gen_renew.py 20 2048 1 1 8 128 2048 0 0 5 1 0 1";
     int ret = system(dataGen.c_str());
     ASSERT_EQ(WEXITSTATUS(ret), 0);
     Mki::Test::MkiOpTest opTest;
@@ -719,7 +750,7 @@ TEST(TestFlashAttentionNd, FlashAttentionTestKVPtr_relayAttention_case2)
     uint32_t edim = scalars[1];
     uint32_t qHead = scalars[2];
     uint32_t kvHead = scalars[3];
-    uint32_t maxSeq = scalars[4];  
+    uint32_t maxSeq = scalars[4];
     std::vector<int32_t> q_seqlen(batch, 0);
     std::vector<int32_t> kv_seqlen(batch, 0);
     std::vector<int32_t> batch_state(batch, 0);
@@ -733,7 +764,7 @@ TEST(TestFlashAttentionNd, FlashAttentionTestKVPtr_relayAttention_case2)
     PrepareExpect(expect, expect_high, opTest, atbHomeDir, subDir);
     std::string dtype = "fp16";
     opTest.Golden(std::bind(FlashAttentionNdGolden, expect.data(), expect_high.data(), dtype, std::placeholders::_1));
-    
+
     TensorDesc kvTensorDesc = {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {maxSeq, kvHead * edim}};
     std::vector<std::string> kvFiles;
     opTest.shareIdx = shareIdx;
@@ -756,13 +787,14 @@ TEST(TestFlashAttentionNd, FlashAttentionTestKVPtr_relayAttention_case2)
     opParam.kvShareLen = shareLen;
     opParam.maskType = OpParam::UnpadFlashAttention::MASK_TYPE_NONE;
     Mki::Test::UtOpDesc opDesc = {"UnpadFlashAttentionOperation", opParam};
-    
+
     SVector<TensorDesc> inTensorDesc = {
-        {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {qnTokens, qHead * edim}},       // q
+        {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {qnTokens, qHead * edim}}, // q
         {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {}},                       // mask
     };
     SVector<std::string> inDataFiles = Mki::Test::GetInDataFiles(atbHomeDir, subDir);
     Status status = opTest.RunWithDataFileKVPtr(opDesc, inTensorDesc, inDataFiles);
+    FreeKvDeviceCache(opTest);
     ASSERT_EQ(status.Ok(), true);
 }
 
@@ -778,14 +810,16 @@ TEST(TestFlashAttentionNd, FlashAttentionTestKVPtr_datatype_int8_relayAttention)
     std::vector<int> shareIdx = {0, 0};
     uint32_t shareLength = 4;
     std::vector<int> shareLen = {100, 100, 100, 100};
-    std::ofstream shareIdxBin(atbHomeDir + "/../../../tests/unittest/kernels/mix/" + subDir + "/data/share_idx.bin", std::ios::binary);
+    std::ofstream shareIdxBin(atbHomeDir + "/../../../tests/unittest/kernels/mix/" + subDir + "/data/share_idx.bin",
+                              std::ios::binary);
     shareIdxBin.write((const char *)shareIdx.data(), shareIdx.size() * sizeof(int));
     shareIdxBin.close();
-    std::ofstream shareLenBin(atbHomeDir + "/../../../tests/unittest/kernels/mix/" + subDir + "/data/share_len.bin", std::ios::binary);
+    std::ofstream shareLenBin(atbHomeDir + "/../../../tests/unittest/kernels/mix/" + subDir + "/data/share_len.bin",
+                              std::ios::binary);
     shareLenBin.write((const char *)shareLen.data(), shareLen.size() * sizeof(int));
     shareLenBin.close();
-    std::string dataGen = "python3 " + atbHomeDir + "/../../../tests/unittest/kernels/mix/" + 
-                          subDir + "/data/unpad_FA_data_gen_renew.py 2 128 2 1 2 128 128 0 0 5 1 0 1";
+    std::string dataGen = "python3 " + atbHomeDir + "/../../../tests/unittest/kernels/mix/" + subDir +
+                          "/data/unpad_FA_data_gen_renew.py 2 128 2 1 2 128 128 0 0 5 1 0 1";
     int ret = system(dataGen.c_str());
     ASSERT_EQ(WEXITSTATUS(ret), 0);
     Mki::Test::MkiOpTest opTest;
@@ -796,7 +830,7 @@ TEST(TestFlashAttentionNd, FlashAttentionTestKVPtr_datatype_int8_relayAttention)
     uint32_t edim = scalars[1];
     uint32_t qHead = scalars[2];
     uint32_t kvHead = scalars[3];
-    uint32_t maxSeq = scalars[4];  
+    uint32_t maxSeq = scalars[4];
     std::vector<int32_t> q_seqlen(batch, 0);
     std::vector<int32_t> kv_seqlen(batch, 0);
     std::vector<int32_t> batch_state(batch, 0);
@@ -810,7 +844,7 @@ TEST(TestFlashAttentionNd, FlashAttentionTestKVPtr_datatype_int8_relayAttention)
     PrepareExpect(expect, expect_high, opTest, atbHomeDir, subDir);
     std::string dtype = "fp16";
     opTest.Golden(std::bind(FlashAttentionNdGolden, expect.data(), expect_high.data(), dtype, std::placeholders::_1));
-    
+
     TensorDesc kvTensorDesc = {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {maxSeq, kvHead * edim}};
     std::vector<std::string> kvFiles;
     opTest.shareIdx = shareIdx;
@@ -833,13 +867,14 @@ TEST(TestFlashAttentionNd, FlashAttentionTestKVPtr_datatype_int8_relayAttention)
     opParam.kvShareLen = shareLen;
     opParam.maskType = OpParam::UnpadFlashAttention::MASK_TYPE_NONE;
     Mki::Test::UtOpDesc opDesc = {"UnpadFlashAttentionOperation", opParam};
-    
+
     SVector<TensorDesc> inTensorDesc = {
-        {TENSOR_DTYPE_INT8, TENSOR_FORMAT_ND, {qnTokens, qHead * edim}},       // q
-        {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {}},                       // mask
+        {TENSOR_DTYPE_INT8, TENSOR_FORMAT_ND, {qnTokens, qHead * edim}}, // q
+        {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {}},                    // mask
     };
     SVector<std::string> inDataFiles = Mki::Test::GetInDataFiles(atbHomeDir, subDir);
     Status status = opTest.RunWithDataFileKVPtr(opDesc, inTensorDesc, inDataFiles);
+    FreeKvDeviceCache(opTest);
     ASSERT_EQ(status.Ok(), false);
 }
 
@@ -856,14 +891,16 @@ TEST(TestFlashAttentionNd, FlashAttentionTestKVPtr_masktype_alibi_relayAttention
     std::vector<int> shareIdx = {0, 0};
     uint32_t shareLength = 4;
     std::vector<int> shareLen = {100, 100, 100, 100};
-    std::ofstream shareIdxBin(atbHomeDir + "/../../../tests/unittest/kernels/mix/" + subDir + "/data/share_idx.bin", std::ios::binary);
+    std::ofstream shareIdxBin(atbHomeDir + "/../../../tests/unittest/kernels/mix/" + subDir + "/data/share_idx.bin",
+                              std::ios::binary);
     shareIdxBin.write((const char *)shareIdx.data(), shareIdx.size() * sizeof(int));
     shareIdxBin.close();
-    std::ofstream shareLenBin(atbHomeDir + "/../../../tests/unittest/kernels/mix/" + subDir + "/data/share_len.bin", std::ios::binary);
+    std::ofstream shareLenBin(atbHomeDir + "/../../../tests/unittest/kernels/mix/" + subDir + "/data/share_len.bin",
+                              std::ios::binary);
     shareLenBin.write((const char *)shareLen.data(), shareLen.size() * sizeof(int));
     shareLenBin.close();
-    std::string dataGen = "python3 " + atbHomeDir + "/../../../tests/unittest/kernels/mix/" + 
-                          subDir + "/data/unpad_FA_data_gen_renew.py 2 128 2 1 2 128 128 0 0 5 1 0 1";
+    std::string dataGen = "python3 " + atbHomeDir + "/../../../tests/unittest/kernels/mix/" + subDir +
+                          "/data/unpad_FA_data_gen_renew.py 2 128 2 1 2 128 128 0 0 5 1 0 1";
     int ret = system(dataGen.c_str());
     ASSERT_EQ(WEXITSTATUS(ret), 0);
     Mki::Test::MkiOpTest opTest;
@@ -874,7 +911,7 @@ TEST(TestFlashAttentionNd, FlashAttentionTestKVPtr_masktype_alibi_relayAttention
     uint32_t edim = scalars[1];
     uint32_t qHead = scalars[2];
     uint32_t kvHead = scalars[3];
-    uint32_t maxSeq = scalars[4];  
+    uint32_t maxSeq = scalars[4];
     std::vector<int32_t> q_seqlen(batch, 0);
     std::vector<int32_t> kv_seqlen(batch, 0);
     std::vector<int32_t> batch_state(batch, 0);
@@ -888,7 +925,7 @@ TEST(TestFlashAttentionNd, FlashAttentionTestKVPtr_masktype_alibi_relayAttention
     PrepareExpect(expect, expect_high, opTest, atbHomeDir, subDir);
     std::string dtype = "fp16";
     opTest.Golden(std::bind(FlashAttentionNdGolden, expect.data(), expect_high.data(), dtype, std::placeholders::_1));
-    
+
     TensorDesc kvTensorDesc = {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {maxSeq, kvHead * edim}};
     std::vector<std::string> kvFiles;
     opTest.shareIdx = shareIdx;
@@ -911,13 +948,14 @@ TEST(TestFlashAttentionNd, FlashAttentionTestKVPtr_masktype_alibi_relayAttention
     opParam.kvShareLen = shareLen;
     opParam.maskType = OpParam::UnpadFlashAttention::MASK_TYPE_ALIBI;
     Mki::Test::UtOpDesc opDesc = {"UnpadFlashAttentionOperation", opParam};
-    
+
     SVector<TensorDesc> inTensorDesc = {
-        {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {qnTokens, qHead * edim}},       // q
+        {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {qnTokens, qHead * edim}}, // q
         {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {}},                       // mask
     };
     SVector<std::string> inDataFiles = Mki::Test::GetInDataFiles(atbHomeDir, subDir);
     Status status = opTest.RunWithDataFileKVPtr(opDesc, inTensorDesc, inDataFiles);
+    FreeKvDeviceCache(opTest);
     ASSERT_EQ(status.Ok(), false);
 }
 
@@ -933,14 +971,16 @@ TEST(TestFlashAttentionNd, FlashAttentionTestKVPtr_dimbiggerthan256_relayAttenti
     std::vector<int> shareIdx = {0, 0};
     uint32_t shareLength = 4;
     std::vector<int> shareLen = {100, 100, 100, 100};
-    std::ofstream shareIdxBin(atbHomeDir + "/../../../tests/unittest/kernels/mix/" + subDir + "/data/share_idx.bin", std::ios::binary);
+    std::ofstream shareIdxBin(atbHomeDir + "/../../../tests/unittest/kernels/mix/" + subDir + "/data/share_idx.bin",
+                              std::ios::binary);
     shareIdxBin.write((const char *)shareIdx.data(), shareIdx.size() * sizeof(int));
     shareIdxBin.close();
-    std::ofstream shareLenBin(atbHomeDir + "/../../../tests/unittest/kernels/mix/" + subDir + "/data/share_len.bin", std::ios::binary);
+    std::ofstream shareLenBin(atbHomeDir + "/../../../tests/unittest/kernels/mix/" + subDir + "/data/share_len.bin",
+                              std::ios::binary);
     shareLenBin.write((const char *)shareLen.data(), shareLen.size() * sizeof(int));
     shareLenBin.close();
-    std::string dataGen = "python3 " + atbHomeDir + "/../../../tests/unittest/kernels/mix/" + 
-                          subDir + "/data/unpad_FA_data_gen_renew.py 2 128 2 1 2 257 128 0 0 5 1 0 1";
+    std::string dataGen = "python3 " + atbHomeDir + "/../../../tests/unittest/kernels/mix/" + subDir +
+                          "/data/unpad_FA_data_gen_renew.py 2 128 2 1 2 257 128 0 0 5 1 0 1";
     int ret = system(dataGen.c_str());
     ASSERT_EQ(WEXITSTATUS(ret), 0);
     Mki::Test::MkiOpTest opTest;
@@ -951,7 +991,7 @@ TEST(TestFlashAttentionNd, FlashAttentionTestKVPtr_dimbiggerthan256_relayAttenti
     uint32_t edim = scalars[1];
     uint32_t qHead = scalars[2];
     uint32_t kvHead = scalars[3];
-    uint32_t maxSeq = scalars[4];  
+    uint32_t maxSeq = scalars[4];
     std::vector<int32_t> q_seqlen(batch, 0);
     std::vector<int32_t> kv_seqlen(batch, 0);
     std::vector<int32_t> batch_state(batch, 0);
@@ -965,7 +1005,7 @@ TEST(TestFlashAttentionNd, FlashAttentionTestKVPtr_dimbiggerthan256_relayAttenti
     PrepareExpect(expect, expect_high, opTest, atbHomeDir, subDir);
     std::string dtype = "fp16";
     opTest.Golden(std::bind(FlashAttentionNdGolden, expect.data(), expect_high.data(), dtype, std::placeholders::_1));
-    
+
     TensorDesc kvTensorDesc = {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {maxSeq, kvHead * edim}};
     std::vector<std::string> kvFiles;
     opTest.shareIdx = shareIdx;
@@ -988,13 +1028,14 @@ TEST(TestFlashAttentionNd, FlashAttentionTestKVPtr_dimbiggerthan256_relayAttenti
     opParam.kvShareLen = shareLen;
     opParam.maskType = OpParam::UnpadFlashAttention::MASK_TYPE_NONE;
     Mki::Test::UtOpDesc opDesc = {"UnpadFlashAttentionOperation", opParam};
-    
+
     SVector<TensorDesc> inTensorDesc = {
-        {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {qnTokens, qHead * edim}},       // q
+        {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {qnTokens, qHead * edim}}, // q
         {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {}},                       // mask
     };
     SVector<std::string> inDataFiles = Mki::Test::GetInDataFiles(atbHomeDir, subDir);
     Status status = opTest.RunWithDataFileKVPtr(opDesc, inTensorDesc, inDataFiles);
+    FreeKvDeviceCache(opTest);
     ASSERT_EQ(status.Ok(), false);
 }
 
@@ -1011,14 +1052,16 @@ TEST(TestFlashAttentionNd, FlashAttentionTestKVPtr_head0_relayAttention)
     std::vector<int> shareIdx = {0, 0};
     uint32_t shareLength = 4;
     std::vector<int> shareLen = {100, 100, 100, 100};
-    std::ofstream shareIdxBin(atbHomeDir + "/../../../tests/unittest/kernels/mix/" + subDir + "/data/share_idx.bin", std::ios::binary);
+    std::ofstream shareIdxBin(atbHomeDir + "/../../../tests/unittest/kernels/mix/" + subDir + "/data/share_idx.bin",
+                              std::ios::binary);
     shareIdxBin.write((const char *)shareIdx.data(), shareIdx.size() * sizeof(int));
     shareIdxBin.close();
-    std::ofstream shareLenBin(atbHomeDir + "/../../../tests/unittest/kernels/mix/" + subDir + "/data/share_len.bin", std::ios::binary);
+    std::ofstream shareLenBin(atbHomeDir + "/../../../tests/unittest/kernels/mix/" + subDir + "/data/share_len.bin",
+                              std::ios::binary);
     shareLenBin.write((const char *)shareLen.data(), shareLen.size() * sizeof(int));
     shareLenBin.close();
-    std::string dataGen = "python3 " + atbHomeDir + "/../../../tests/unittest/kernels/mix/" + 
-                          subDir + "/data/unpad_FA_data_gen_renew.py 2 128 2 1 0 128 128 0 0 5 1 0 1";
+    std::string dataGen = "python3 " + atbHomeDir + "/../../../tests/unittest/kernels/mix/" + subDir +
+                          "/data/unpad_FA_data_gen_renew.py 2 128 2 1 0 128 128 0 0 5 1 0 1";
     int ret = system(dataGen.c_str());
     ASSERT_EQ(WEXITSTATUS(ret), 0);
     Mki::Test::MkiOpTest opTest;
@@ -1029,7 +1072,7 @@ TEST(TestFlashAttentionNd, FlashAttentionTestKVPtr_head0_relayAttention)
     uint32_t edim = scalars[1];
     uint32_t qHead = scalars[2];
     uint32_t kvHead = scalars[3];
-    uint32_t maxSeq = scalars[4];  
+    uint32_t maxSeq = scalars[4];
     std::vector<int32_t> q_seqlen(batch, 0);
     std::vector<int32_t> kv_seqlen(batch, 0);
     std::vector<int32_t> batch_state(batch, 0);
@@ -1043,7 +1086,7 @@ TEST(TestFlashAttentionNd, FlashAttentionTestKVPtr_head0_relayAttention)
     PrepareExpect(expect, expect_high, opTest, atbHomeDir, subDir);
     std::string dtype = "fp16";
     opTest.Golden(std::bind(FlashAttentionNdGolden, expect.data(), expect_high.data(), dtype, std::placeholders::_1));
-    
+
     TensorDesc kvTensorDesc = {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {maxSeq, kvHead * edim}};
     std::vector<std::string> kvFiles;
     opTest.shareIdx = shareIdx;
@@ -1066,13 +1109,14 @@ TEST(TestFlashAttentionNd, FlashAttentionTestKVPtr_head0_relayAttention)
     opParam.kvShareLen = shareLen;
     opParam.maskType = OpParam::UnpadFlashAttention::MASK_TYPE_NONE;
     Mki::Test::UtOpDesc opDesc = {"UnpadFlashAttentionOperation", opParam};
-    
+
     SVector<TensorDesc> inTensorDesc = {
-        {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {qnTokens, qHead * edim}},       // q
+        {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {qnTokens, qHead * edim}}, // q
         {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {}},                       // mask
     };
     SVector<std::string> inDataFiles = Mki::Test::GetInDataFiles(atbHomeDir, subDir);
     Status status = opTest.RunWithDataFileKVPtr(opDesc, inTensorDesc, inDataFiles);
+    FreeKvDeviceCache(opTest);
     ASSERT_EQ(status.Ok(), false);
 }
 
@@ -1089,14 +1133,16 @@ TEST(TestFlashAttentionNd, FlashAttentionTestKVPtr_kvtensornullptr_relayAttentio
     std::vector<int> shareIdx = {0, 0};
     uint32_t shareLength = 4;
     std::vector<int> shareLen = {100, 100, 100, 100};
-    std::ofstream shareIdxBin(atbHomeDir + "/../../../tests/unittest/kernels/mix/" + subDir + "/data/share_idx.bin", std::ios::binary);
+    std::ofstream shareIdxBin(atbHomeDir + "/../../../tests/unittest/kernels/mix/" + subDir + "/data/share_idx.bin",
+                              std::ios::binary);
     shareIdxBin.write((const char *)shareIdx.data(), shareIdx.size() * sizeof(int));
     shareIdxBin.close();
-    std::ofstream shareLenBin(atbHomeDir + "/../../../tests/unittest/kernels/mix/" + subDir + "/data/share_len.bin", std::ios::binary);
+    std::ofstream shareLenBin(atbHomeDir + "/../../../tests/unittest/kernels/mix/" + subDir + "/data/share_len.bin",
+                              std::ios::binary);
     shareLenBin.write((const char *)shareLen.data(), shareLen.size() * sizeof(int));
     shareLenBin.close();
-    std::string dataGen = "python3 " + atbHomeDir + "/../../../tests/unittest/kernels/mix/" + 
-                          subDir + "/data/unpad_FA_data_gen_renew.py 2 128 2 1 2 128 128 0 0 5 1 0 1";
+    std::string dataGen = "python3 " + atbHomeDir + "/../../../tests/unittest/kernels/mix/" + subDir +
+                          "/data/unpad_FA_data_gen_renew.py 2 128 2 1 2 128 128 0 0 5 1 0 1";
     int ret = system(dataGen.c_str());
     ASSERT_EQ(WEXITSTATUS(ret), 0);
     Mki::Test::MkiOpTest opTest;
@@ -1107,7 +1153,7 @@ TEST(TestFlashAttentionNd, FlashAttentionTestKVPtr_kvtensornullptr_relayAttentio
     uint32_t edim = scalars[1];
     uint32_t qHead = scalars[2];
     uint32_t kvHead = scalars[3];
-    uint32_t maxSeq = scalars[4];  
+    uint32_t maxSeq = scalars[4];
     std::vector<int32_t> q_seqlen(batch, 0);
     std::vector<int32_t> kv_seqlen(batch, 0);
     std::vector<int32_t> batch_state(batch, 0);
@@ -1121,7 +1167,7 @@ TEST(TestFlashAttentionNd, FlashAttentionTestKVPtr_kvtensornullptr_relayAttentio
     PrepareExpect(expect, expect_high, opTest, atbHomeDir, subDir);
     std::string dtype = "fp16";
     opTest.Golden(std::bind(FlashAttentionNdGolden, expect.data(), expect_high.data(), dtype, std::placeholders::_1));
-    
+
     TensorDesc kvTensorDesc = {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {maxSeq, kvHead * edim}};
     std::vector<std::string> kvFiles;
     opTest.shareIdx = shareIdx;
@@ -1145,13 +1191,14 @@ TEST(TestFlashAttentionNd, FlashAttentionTestKVPtr_kvtensornullptr_relayAttentio
     opParam.kvShareLen = shareLen;
     opParam.maskType = OpParam::UnpadFlashAttention::MASK_TYPE_NONE;
     Mki::Test::UtOpDesc opDesc = {"UnpadFlashAttentionOperation", opParam};
-    
+
     SVector<TensorDesc> inTensorDesc = {
-        {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {qnTokens, qHead * edim}},       // q
+        {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {qnTokens, qHead * edim}}, // q
         {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {}},                       // mask
     };
     SVector<std::string> inDataFiles = Mki::Test::GetInDataFiles(atbHomeDir, subDir);
     Status status = opTest.RunWithDataFileKVPtr(opDesc, inTensorDesc, inDataFiles);
+    FreeKvDeviceCache(opTest);
     ASSERT_EQ(status.Ok(), false);
 }
 TEST(TestFlashAttentionNd, TestFlashAttentionNdInferShapeKVHeadMissingDIM2)
@@ -1185,13 +1232,13 @@ TEST(TestFlashAttentionNd, TestFlashAttentionNdInferShapeKVHeadMissingDIM2)
     opParam.headSize = headnum;
     Mki::Test::UtOpDesc opDesc = {"UnpadFlashAttentionOperation", opParam};
     launchParam.SetParam(opDesc.specificParam);
- 
+
     Operation *operation = AutoGen::GetOpByName(opDesc.opName);
     ASSERT_EQ(operation != nullptr, true);
     Status status = operation->InferShape(launchParam);
     ASSERT_EQ(status.Ok(), false);
 }
- 
+
 TEST(TestFlashAttentionNd, TestFlashAttentionNdInferShapeKVHeadMissingDIM3)
 {
     int64_t batch = 1;
@@ -1223,13 +1270,13 @@ TEST(TestFlashAttentionNd, TestFlashAttentionNdInferShapeKVHeadMissingDIM3)
     opParam.headSize = headnum;
     Mki::Test::UtOpDesc opDesc = {"UnpadFlashAttentionOperation", opParam};
     launchParam.SetParam(opDesc.specificParam);
- 
+
     Operation *operation = AutoGen::GetOpByName(opDesc.opName);
     ASSERT_EQ(operation != nullptr, true);
     Status status = operation->InferShape(launchParam);
     ASSERT_EQ(status.Ok(), false);
 }
- 
+
 TEST(TestFlashAttentionNd, TestFlashAttentionNdInferShapeKVHeadMissingDIM4)
 {
     int64_t batch = 1;
@@ -1261,7 +1308,7 @@ TEST(TestFlashAttentionNd, TestFlashAttentionNdInferShapeKVHeadMissingDIM4)
     opParam.headSize = headnum;
     Mki::Test::UtOpDesc opDesc = {"UnpadFlashAttentionOperation", opParam};
     launchParam.SetParam(opDesc.specificParam);
- 
+
     Operation *operation = AutoGen::GetOpByName(opDesc.opName);
     ASSERT_EQ(operation != nullptr, true);
     Status status = operation->InferShape(launchParam);
@@ -1278,12 +1325,12 @@ TEST(TestFlashAttentionNd, FlashAttentionTestKVPtr_relayAttention_bigbatchkvhead
     std::string subDir = "attention";
     bool isRelay = true;
     std::vector<int> shareIdx;
-    for(int i = 0; i < 61; i++) {
-        if(i % 3 == 0) {
+    for (int i = 0; i < 61; i++) {
+        if (i % 3 == 0) {
             shareIdx.push_back(0);
-        } else if (i % 2 == 0){
+        } else if (i % 2 == 0) {
             shareIdx.push_back(1);
-        } else if (i % 5 == 0){
+        } else if (i % 5 == 0) {
             shareIdx.push_back(-1);
         } else {
             shareIdx.push_back(2);
@@ -1291,17 +1338,19 @@ TEST(TestFlashAttentionNd, FlashAttentionTestKVPtr_relayAttention_bigbatchkvhead
     }
     uint32_t shareLength = 10;
     std::vector<int> shareLen;
-    for(int i = 0; i < shareLength; i++){
+    for (int i = 0; i < shareLength; i++) {
         shareLen.push_back(1024);
     }
-    std::ofstream shareIdxBin(atbHomeDir + "/../../../tests/unittest/kernels/mix/" + subDir + "/data/share_idx.bin", std::ios::binary);
+    std::ofstream shareIdxBin(atbHomeDir + "/../../../tests/unittest/kernels/mix/" + subDir + "/data/share_idx.bin",
+                              std::ios::binary);
     shareIdxBin.write((const char *)shareIdx.data(), shareIdx.size() * sizeof(int));
     shareIdxBin.close();
-    std::ofstream shareLenBin(atbHomeDir + "/../../../tests/unittest/kernels/mix/" + subDir + "/data/share_len.bin", std::ios::binary);
+    std::ofstream shareLenBin(atbHomeDir + "/../../../tests/unittest/kernels/mix/" + subDir + "/data/share_len.bin",
+                              std::ios::binary);
     shareLenBin.write((const char *)shareLen.data(), shareLen.size() * sizeof(int));
     shareLenBin.close();
-    std::string dataGen = "python3 " + atbHomeDir + "/../../../tests/unittest/kernels/mix/" + 
-                          subDir + "/data/unpad_FA_data_gen_renew.py 61 2048 8 1 32 128 2048 0 0 5 1 0 1";
+    std::string dataGen = "python3 " + atbHomeDir + "/../../../tests/unittest/kernels/mix/" + subDir +
+                          "/data/unpad_FA_data_gen_renew.py 61 2048 8 1 32 128 2048 0 0 5 1 0 1";
     int ret = system(dataGen.c_str());
     ASSERT_EQ(WEXITSTATUS(ret), 0);
     Mki::Test::MkiOpTest opTest;
@@ -1312,7 +1361,7 @@ TEST(TestFlashAttentionNd, FlashAttentionTestKVPtr_relayAttention_bigbatchkvhead
     uint32_t edim = scalars[1];
     uint32_t qHead = scalars[2];
     uint32_t kvHead = scalars[3];
-    uint32_t maxSeq = scalars[4];  
+    uint32_t maxSeq = scalars[4];
     std::vector<int32_t> q_seqlen(batch, 0);
     std::vector<int32_t> kv_seqlen(batch, 0);
     std::vector<int32_t> batch_state(batch, 0);
@@ -1326,7 +1375,7 @@ TEST(TestFlashAttentionNd, FlashAttentionTestKVPtr_relayAttention_bigbatchkvhead
     PrepareExpect(expect, expect_high, opTest, atbHomeDir, subDir);
     std::string dtype = "fp16";
     opTest.Golden(std::bind(FlashAttentionNdGolden, expect.data(), expect_high.data(), dtype, std::placeholders::_1));
-    
+
     TensorDesc kvTensorDesc = {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {maxSeq, kvHead * edim}};
     std::vector<std::string> kvFiles;
     opTest.shareIdx = shareIdx;
@@ -1349,13 +1398,14 @@ TEST(TestFlashAttentionNd, FlashAttentionTestKVPtr_relayAttention_bigbatchkvhead
     opParam.kvShareLen = shareLen;
     opParam.maskType = OpParam::UnpadFlashAttention::MASK_TYPE_NONE;
     Mki::Test::UtOpDesc opDesc = {"UnpadFlashAttentionOperation", opParam};
-    
+
     SVector<TensorDesc> inTensorDesc = {
-        {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {qnTokens, qHead * edim}},       // q
+        {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {qnTokens, qHead * edim}}, // q
         {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {}},                       // mask
     };
     SVector<std::string> inDataFiles = Mki::Test::GetInDataFiles(atbHomeDir, subDir);
     Status status = opTest.RunWithDataFileKVPtr(opDesc, inTensorDesc, inDataFiles);
+    FreeKvDeviceCache(opTest);
     ASSERT_EQ(status.Ok(), false);
 }
 
@@ -1369,12 +1419,12 @@ TEST(TestFlashAttentionNd, FlashAttentionTestKVPtr_relayAttention_bigbatchkvhead
     std::string subDir = "attention";
     bool isRelay = true;
     std::vector<int> shareIdx;
-    for(int i = 0; i < 60; i++) {
-        if(i % 3 == 0) {
+    for (int i = 0; i < 60; i++) {
+        if (i % 3 == 0) {
             shareIdx.push_back(0);
-        } else if (i % 2 == 0){
+        } else if (i % 2 == 0) {
             shareIdx.push_back(1);
-        } else if (i % 5 == 0){
+        } else if (i % 5 == 0) {
             shareIdx.push_back(-1);
         } else {
             shareIdx.push_back(2);
@@ -1382,17 +1432,19 @@ TEST(TestFlashAttentionNd, FlashAttentionTestKVPtr_relayAttention_bigbatchkvhead
     }
     uint32_t shareLength = 10;
     std::vector<int> shareLen;
-    for(int i = 0; i < shareLength; i++){
+    for (int i = 0; i < shareLength; i++) {
         shareLen.push_back(1024);
     }
-    std::ofstream shareIdxBin(atbHomeDir + "/../../../tests/unittest/kernels/mix/" + subDir + "/data/share_idx.bin", std::ios::binary);
+    std::ofstream shareIdxBin(atbHomeDir + "/../../../tests/unittest/kernels/mix/" + subDir + "/data/share_idx.bin",
+                              std::ios::binary);
     shareIdxBin.write((const char *)shareIdx.data(), shareIdx.size() * sizeof(int));
     shareIdxBin.close();
-    std::ofstream shareLenBin(atbHomeDir + "/../../../tests/unittest/kernels/mix/" + subDir + "/data/share_len.bin", std::ios::binary);
+    std::ofstream shareLenBin(atbHomeDir + "/../../../tests/unittest/kernels/mix/" + subDir + "/data/share_len.bin",
+                              std::ios::binary);
     shareLenBin.write((const char *)shareLen.data(), shareLen.size() * sizeof(int));
     shareLenBin.close();
-    std::string dataGen = "python3 " + atbHomeDir + "/../../../tests/unittest/kernels/mix/" + 
-                          subDir + "/data/unpad_FA_data_gen_renew.py 60 2048 9 1 36 128 2048 0 0 5 1 0 1";
+    std::string dataGen = "python3 " + atbHomeDir + "/../../../tests/unittest/kernels/mix/" + subDir +
+                          "/data/unpad_FA_data_gen_renew.py 60 2048 9 1 36 128 2048 0 0 5 1 0 1";
     int ret = system(dataGen.c_str());
     ASSERT_EQ(WEXITSTATUS(ret), 0);
     Mki::Test::MkiOpTest opTest;
@@ -1403,7 +1455,7 @@ TEST(TestFlashAttentionNd, FlashAttentionTestKVPtr_relayAttention_bigbatchkvhead
     uint32_t edim = scalars[1];
     uint32_t qHead = scalars[2];
     uint32_t kvHead = scalars[3];
-    uint32_t maxSeq = scalars[4];  
+    uint32_t maxSeq = scalars[4];
     std::vector<int32_t> q_seqlen(batch, 0);
     std::vector<int32_t> kv_seqlen(batch, 0);
     std::vector<int32_t> batch_state(batch, 0);
@@ -1417,7 +1469,7 @@ TEST(TestFlashAttentionNd, FlashAttentionTestKVPtr_relayAttention_bigbatchkvhead
     PrepareExpect(expect, expect_high, opTest, atbHomeDir, subDir);
     std::string dtype = "fp16";
     opTest.Golden(std::bind(FlashAttentionNdGolden, expect.data(), expect_high.data(), dtype, std::placeholders::_1));
-    
+
     TensorDesc kvTensorDesc = {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {maxSeq, kvHead * edim}};
     std::vector<std::string> kvFiles;
     opTest.shareIdx = shareIdx;
@@ -1440,13 +1492,14 @@ TEST(TestFlashAttentionNd, FlashAttentionTestKVPtr_relayAttention_bigbatchkvhead
     opParam.kvShareLen = shareLen;
     opParam.maskType = OpParam::UnpadFlashAttention::MASK_TYPE_NONE;
     Mki::Test::UtOpDesc opDesc = {"UnpadFlashAttentionOperation", opParam};
-    
+
     SVector<TensorDesc> inTensorDesc = {
-        {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {qnTokens, qHead * edim}},       // q
+        {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {qnTokens, qHead * edim}}, // q
         {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {}},                       // mask
     };
     SVector<std::string> inDataFiles = Mki::Test::GetInDataFiles(atbHomeDir, subDir);
     Status status = opTest.RunWithDataFileKVPtr(opDesc, inTensorDesc, inDataFiles);
+    FreeKvDeviceCache(opTest);
     ASSERT_EQ(status.Ok(), false);
 }
 
@@ -1460,12 +1513,12 @@ TEST(TestFlashAttentionNd, FlashAttentionTestKVPtr_relayAttention_bigbatchkvhead
     std::string subDir = "attention";
     bool isRelay = true;
     std::vector<int> shareIdx;
-    for(int i = 0; i < 60; i++) {
-        if(i % 3 == 0) {
+    for (int i = 0; i < 60; i++) {
+        if (i % 3 == 0) {
             shareIdx.push_back(0);
-        } else if (i % 2 == 0){
+        } else if (i % 2 == 0) {
             shareIdx.push_back(1);
-        } else if (i % 5 == 0){
+        } else if (i % 5 == 0) {
             shareIdx.push_back(-1);
         } else {
             shareIdx.push_back(2);
@@ -1473,17 +1526,19 @@ TEST(TestFlashAttentionNd, FlashAttentionTestKVPtr_relayAttention_bigbatchkvhead
     }
     uint32_t shareLength = 10;
     std::vector<int> shareLen;
-    for(int i = 0; i < shareLength; i++){
+    for (int i = 0; i < shareLength; i++) {
         shareLen.push_back(1024);
     }
-    std::ofstream shareIdxBin(atbHomeDir + "/../../../tests/unittest/kernels/mix/" + subDir + "/data/share_idx.bin", std::ios::binary);
+    std::ofstream shareIdxBin(atbHomeDir + "/../../../tests/unittest/kernels/mix/" + subDir + "/data/share_idx.bin",
+                              std::ios::binary);
     shareIdxBin.write((const char *)shareIdx.data(), shareIdx.size() * sizeof(int));
     shareIdxBin.close();
-    std::ofstream shareLenBin(atbHomeDir + "/../../../tests/unittest/kernels/mix/" + subDir + "/data/share_len.bin", std::ios::binary);
+    std::ofstream shareLenBin(atbHomeDir + "/../../../tests/unittest/kernels/mix/" + subDir + "/data/share_len.bin",
+                              std::ios::binary);
     shareLenBin.write((const char *)shareLen.data(), shareLen.size() * sizeof(int));
     shareLenBin.close();
-    std::string dataGen = "python3 " + atbHomeDir + "/../../../tests/unittest/kernels/mix/" + 
-                          subDir + "/data/unpad_FA_data_gen_renew.py 60 2048 16 1 32 128 2048 0 0 5 1 0 1";
+    std::string dataGen = "python3 " + atbHomeDir + "/../../../tests/unittest/kernels/mix/" + subDir +
+                          "/data/unpad_FA_data_gen_renew.py 60 2048 16 1 32 128 2048 0 0 5 1 0 1";
     int ret = system(dataGen.c_str());
     ASSERT_EQ(WEXITSTATUS(ret), 0);
     Mki::Test::MkiOpTest opTest;
@@ -1494,7 +1549,7 @@ TEST(TestFlashAttentionNd, FlashAttentionTestKVPtr_relayAttention_bigbatchkvhead
     uint32_t edim = scalars[1];
     uint32_t qHead = scalars[2];
     uint32_t kvHead = scalars[3];
-    uint32_t maxSeq = scalars[4];  
+    uint32_t maxSeq = scalars[4];
     std::vector<int32_t> q_seqlen(batch, 0);
     std::vector<int32_t> kv_seqlen(batch, 0);
     std::vector<int32_t> batch_state(batch, 0);
@@ -1508,7 +1563,7 @@ TEST(TestFlashAttentionNd, FlashAttentionTestKVPtr_relayAttention_bigbatchkvhead
     PrepareExpect(expect, expect_high, opTest, atbHomeDir, subDir);
     std::string dtype = "fp16";
     opTest.Golden(std::bind(FlashAttentionNdGolden, expect.data(), expect_high.data(), dtype, std::placeholders::_1));
-    
+
     TensorDesc kvTensorDesc = {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {maxSeq, kvHead * edim}};
     std::vector<std::string> kvFiles;
     opTest.shareIdx = shareIdx;
@@ -1531,13 +1586,14 @@ TEST(TestFlashAttentionNd, FlashAttentionTestKVPtr_relayAttention_bigbatchkvhead
     opParam.kvShareLen = shareLen;
     opParam.maskType = OpParam::UnpadFlashAttention::MASK_TYPE_NONE;
     Mki::Test::UtOpDesc opDesc = {"UnpadFlashAttentionOperation", opParam};
-    
+
     SVector<TensorDesc> inTensorDesc = {
-        {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {qnTokens, qHead * edim}},       // q
+        {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {qnTokens, qHead * edim}}, // q
         {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {}},                       // mask
     };
     SVector<std::string> inDataFiles = Mki::Test::GetInDataFiles(atbHomeDir, subDir);
     Status status = opTest.RunWithDataFileKVPtr(opDesc, inTensorDesc, inDataFiles);
+    FreeKvDeviceCache(opTest);
     ASSERT_EQ(status.Ok(), false);
 }
 
@@ -1551,12 +1607,12 @@ TEST(TestFlashAttentionNd, FlashAttentionTestKVPtr_relayAttention_bigbatchkvhead
     std::string subDir = "attention";
     bool isRelay = true;
     std::vector<int> shareIdx;
-    for(int i = 0; i < 100; i++) {
-        if(i % 3 == 0) {
+    for (int i = 0; i < 100; i++) {
+        if (i % 3 == 0) {
             shareIdx.push_back(0);
-        } else if (i % 2 == 0){
+        } else if (i % 2 == 0) {
             shareIdx.push_back(1);
-        } else if (i % 5 == 0){
+        } else if (i % 5 == 0) {
             shareIdx.push_back(-1);
         } else {
             shareIdx.push_back(2);
@@ -1564,17 +1620,19 @@ TEST(TestFlashAttentionNd, FlashAttentionTestKVPtr_relayAttention_bigbatchkvhead
     }
     uint32_t shareLength = 10;
     std::vector<int> shareLen;
-    for(int i = 0; i < shareLength; i++){
+    for (int i = 0; i < shareLength; i++) {
         shareLen.push_back(1024);
     }
-    std::ofstream shareIdxBin(atbHomeDir + "/../../../tests/unittest/kernels/mix/" + subDir + "/data/share_idx.bin", std::ios::binary);
+    std::ofstream shareIdxBin(atbHomeDir + "/../../../tests/unittest/kernels/mix/" + subDir + "/data/share_idx.bin",
+                              std::ios::binary);
     shareIdxBin.write((const char *)shareIdx.data(), shareIdx.size() * sizeof(int));
     shareIdxBin.close();
-    std::ofstream shareLenBin(atbHomeDir + "/../../../tests/unittest/kernels/mix/" + subDir + "/data/share_len.bin", std::ios::binary);
+    std::ofstream shareLenBin(atbHomeDir + "/../../../tests/unittest/kernels/mix/" + subDir + "/data/share_len.bin",
+                              std::ios::binary);
     shareLenBin.write((const char *)shareLen.data(), shareLen.size() * sizeof(int));
     shareLenBin.close();
-    std::string dataGen = "python3 " + atbHomeDir + "/../../../tests/unittest/kernels/mix/" + 
-                          subDir + "/data/unpad_FA_data_gen_renew.py 100 2048 16 1 32 128 2048 0 0 5 1 0 1";
+    std::string dataGen = "python3 " + atbHomeDir + "/../../../tests/unittest/kernels/mix/" + subDir +
+                          "/data/unpad_FA_data_gen_renew.py 100 2048 16 1 32 128 2048 0 0 5 1 0 1";
     int ret = system(dataGen.c_str());
     ASSERT_EQ(WEXITSTATUS(ret), 0);
     Mki::Test::MkiOpTest opTest;
@@ -1585,7 +1643,7 @@ TEST(TestFlashAttentionNd, FlashAttentionTestKVPtr_relayAttention_bigbatchkvhead
     uint32_t edim = scalars[1];
     uint32_t qHead = scalars[2];
     uint32_t kvHead = scalars[3];
-    uint32_t maxSeq = scalars[4];  
+    uint32_t maxSeq = scalars[4];
     std::vector<int32_t> q_seqlen(batch, 0);
     std::vector<int32_t> kv_seqlen(batch, 0);
     std::vector<int32_t> batch_state(batch, 0);
@@ -1599,7 +1657,7 @@ TEST(TestFlashAttentionNd, FlashAttentionTestKVPtr_relayAttention_bigbatchkvhead
     PrepareExpect(expect, expect_high, opTest, atbHomeDir, subDir);
     std::string dtype = "fp16";
     opTest.Golden(std::bind(FlashAttentionNdGolden, expect.data(), expect_high.data(), dtype, std::placeholders::_1));
-    
+
     TensorDesc kvTensorDesc = {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {maxSeq, kvHead * edim}};
     std::vector<std::string> kvFiles;
     opTest.shareIdx = shareIdx;
@@ -1622,13 +1680,14 @@ TEST(TestFlashAttentionNd, FlashAttentionTestKVPtr_relayAttention_bigbatchkvhead
     opParam.kvShareLen = shareLen;
     opParam.maskType = OpParam::UnpadFlashAttention::MASK_TYPE_NONE;
     Mki::Test::UtOpDesc opDesc = {"UnpadFlashAttentionOperation", opParam};
-    
+
     SVector<TensorDesc> inTensorDesc = {
-        {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {qnTokens, qHead * edim}},       // q
+        {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {qnTokens, qHead * edim}}, // q
         {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {}},                       // mask
     };
     SVector<std::string> inDataFiles = Mki::Test::GetInDataFiles(atbHomeDir, subDir);
     Status status = opTest.RunWithDataFileKVPtr(opDesc, inTensorDesc, inDataFiles);
+    FreeKvDeviceCache(opTest);
     ASSERT_EQ(status.Ok(), false);
 }
 
@@ -1642,12 +1701,12 @@ TEST(TestFlashAttentionNd, FlashAttentionTestKVPtr_relayAttention_bigbatchkvhead
     std::string subDir = "attention";
     bool isRelay = true;
     std::vector<int> shareIdx;
-    for(int i = 0; i < 100; i++) {
-        if(i % 3 == 0) {
+    for (int i = 0; i < 100; i++) {
+        if (i % 3 == 0) {
             shareIdx.push_back(0);
-        } else if (i % 2 == 0){
+        } else if (i % 2 == 0) {
             shareIdx.push_back(1);
-        } else if (i % 5 == 0){
+        } else if (i % 5 == 0) {
             shareIdx.push_back(-1);
         } else {
             shareIdx.push_back(2);
@@ -1655,17 +1714,19 @@ TEST(TestFlashAttentionNd, FlashAttentionTestKVPtr_relayAttention_bigbatchkvhead
     }
     uint32_t shareLength = 10;
     std::vector<int> shareLen;
-    for(int i = 0; i < shareLength; i++){
+    for (int i = 0; i < shareLength; i++) {
         shareLen.push_back(1024);
     }
-    std::ofstream shareIdxBin(atbHomeDir + "/../../../tests/unittest/kernels/mix/" + subDir + "/data/share_idx.bin", std::ios::binary);
+    std::ofstream shareIdxBin(atbHomeDir + "/../../../tests/unittest/kernels/mix/" + subDir + "/data/share_idx.bin",
+                              std::ios::binary);
     shareIdxBin.write((const char *)shareIdx.data(), shareIdx.size() * sizeof(int));
     shareIdxBin.close();
-    std::ofstream shareLenBin(atbHomeDir + "/../../../tests/unittest/kernels/mix/" + subDir + "/data/share_len.bin", std::ios::binary);
+    std::ofstream shareLenBin(atbHomeDir + "/../../../tests/unittest/kernels/mix/" + subDir + "/data/share_len.bin",
+                              std::ios::binary);
     shareLenBin.write((const char *)shareLen.data(), shareLen.size() * sizeof(int));
     shareLenBin.close();
-    std::string dataGen = "python3 " + atbHomeDir + "/../../../tests/unittest/kernels/mix/" + 
-                          subDir + "/data/unpad_FA_data_gen_renew.py 60 2048 8 1 32 128 2048 0 0 5 1 0 1";
+    std::string dataGen = "python3 " + atbHomeDir + "/../../../tests/unittest/kernels/mix/" + subDir +
+                          "/data/unpad_FA_data_gen_renew.py 60 2048 8 1 32 128 2048 0 0 5 1 0 1";
     int ret = system(dataGen.c_str());
     ASSERT_EQ(WEXITSTATUS(ret), 0);
     Mki::Test::MkiOpTest opTest;
@@ -1676,7 +1737,7 @@ TEST(TestFlashAttentionNd, FlashAttentionTestKVPtr_relayAttention_bigbatchkvhead
     uint32_t edim = scalars[1];
     uint32_t qHead = scalars[2];
     uint32_t kvHead = scalars[3];
-    uint32_t maxSeq = scalars[4];  
+    uint32_t maxSeq = scalars[4];
     std::vector<int32_t> q_seqlen(batch, 0);
     std::vector<int32_t> kv_seqlen(batch, 0);
     std::vector<int32_t> batch_state(batch, 0);
@@ -1690,7 +1751,7 @@ TEST(TestFlashAttentionNd, FlashAttentionTestKVPtr_relayAttention_bigbatchkvhead
     PrepareExpect(expect, expect_high, opTest, atbHomeDir, subDir);
     std::string dtype = "fp16";
     opTest.Golden(std::bind(FlashAttentionNdGolden, expect.data(), expect_high.data(), dtype, std::placeholders::_1));
-    
+
     TensorDesc kvTensorDesc = {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {maxSeq, kvHead * edim}};
     std::vector<std::string> kvFiles;
     opTest.shareIdx = shareIdx;
@@ -1713,12 +1774,13 @@ TEST(TestFlashAttentionNd, FlashAttentionTestKVPtr_relayAttention_bigbatchkvhead
     opParam.kvShareLen = shareLen;
     opParam.maskType = OpParam::UnpadFlashAttention::MASK_TYPE_NONE;
     Mki::Test::UtOpDesc opDesc = {"UnpadFlashAttentionOperation", opParam};
-    
+
     SVector<TensorDesc> inTensorDesc = {
-        {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {qnTokens, qHead * edim}},       // q
+        {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {qnTokens, qHead * edim}}, // q
         {TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {}},                       // mask
     };
     SVector<std::string> inDataFiles = Mki::Test::GetInDataFiles(atbHomeDir, subDir);
     Status status = opTest.RunWithDataFileKVPtr(opDesc, inTensorDesc, inDataFiles);
+    FreeKvDeviceCache(opTest);
     ASSERT_EQ(status.Ok(), true);
 }

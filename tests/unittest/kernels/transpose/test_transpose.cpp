@@ -486,18 +486,6 @@ TEST(TestOpTranspose, TestCanSupportTranspose1)
  */
 TEST(TestOpTranspose, TestTransposeF16CaseAutoTiling)
 {
-    Mki::Test::MkiOpTest opTest;
-    opTest.Golden(std::bind(&TransposeCompare, ATOL, RTOL, std::placeholders::_1));
-    opTest.FloatRand(HALF_FLOAT_MIN, HALF_FLOAT_MAX);
-
-    Mki::Test::MkiOpTest opTest1;
-    opTest1.Golden(std::bind(&TransposeCompare, ATOL, RTOL, std::placeholders::_1));
-    opTest1.FloatRand(HALF_FLOAT_MIN, HALF_FLOAT_MAX);
-
-    Mki::Test::MkiOpTest opTest2;
-    opTest2.Golden(std::bind(&TransposeCompare, ATOL, RTOL, std::placeholders::_1));
-    opTest2.FloatRand(HALF_FLOAT_MIN, HALF_FLOAT_MAX);
-
     SVector<TensorDesc> inTensorDescs;
     inTensorDescs.push_back({TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, {2, 3}});
     SVector<TensorDesc> inTensorDescs1;
@@ -513,15 +501,24 @@ TEST(TestOpTranspose, TestTransposeF16CaseAutoTiling)
     Mki::Test::UtOpDesc opDesc2 = {"TransposeOperation", opParam};
 
     auto test1 = [&]() {
+        Mki::Test::MkiOpTest opTest;
+        opTest.Golden(std::bind(&TransposeCompare, ATOL, RTOL, std::placeholders::_1));
+        opTest.FloatRand(HALF_FLOAT_MIN, HALF_FLOAT_MAX);
         return opTest.Run(opDesc, inTensorDescs);
     };
 
     auto test2 = [&]() {
-        return opTest1.Run(opDesc1, inTensorDescs1);
+        Mki::Test::MkiOpTest opTest;
+        opTest.Golden(std::bind(&TransposeCompare, ATOL, RTOL, std::placeholders::_1));
+        opTest.FloatRand(HALF_FLOAT_MIN, HALF_FLOAT_MAX);
+        return opTest.Run(opDesc1, inTensorDescs1);
     };
 
     auto test3 = [&]() {
-        return opTest2.Run(opDesc2, inTensorDescs2);
+        Mki::Test::MkiOpTest opTest;
+        opTest.Golden(std::bind(&TransposeCompare, ATOL, RTOL, std::placeholders::_1));
+        opTest.FloatRand(HALF_FLOAT_MIN, HALF_FLOAT_MAX);
+        return opTest.Run(opDesc2, inTensorDescs2);
     };
 
     for (uint32_t i = 0; i < 100; i++) {
@@ -531,6 +528,6 @@ TEST(TestOpTranspose, TestTransposeF16CaseAutoTiling)
         Status status1 = result1.get();
         Status status2 = result2.get();
         Status status3 = result3.get();
-        ASSERT_EQ(status1.Ok() && status2.Ok() && status3.Ok() , true);
+        ASSERT_EQ(status1.Ok() && status2.Ok() && status3.Ok(), true);
     }
 }

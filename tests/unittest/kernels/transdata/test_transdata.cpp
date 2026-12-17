@@ -58,8 +58,8 @@ void TransdataNdToNzGolden(at::Tensor &inTensor, const SVector<int64_t> &inDims,
     std::vector<int64_t> padDims{0, 0, 0, 0};
     padDims[IDX_1] = RoundUp(inDims[IDX_2]) - inDims[IDX_2];
     padDims[IDX_3] = RoundUp(inDims[IDX_1]) - inDims[IDX_1];
-    outTensor = transpose(reshape(constant_pad_nd(inTensor, ToIntArrayRef(padDims)), ToIntArrayRef(auxDims)),
-        IDX_1, IDX_2);
+    outTensor =
+        transpose(reshape(constant_pad_nd(inTensor, ToIntArrayRef(padDims)), ToIntArrayRef(auxDims)), IDX_1, IDX_2);
     return;
 }
 
@@ -79,7 +79,7 @@ Status TransdataNdToNzCompare(float atol, float rtol, const Mki::Test::GoldenCon
 }
 
 void TransdataNzToNdGolden(at::Tensor &inTensor, const SVector<int64_t> &inDims, at::Tensor &outTensor,
-    const SVector<int64_t> &outDims)
+                           const SVector<int64_t> &outDims)
 {
     // Infer shape
     std::vector<int64_t> auxDims{0, 0, 0};
@@ -106,7 +106,7 @@ Status TransdataNzToNdCompare(float atol, float rtol, const Mki::Test::GoldenCon
     return Status::OkStatus();
 }
 
-}
+} // namespace
 
 TEST(TestOpTransdataNdToNz, TransdataNdToNzCase0)
 {
@@ -666,7 +666,7 @@ TEST(TestOpTransdataNdToNz, TransdataCommonTiling)
     param.transdataType = AsdOps::OpParam::Transdata::ND_TO_FRACTAL_NZ;
     opDesc.specificParam = param;
     launchParam.SetParam(opDesc.specificParam);
- 
+
     Mki::Operation *op = Mki::AutoGen::GetOpByName(opDesc.opName);
     Status status = op->InferShape(launchParam);
     ASSERT_EQ(status.Ok(), true);
@@ -681,18 +681,6 @@ TEST(TestOpTransdataNdToNz, TransdataCommonTiling)
  */
 TEST(TestOpTransdataNdToNz, TestTransdataCaseAutoTiling)
 {
-    Mki::Test::MkiOpTest opTest;
-    opTest.Golden(std::bind(&TransdataNdToNzCompare, ATOL, RTOL, std::placeholders::_1));
-    opTest.FloatRand(HALF_FLOAT_MIN, HALF_FLOAT_MAX);
-
-    Mki::Test::MkiOpTest opTest1;
-    opTest1.Golden(std::bind(&TransdataNdToNzCompare, ATOL, RTOL, std::placeholders::_1));
-    opTest1.FloatRand(HALF_FLOAT_MIN, HALF_FLOAT_MAX);
-
-    Mki::Test::MkiOpTest opTest2;
-    opTest2.Golden(std::bind(&TransdataNdToNzCompare, ATOL, RTOL, std::placeholders::_1));
-    opTest2.FloatRand(HALF_FLOAT_MIN, HALF_FLOAT_MAX);
-
     SVector<TensorDesc> inTensorDescs;
     Mki::SVector<int64_t> inDims{1, 30, 8};
     inTensorDescs.push_back({TENSOR_DTYPE_FLOAT16, TENSOR_FORMAT_ND, inDims});
@@ -718,15 +706,24 @@ TEST(TestOpTransdataNdToNz, TestTransdataCaseAutoTiling)
     opDesc2.specificParam = param;
 
     auto test1 = [&]() {
+        Mki::Test::MkiOpTest opTest;
+        opTest.Golden(std::bind(&TransdataNdToNzCompare, ATOL, RTOL, std::placeholders::_1));
+        opTest.FloatRand(HALF_FLOAT_MIN, HALF_FLOAT_MAX);
         return opTest.Run(opDesc, inTensorDescs);
     };
 
     auto test2 = [&]() {
-        return opTest1.Run(opDesc1, inTensorDescs1);
+        Mki::Test::MkiOpTest opTest;
+        opTest.Golden(std::bind(&TransdataNdToNzCompare, ATOL, RTOL, std::placeholders::_1));
+        opTest.FloatRand(HALF_FLOAT_MIN, HALF_FLOAT_MAX);
+        return opTest.Run(opDesc1, inTensorDescs1);
     };
 
     auto test3 = [&]() {
-        return opTest2.Run(opDesc2, inTensorDescs2);
+        Mki::Test::MkiOpTest opTest;
+        opTest.Golden(std::bind(&TransdataNdToNzCompare, ATOL, RTOL, std::placeholders::_1));
+        opTest.FloatRand(HALF_FLOAT_MIN, HALF_FLOAT_MAX);
+        return opTest.Run(opDesc2, inTensorDescs2);
     };
 
     for (uint32_t i = 0; i < 100; i++) {
@@ -736,6 +733,6 @@ TEST(TestOpTransdataNdToNz, TestTransdataCaseAutoTiling)
         Status status1 = result1.get();
         Status status2 = result2.get();
         Status status3 = result3.get();
-        ASSERT_EQ(status1.Ok() && status2.Ok() && status3.Ok() , true);
+        ASSERT_EQ(status1.Ok() && status2.Ok() && status3.Ok(), true);
     }
 }
