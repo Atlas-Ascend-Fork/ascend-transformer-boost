@@ -365,8 +365,7 @@ static atb::Status LinearParallelOperationCreate(const nlohmann::json &paramJson
                   << ", twoDimTPInfo.rsDim:" << param.twoDimTPInfo.rsDim
                   << ", twoDimTPInfo.innerDimIsAg:" << param.twoDimTPInfo.innerDimIsAg
                   << ", moeInfo.localExpertNums:" << param.moeInfo.localExpertNums
-                  << ", moeInfo.epSize:" << param.moeInfo.epSize
-                  << ", moeInfo.tpSize:" << param.moeInfo.tpSize;
+                  << ", moeInfo.epSize:" << param.moeInfo.epSize << ", moeInfo.tpSize:" << param.moeInfo.tpSize;
     if (paramJson.contains("rsv")) {
         for (size_t i = 0; i < paramJson["rsv"].size(); i++) {
             param.rsv[i] = paramJson["rsv"].at(i).get<int8_t>();
@@ -498,8 +497,8 @@ static atb::Status LinearOperationCreate(const nlohmann::json &paramJson, atb::O
     }
     ATB_LOG(INFO) << "LinearParam  transposeA:" << param.transposeA << ", transposeB:" << param.transposeB
                   << ", hasBias:" << param.hasBias << ", outDataType:" << param.outDataType
-                  << ", enAccum: " << param.enAccum << ", matmulType: " << param.matmulType
-                  << ", quantMode" << param.quantMode;
+                  << ", enAccum: " << param.enAccum << ", matmulType: " << param.matmulType << ", quantMode"
+                  << param.quantMode;
     if (paramJson.contains("rsv")) {
         for (size_t i = 0; i < paramJson["rsv"].size(); i++) {
             param.rsv[i] = paramJson["rsv"].at(i).get<int8_t>();
@@ -1160,7 +1159,7 @@ static atb::Status LayerNormOperationCreate(const nlohmann::json &paramJson, atb
     if (paramJson.contains("layerType")) {
         param.layerType = atb::infer::LayerNormParam::LayerNormType(paramJson["layerType"].get<int32_t>());
     }
-    if (param.layerType == atb::infer::LayerNormParam::LAYER_NORM_NORM) {
+    if (param.layerType == atb::infer::LayerNormParam::LAYER_NORM_NORM && paramJson.contains("normParam")) {
         const auto &normParam = paramJson["normParam"];
         if (normParam.contains("epsilon")) {
             param.normParam.epsilon = normParam["epsilon"].get<float>();
@@ -1184,7 +1183,7 @@ static atb::Status LayerNormOperationCreate(const nlohmann::json &paramJson, atb
             }
         }
     }
-    if (param.layerType == atb::infer::LayerNormParam::LAYER_NORM_PRENORM) {
+    if (param.layerType == atb::infer::LayerNormParam::LAYER_NORM_PRENORM && paramJson.contains("preNormParam")) {
         const auto &preNormParam = paramJson["preNormParam"];
         if (preNormParam.contains("epsilon")) {
             param.preNormParam.epsilon = preNormParam["epsilon"].get<float>();
@@ -1204,7 +1203,7 @@ static atb::Status LayerNormOperationCreate(const nlohmann::json &paramJson, atb
             }
         }
     }
-    if (param.layerType == atb::infer::LayerNormParam::LAYER_NORM_POSTNORM) {
+    if (param.layerType == atb::infer::LayerNormParam::LAYER_NORM_POSTNORM && paramJson.contains("postNormParam")) {
         const auto &postNormParam = paramJson["postNormParam"];
         if (postNormParam.contains("epsilon")) {
             param.postNormParam.epsilon = postNormParam["epsilon"].get<float>();
@@ -1238,7 +1237,7 @@ static atb::Status LayerNormWithStrideOperationCreate(const nlohmann::json &para
     if (paramJson.contains("layerType")) {
         param.layerType = atb::infer::LayerNormWithStrideParam::LayerNormType(paramJson["layerType"].get<int32_t>());
     }
-    if (param.layerType == atb::infer::LayerNormWithStrideParam::LAYER_NORM_NORM) {
+    if (param.layerType == atb::infer::LayerNormWithStrideParam::LAYER_NORM_NORM && paramJson.contains("normParam")) {
         const auto &normParam = paramJson["normParam"];
         if (normParam.contains("epsilon")) {
             param.normParam.epsilon = normParam["epsilon"].get<float>();
@@ -1262,7 +1261,8 @@ static atb::Status LayerNormWithStrideOperationCreate(const nlohmann::json &para
             }
         }
     }
-    if (param.layerType == atb::infer::LayerNormWithStrideParam::LAYER_NORM_PRENORM) {
+    if (param.layerType == atb::infer::LayerNormWithStrideParam::LAYER_NORM_PRENORM &&
+        paramJson.contains("preNormParam")) {
         const auto &preNormParam = paramJson["preNormParam"];
         if (preNormParam.contains("epsilon")) {
             param.preNormParam.epsilon = preNormParam["epsilon"].get<float>();
@@ -1282,7 +1282,8 @@ static atb::Status LayerNormWithStrideOperationCreate(const nlohmann::json &para
             }
         }
     }
-    if (param.layerType == atb::infer::LayerNormWithStrideParam::LAYER_NORM_POSTNORM) {
+    if (param.layerType == atb::infer::LayerNormWithStrideParam::LAYER_NORM_POSTNORM &&
+        paramJson.contains("postNormParam")) {
         const auto &postNormParam = paramJson["postNormParam"];
         if (postNormParam.contains("epsilon")) {
             param.postNormParam.epsilon = postNormParam["epsilon"].get<float>();
@@ -1316,7 +1317,7 @@ static atb::Status RmsNormOperationCreate(const nlohmann::json &paramJson, atb::
     if (paramJson.contains("layerType")) {
         param.layerType = atb::infer::RmsNormParam::RmsNormType(paramJson["layerType"].get<int32_t>());
     }
-    if (param.layerType == atb::infer::RmsNormParam::RMS_NORM_NORM) {
+    if (param.layerType == atb::infer::RmsNormParam::RMS_NORM_NORM && paramJson.contains("normParam")) {
         const auto &normParam = paramJson["normParam"];
         if (normParam.contains("epsilon")) {
             param.normParam.epsilon = normParam["epsilon"].get<float>();
@@ -1346,7 +1347,7 @@ static atb::Status RmsNormOperationCreate(const nlohmann::json &paramJson, atb::
             }
         }
     }
-    if (param.layerType == atb::infer::RmsNormParam::RMS_NORM_PRENORM) {
+    if (param.layerType == atb::infer::RmsNormParam::RMS_NORM_PRENORM && paramJson.contains("preNormParam")) {
         const auto &preNormParam = paramJson["preNormParam"];
         if (preNormParam.contains("epsilon")) {
             param.preNormParam.epsilon = preNormParam["epsilon"].get<float>();
@@ -1363,7 +1364,7 @@ static atb::Status RmsNormOperationCreate(const nlohmann::json &paramJson, atb::
             }
         }
     }
-    if (param.layerType == atb::infer::RmsNormParam::RMS_NORM_POSTNORM) {
+    if (param.layerType == atb::infer::RmsNormParam::RMS_NORM_POSTNORM && paramJson.contains("postNormParam")) {
         const auto &postNormParam = paramJson["postNormParam"];
         ATB_LOG(INFO) << "postNormParam:" << postNormParam;
         if (postNormParam.contains("epsilon")) {
@@ -1396,7 +1397,7 @@ static atb::Status RmsNormWithStrideOperationCreate(const nlohmann::json &paramJ
     if (paramJson.contains("layerType")) {
         param.layerType = atb::infer::RmsNormWithStrideParam::RmsNormType(paramJson["layerType"].get<int32_t>());
     }
-    if (param.layerType == atb::infer::RmsNormWithStrideParam::RMS_NORM_NORM) {
+    if (param.layerType == atb::infer::RmsNormWithStrideParam::RMS_NORM_NORM && paramJson.contains("normParam")) {
         const auto &normParam = paramJson["normParam"];
         if (normParam.contains("epsilon")) {
             param.normParam.epsilon = normParam["epsilon"].get<float>();
@@ -1427,7 +1428,7 @@ static atb::Status RmsNormWithStrideOperationCreate(const nlohmann::json &paramJ
             }
         }
     }
-    if (param.layerType == atb::infer::RmsNormWithStrideParam::RMS_NORM_PRENORM) {
+    if (param.layerType == atb::infer::RmsNormWithStrideParam::RMS_NORM_PRENORM && paramJson.contains("preNormParam")) {
         const auto &preNormParam = paramJson["preNormParam"];
         if (preNormParam.contains("epsilon")) {
             param.preNormParam.epsilon = preNormParam["epsilon"].get<float>();
@@ -1444,7 +1445,8 @@ static atb::Status RmsNormWithStrideOperationCreate(const nlohmann::json &paramJ
             }
         }
     }
-    if (param.layerType == atb::infer::RmsNormWithStrideParam::RMS_NORM_POSTNORM) {
+    if (param.layerType == atb::infer::RmsNormWithStrideParam::RMS_NORM_POSTNORM &&
+        paramJson.contains("postNormParam")) {
         const auto &postNormParam = paramJson["postNormParam"];
         ATB_LOG(INFO) << "postNormParam:" << postNormParam;
         if (postNormParam.contains("epsilon")) {
@@ -2325,7 +2327,8 @@ static atb::Status MultiLatentAttentionOperationCreate(const nlohmann::json &par
         param.windowSize = atb::infer::MultiLatentAttentionParam::MaskType(paramJson["windowSize"].get<int32_t>());
     }
     if (paramJson.contains("maskUseStatusType")) {
-        param.maskUseStatusType = paramJson["maskUseStatusType"].get<atb::infer::MultiLatentAttentionParam::MaskUseStatusType>();
+        param.maskUseStatusType =
+            paramJson["maskUseStatusType"].get<atb::infer::MultiLatentAttentionParam::MaskUseStatusType>();
     }
     ATB_LOG(INFO) << "MLAOperationCreate: " << atb::OpParamToJson(param);
     if (paramJson.contains("rsv")) {
