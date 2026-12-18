@@ -122,7 +122,8 @@ class SelfAttentionTestDataGenerator:
         self.embeddim = embeddim
         self.embeddim_v = np.random.randint(1, embeddim)
         self.max_seq = max_seq
-        self.kv_seqLen = [] if kv_seqLen is None else kv_seqLen
+        kv_seqLen = [] if kv_seqLen is None else kv_seqLen
+        self.kv_seqLen = kv_seqLen
         self.dynamic_batch = dynamic_batch
         self.is_clamp = is_clamp
         self.clamp_min = clamp_min
