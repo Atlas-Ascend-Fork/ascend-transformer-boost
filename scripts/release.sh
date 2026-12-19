@@ -49,16 +49,10 @@ function fn_init_makeself()
     [[ ! -d "$ATB_DIR/opensource" ]] && mkdir $ATB_DIR/opensource
     cd $ATB_DIR/opensource/
     rm -rf makeself
-    git clone -b v2.5.0.x https://gitcode.com/cann-src-third-party/makeself.git
+    git clone -b v2.7.1.x https://gitcode.com/cann-src-third-party/makeself.git
     pushd makeself
-    tar -zxf makeself-release-2.5.0.tar.gz
-    pushd makeself-release-2.5.0
-    if command -v patch >/dev/null 2>&1; then
-        echo "patch is installed, applying the patch"
-        patch -p1 -i ../makeself-2.5.0.patch
-    else
-        echo "patch is not installed, patch will not be applied"
-    fi
+    tar -zxf makeself-release-2.7.1.tar.gz
+    pushd makeself-release-2.7.1
     mv * ../
     popd
     popd
@@ -98,7 +92,7 @@ function fn_build_pybind11()
         return $?
     fi
     cd $THIRD_PARTY_DIR
-    git clone --branch v2.10.3 --depth 1 https://github.com/pybind/pybind11.git
+    git clone --branch v2.13.6 --depth 1 https://github.com/pybind/pybind11.git
 }
 
 function fn_build_catlass()
